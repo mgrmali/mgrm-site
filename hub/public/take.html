@@ -284,7 +284,7 @@ a.btn{text-decoration:none}
       <div class="info">
         <span class="info__clip" id="iClip">—</span>
         <span class="bd none" id="iBadge"></span>
-        <button class="btn hide" id="bKcAdd" title="멈춰 둔 이 장면을 키컷 리뷰의 '현장 스틸'로 보내기 (색보정본이 있으면 그레이딩 칸에도)">📸 이 장면 키컷으로</button>
+        <button class="btn hide" id="bKcAdd" title="멈춰 둔 이 장면을 키컷 리뷰의 '셀렉' 칸으로 보내기 (색보정본이 있으면 그레이딩 칸에도)">📸 이 장면 키컷으로</button>
         <span class="fstep">
           <button class="btn" id="fPrev" title="한 프레임 뒤로 (,)"><svg viewBox="0 0 12 12"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg>1F</button>
           <button class="btn" id="fNext" title="한 프레임 앞으로 (.)">1F<svg viewBox="0 0 12 12"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg></button>
@@ -745,7 +745,7 @@ function frameStep(d) {
   const t = (f + 0.5) / fps;
   v.currentTime = isFinite(v.duration) ? Math.min(t, Math.max(0, v.duration - 0.5 / fps)) : t;
 }
-// 멈춰 둔 장면을 키컷으로 (1.19.0): NAS 가 영상에서 그 프레임을 뽑아 '현장 스틸' 칸에, 색보정본이 있으면 '그레이딩' 칸에도
+// 멈춰 둔 장면을 키컷으로 (1.19.0~): NAS 가 영상에서 그 프레임을 뽑아 '셀렉' 칸에, 색보정본이 있으면 '그레이딩' 칸에도
 $('bKcAdd').onclick = async () => {
   const c = clipBy(S.sel), v = $('v'); if (!c || !v.getAttribute('src')) return;
   const btn = $('bKcAdd'); if (btn.disabled) return;

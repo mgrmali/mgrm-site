@@ -102,6 +102,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--ci)}
 .vbtn{background:rgba(0,0,0,.28);border:0;border-radius:4px;color:#fff;height:27px;width:28px;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .vbtn svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:1.5}
 .grid4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid4.one{grid-template-columns:1fr}
+.grid6{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+/* 6칸 중 화면에 볼 4칸 고르기 (누른 순서 = 화면 순서) */
+.showrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.showrow .t{font-size:11.5px;color:rgba(255,255,255,.6);margin-right:2px}
+.showrow button{appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.22);color:rgba(255,255,255,.78);border-radius:4px;
+  padding:4px 9px 4px 7px;font-size:11.5px;font-family:var(--en);font-weight:700;letter-spacing:.06em;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.showrow button i{font-style:normal;width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.4);display:inline-flex;align-items:center;justify-content:center;font-size:10px;letter-spacing:0}
+.showrow button.on{background:#f4f4f5;color:#151517;border-color:#f4f4f5}
+.showrow button.on i{background:var(--ci);border-color:var(--ci);color:#fff}
+.showrow button.none{opacity:.55}
+.showrow small{font-size:11px;color:rgba(255,255,255,.5);margin-left:4px}
 .fr{position:relative;border-radius:4px;overflow:hidden;aspect-ratio:16/9;cursor:pointer;background:rgba(0,0,0,.18)}
 .fr img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none}
 .fr.sel{outline:3px solid var(--ci);outline-offset:-3px}
@@ -123,9 +135,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--ci)}
 .hd::before{content:"";position:absolute;left:12px;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
 .hd span{position:absolute;left:5px;top:50%;width:16px;height:30px;margin-top:-15px;border-radius:8px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45)}
 .hint{display:none}
-/* 파일을 끌고 오면 보기 방식과 상관없이 4칸이 뜸 — 놓은 칸으로 들어감 (파일 이름은 상관없음) */
+/* 파일을 끌고 오면 보기 방식과 상관없이 6칸이 뜸 — 놓은 칸으로 들어감 (파일 이름은 상관없음) */
 #view{position:relative}
-.dropz{position:absolute;z-index:20;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;padding:8px;
+.dropz{position:absolute;z-index:20;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;padding:8px;
   background:rgba(40,40,42,.86);border-radius:4px}
 .dz{border:2px dashed rgba(255,255,255,.4);border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
   color:rgba(255,255,255,.85);transition:background .1s,border-color .1s}
@@ -230,7 +242,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="top__t"><b id="tTitle"></b><span>KEY CUT</span></div>
     <span class="who"><i></i><span id="tName"></span><span class="r" id="tRole"></span><a href="#" id="tOut" title="나가기">나가기</a></span>
     <div class="keys"><button class="btn" id="keysBtn" title="단축키" style="width:28px;justify-content:center;padding:0;font-family:var(--en);font-weight:700">?</button>
-      <div class="keys__pop hide" id="keysPop"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> 한 장 / 4분할<br><kbd>↑</kbd><kbd>↓</kbd> 이전 · 다음 키컷<br><kbd>F</kbd> 전체 화면<br>둘 비교: 두 칸 고르기 → 화면 누르면 다시</div></div>
+      <div class="keys__pop hide" id="keysPop"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> 고른 칸 한 장 / 4분할<br><kbd>↑</kbd><kbd>↓</kbd> 이전 · 다음 키컷<br><kbd>F</kbd> 전체 화면<br>둘 비교: 두 칸 고르기 → 화면 누르면 다시</div></div>
     <button class="btn" id="btnRefresh" title="새로 불러오기"><svg viewBox="0 0 12 12"><path d="M10 6a4 4 0 1 1-1.2-2.85M10 1.5v2.5H7.5"/></svg></button>
   </div>
   <div class="tabs" id="stats"></div>
@@ -250,6 +262,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
             <button class="vbtn" id="fsBtn" title="전체 화면 (F)"><svg viewBox="0 0 12 12"><path d="M1.5 4.5v-3h3M10.5 4.5v-3h-3M1.5 7.5v3h3M10.5 7.5v3h-3"/></svg></button>
           </span>
         </div>
+        <div class="showrow hide" id="showRow"></div>
         <div id="pane"></div>
         <div class="dropz hide" id="dropz"></div>
         <div class="hint" id="hint"></div>
@@ -301,8 +314,11 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const P = new URLSearchParams(location.search).get('p') || '';
 const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 const SS = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
-// 1.19.0: LOG 칸을 빼고 '현장 스틸'(테이크 체크에서 멈춘 장면을 NAS 가 뽑은 그림)을 넣음
-const SLOTS = [{ k: '709', n: 'REC 709', ko: 'Rec.709 변환' }, { k: 'lut', n: 'LUT', ko: '현장 LUT' }, { k: 'st', n: 'STILL', ko: '현장 스틸' }, { k: 'gr', n: 'GRADE', ko: '그레이딩' }];
+// 1.20.0: 6칸 — 화면에는 고른 4칸만 (누른 순서대로). 키컷 셀렉 = 테이크 체크에서 감독이 멈춰 보낸 장면
+const SLOTS = [{ k: 'log', n: 'LOG', ko: '원본 Log' }, { k: '709', n: 'REC 709', ko: 'Rec.709 변환' }, { k: 'lut', n: 'LUT', ko: '현장 LUT' },
+  { k: 'st', n: 'STILL', ko: '현장 스틸' }, { k: 'gr', n: 'GRADE', ko: '그레이딩' }, { k: 'sel', n: 'SELECT', ko: '키컷 셀렉 (테이크 체크 장면)' }];
+const SHOW_DEF = ['709', 'lut', 'sel', 'gr'];
+let SHOW = (() => { try { const a = JSON.parse(localStorage.getItem('kc.show') || 'null'); return Array.isArray(a) && a.length && a.every((x) => SLOTS.some((y) => y.k === x)) ? a.slice(0, 4) : SHOW_DEF.slice(); } catch { return SHOW_DEF.slice(); } })();
 const SLOT_KO = Object.fromEntries(SLOTS.map((x) => [x.k, x.ko]));
 const SLOT_N = Object.fromEntries(SLOTS.map((x) => [x.k, x.n]));
 const ROLE_N = { admin: '관리', approve: '승인', view: '보기' };
@@ -404,9 +420,8 @@ function apply(j) {
     $('kcLoose').title = lo.join('\n') + '\n\n파일 이름을 클립 이름(예: A002C003_190101Z2.jpg)으로 바꿔 주세요.';
   }
   if (!S.cuts.find((k) => k.id === S.sel)) S.sel = (S.cuts[0] || {}).id || 0;
-  // 처음 열 때: 승인 권한이면 '현장 LUT ↔ 그레이딩' 비교로 바로
-  if (S.first) { S.first = false; const k = cur(); const b = k && (latest(k, 'st') ? 'st' : latest(k, 'lut') ? 'lut' : '');
-    if (k && canApprove() && !isAdmin() && b && latest(k, 'gr')) { S.mode = 'ab'; S.cmp = [b, 'gr']; } }
+  // 처음 열 때는 모두 '보기'(고른 4칸) — 1.20.0 부터 승인 권한도 비교 화면으로 바로 가지 않음
+  if (S.first) S.first = false;
   renderStats(); renderList(); renderStage();
 }
 const cur = () => S.cuts.find((k) => k.id === S.sel);
@@ -418,7 +433,7 @@ function renderStats() {
 }
 $('stats').onclick = (e) => { const t = e.target.closest('.tab'); if (t) { S.filt = t.dataset.f; renderStats(); renderList(); } };
 function thumbOf(k) {
-  for (const sl of ['gr', 'st', 'lut', '709']) { const v = latest(k, sl); if (v) return v; }
+  for (const sl of ['gr', 'sel', 'st', 'lut', '709', 'log']) { const v = latest(k, sl); if (v) return v; }
   return null;
 }
 function renderList() {
@@ -479,14 +494,15 @@ function renderStage() {
   $('vSlate').textContent = slate(k);
   $('vMeta').textContent = [k.clip, k.gtc ? '장면 TC ' + k.gtc : k.tc, k.day ? (k.day.no ? k.day.no + '회차' : '') + (k.day.date ? ' · ' + k.day.date : '') : '',
     k.gby ? k.gby + ' 님이 보냄' : ''].filter(Boolean).join(' · ');
+  renderShow(k);
   if (S.mode === 'view' && !S.one) {
-    pane.innerHTML = `<div class="grid4">${SLOTS.map((x) => frame(k, x.k)).join('')}</div>`;
+    pane.innerHTML = `<div class="grid4${SHOW.length === 1 ? ' one' : ''}">${SHOW.map((sl) => frame(k, sl)).join('')}</div>`;
     hint.textContent = '칸을 누르면 그 버전만 크게 · 키 1 2 3 4';
   } else if (S.mode === 'view') {
     pane.innerHTML = frame(k, S.one, `<span class="tr">${IC_GRID}4분할</span>`);
     hint.textContent = '화면을 다시 누르면 4분할로';
   } else if (!S.cmp) {
-    pane.innerHTML = `<div class="grid4">${SLOTS.map((x) => { const i = S.picks.indexOf(x.k); return frame(k, x.k, i >= 0 ? `<span class="no">${i + 1}</span>` : '', i >= 0 ? 'sel' : ''); }).join('')}</div>`;
+    pane.innerHTML = `<div class="grid6">${SLOTS.map((x) => { const i = S.picks.indexOf(x.k); return frame(k, x.k, i >= 0 ? `<span class="no">${i + 1}</span>` : '', i >= 0 ? 'sel' : ''); }).join('')}</div>`;
     hint.textContent = S.picks.length ? '하나 더 고르세요 (오른쪽에 놓일 버전)' : '비교할 두 버전을 차례로 누르세요 · 첫 번째가 왼쪽';
   } else {
     const [a, b] = S.cmp, va = verOf(k, a), vb = verOf(k, b);
@@ -503,6 +519,22 @@ function renderStage() {
   }
   renderVers(k); renderLower(k);
 }
+/* 볼 칸 고르기: 6칸 중 누른 순서대로 4칸까지 (이 기기에 기억) */
+function renderShow(k) {
+  const R = $('showRow');
+  R.classList.toggle('hide', !(S.mode === 'view' && !S.one));
+  R.innerHTML = '<span class="t">볼 칸</span>' + SLOTS.map((x) => { const i = SHOW.indexOf(x.k);
+    return `<button data-sh="${x.k}" class="${i >= 0 ? 'on' : ''}${latest(k, x.k) ? '' : ' none'}" title="${esc(x.ko)}${latest(k, x.k) ? '' : ' · 아직 없음'}"><i>${i >= 0 ? i + 1 : ''}</i>${x.n}</button>`; }).join('') +
+    `<small>누른 순서대로 4칸까지</small>`;
+}
+$('showRow').onclick = (e) => {
+  const b = e.target.closest('[data-sh]'); if (!b) return;
+  const sl = b.dataset.sh, i = SHOW.indexOf(sl);
+  if (i >= 0) { if (SHOW.length === 1) return; SHOW.splice(i, 1); }
+  else { if (SHOW.length >= 4) { toast('4칸까지 볼 수 있어요. 하나를 먼저 빼 주세요.'); return; } SHOW.push(sl); }
+  try { localStorage.setItem('kc.show', JSON.stringify(SHOW)); } catch {}
+  renderStage();
+};
 function renderVers(k) {
   // 버전이 둘 이상인 칸만: v1 v2 … (관리자는 × 로 지우기)
   $('vers').innerHTML = SLOTS.filter((x) => (k.v[x.k] || []).length > 1 || (isAdmin() && (k.v[x.k] || []).length)).map((x) => {
@@ -564,7 +596,7 @@ document.addEventListener('keydown', (e) => {
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = cur();
   if (['1', '2', '3', '4'].includes(e.key) && k) {
-    const sl = SLOTS[Number(e.key) - 1].k; if (!latest(k, sl)) return;
+    const sl = SHOW[Number(e.key) - 1]; if (!sl || !latest(k, sl)) return;
     e.preventDefault(); S.mode = 'view'; S.cmp = null; S.picks = []; S.one = S.one === sl ? null : sl; renderStage();
   } else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFs(); }
   else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'j' || e.key === 'k') {
@@ -648,13 +680,15 @@ $('bUp').onclick = (e) => {
 $('upPop').onclick = (e) => { const b = e.target.closest('[data-sl]'); if (!b) return; $('upPop').classList.add('hide'); pickFile(b.dataset.sl); };
 document.addEventListener('click', (e) => { if (!e.target.closest('#upPop')) $('upPop').classList.add('hide'); });
 $('fileIn').onchange = () => upload([...$('fileIn').files], pickSlot);
-// 파일 이름으로 칸 찾기: …_709 / _LUT / _STILL / _GRADE (대소문자 무관)
+// 파일 이름으로 칸 찾기: …_LOG / _709 / _LUT / _STILL / _GRADE / _SELECT (대소문자 무관)
 function slotByName(n) {
   const s = n.toUpperCase().replace(/\.[^.]+$/, '');
   if (/(^|[_\-\s.])(GRADE|GRADED|GR|GRADING)(_?V\d+)?$/.test(s)) return 'gr';
   if (/(^|[_\-\s.])(LUT|ONSET|ON-SET)(_?V\d+)?$/.test(s)) return 'lut';
   if (/(^|[_\-\s.])(709|REC709|REC\.709)(_?V\d+)?$/.test(s)) return '709';
-  if (/(^|[_\-\s.])(STILL|FRAME|GRAB|SET)(_?V\d+)?$/.test(s)) return 'st';
+  if (/(^|[_\-\s.])(SELECT|SEL|GRAB|FRAME)(_?V\d+)?$/.test(s)) return 'sel';
+  if (/(^|[_\-\s.])(STILL|PHOTO|SET)(_?V\d+)?$/.test(s)) return 'st';
+  if (/(^|[_\-\s.])(LOG|LOGC|ORIGINAL|RAW)(_?V\d+)?$/.test(s)) return 'log';
   return '';
 }
 // 큰 파일·TIFF 는 브라우저에서 JPG 로 바꿔 올림 (가로 3840 까지, 품질 92)

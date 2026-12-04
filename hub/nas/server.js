@@ -24,7 +24,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.19.0';
+const VERSION = 'hub-store 1.20.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -1797,15 +1797,17 @@ const SCRIPTER = (() => {
   /* ═══════════ 키컷 리뷰 (1.13.0 → 1.14.0 폴더 방식) ═══════════
      테이크 체크 페이지(키)와 같은 작품·같은 명단. 명단의 '키컷' 칸이 승인/보기 인 사람과 허브 관리자만 들어옴.
      스틸은 작품 폴더/_keycut/ 아래 칸마다 폴더 하나 — 파일 이름은 클립 이름 (같은 클립을 다시 넣으면 _v2, _v3 …)
-       _keycut/1_REC709/  2_LUT/  3_STILL/  4_GRADE/      (1.19.0: LOG 칸을 빼고 현장 스틸 칸을 넣음)
-     3_STILL(현장 스틸) = 테이크 체크에서 감독·관리자가 멈춘 장면을 NAS 가 영상에서 바로 뽑은 그림.
-       색보정본(_grade)이 있으면 같은 장면을 4_GRADE 에도 뽑아 넣음.
-     예전 폴더(2_REC709 · 3_LUT)는 처음 열 때 새 이름으로 바꾸고, 1_LOG 는 지우지 않고 그대로 둠(화면에는 안 보임)
+       _keycut/1_LOG/  2_REC709/  3_LUT/  4_STILL/  5_GRADE/  6_SELECT/      (1.20.0: 6칸, 화면에는 고른 4칸)
+     4_STILL  = 현장 스틸 (현장 라이브 그레이딩 등에서 따로 올림)
+     6_SELECT = 키컷 셀렉: 테이크 체크에서 감독·관리자가 멈춘 장면을 NAS 가 영상에서 바로 뽑은 그림.
+                색보정본(_grade)이 있으면 같은 장면을 5_GRADE 에도 뽑아 넣음.
+     예전 폴더는 처음 열 때 새 이름으로 바꿈 (1.18: 4_GRADE → 5_GRADE / 1.19: 1_REC709 → 2_REC709, 2_LUT → 3_LUT, 3_STILL → 6_SELECT)
      파일이 들어오면 그 클립의 키컷이 저절로 생김 (씬·컷·테이크는 스크립터 표시에서) */
   const KC_ROLES = ['승인', '보기'];
-  const KC_SLOTS = ['709', 'lut', 'st', 'gr'];
-  const KC_DIRS = { '709': '1_REC709', lut: '2_LUT', st: '3_STILL', gr: '4_GRADE' };
-  const KC_OLD = [['2_REC709', '1_REC709'], ['3_LUT', '2_LUT']];   // 1.18 까지의 폴더 이름 → 새 이름
+  const KC_SLOTS = ['log', '709', 'lut', 'st', 'gr', 'sel'];
+  const KC_DIRS = { log: '1_LOG', '709': '2_REC709', lut: '3_LUT', st: '4_STILL', gr: '5_GRADE', sel: '6_SELECT' };
+  // 예전 폴더 이름 → 새 이름 (순서대로, 새 이름이 이미 있으면 건너뜀)
+  const KC_OLD = [['4_GRADE', '5_GRADE'], ['3_STILL', '6_SELECT'], ['2_LUT', '3_LUT'], ['1_REC709', '2_REC709']];
   const KCMIG = new Set();
   function kcMigrate_(root) {
     if (KCMIG.has(root)) return;
@@ -1989,8 +1991,8 @@ const SCRIPTER = (() => {
     }
     return { ok: false, error: 'unknown action' };
   }
-  /* 테이크 체크에서 멈춘 장면 → 키컷 (1.19.0)
-     영상(테이크 체크 저용량본)에서 t 초 프레임을 뽑아 3_STILL 에, 색보정본이 있으면 같은 장면을 4_GRADE 에.
+  /* 테이크 체크에서 멈춘 장면 → 키컷 셀렉 (1.19.0~)
+     영상(테이크 체크 저용량본)에서 t 초 프레임을 뽑아 6_SELECT 에, 색보정본이 있으면 같은 장면을 5_GRADE 에.
      키컷 줄이 없으면 만들고, 그 장면의 타임코드·보낸 사람을 남김. 같은 클립을 다시 보내면 _v2, _v3 … */
   const TC_RE = /^\d{2}:\d{2}:\d{2}[:;]\d{2}$/;
   async function kcGrab_(pg, me, b) {
@@ -2019,8 +2021,8 @@ const SCRIPTER = (() => {
       fs.renameSync(tmp, path.join(dir, fn)); own_(path.join(dir, fn));
       return KC_DIRS[slot] + '/' + fn;
     };
-    const got = { st: await grab(src, t, 'st') };
-    if (!got.st) return { ok: false, error: '영상에서 그 장면을 뽑지 못했어요.' };
+    const got = { sel: await grab(src, t, 'sel') };
+    if (!got.sel) return { ok: false, error: '영상에서 그 장면을 뽑지 못했어요.' };
     if (c.gr) {
       const g = real(c.gr.f);
       const off = c.gr.tcs != null && c.tcs != null ? c.gr.tcs - c.tcs : 0;   // 색보정본 타임코드가 다르면 그만큼 밀어서 같은 장면
@@ -2037,7 +2039,7 @@ const SCRIPTER = (() => {
     } else patch_(row, { '타임코드': tc, '보낸이': me });
     KCSCAN.delete(pg.folder);
     log_(pg, me, '키컷 장면 보냄' + (tc ? ' ' + tc : ''), b, d, clip);
-    return { ok: true, id: Number(row['ID']), made, tc, st: got.st, gr: got.gr || '' };
+    return { ok: true, id: Number(row['ID']), made, tc, sel: got.sel, gr: got.gr || '' };
   }
   function kcPage_(b) {
     const r = pageRow_(b.key || b.p);
@@ -2133,7 +2135,7 @@ const SCRIPTER = (() => {
 // ══════════════════════════════════════════ 컬러 다이어리 연동 (1.18.0)
 /* diary.mgrm.kr Worker 가 허브 저장 열쇠(STORE_TOKEN)로 부릅니다. 로그인 확인은 다이어리가 이미 함.
      GET  /diary/projects            허브 프로젝트 목록 (코드·이름·의뢰 폴더 있는지)
-     GET  /diary/sources?id=         그 프로젝트의 스틸: 의뢰 폴더 11_REFERENCE · 24_LOOK_RF · 34_STILL_PWG + 키컷 4_GRADE · 3_STILL · 1_REC709
+     GET  /diary/sources?id=         그 프로젝트의 스틸: 의뢰 폴더 11_REFERENCE · 24_LOOK_RF · 34_STILL_PWG + 키컷 5_GRADE · 6_SELECT · 4_STILL · 2_REC709
      GET  /diary/file?src=[&th=1]    스틸 한 장 (th=1 이면 작은 그림). TIF·DPX 는 ffmpeg 로 JPG 로 바꿔서
      POST /diary/pdf                 룩 정리 PDF → 의뢰 폴더 30_WORK/34_STILL_PWG/코드_룩이름_look_v01_YYMMDD.pdf
    원본은 복사하지 않습니다. 다이어리에는 'hub:<src>' 로 가리키기만 함.
@@ -2211,10 +2213,10 @@ const DIARY = (() => {
       groups.push(Object.assign({}, g, { items, missing: !abs }));
     }
     // 키컷: 칸마다 가장 최근 버전
-    const kc = { gr: [], st: [], '709': [] };
+    const kc = { gr: [], sel: [], st: [], '709': [] };
     let kcPages = [];
     try { kcPages = SCRIPTER.kcOfProject(id); } catch (e) { console.log('[diary] 키컷 읽기 실패', e.message); }
-    kcPages.forEach((pg) => pg.cuts.forEach((c) => ['gr', 'st', '709'].forEach((sl) => {
+    kcPages.forEach((pg) => pg.cuts.forEach((c) => ['gr', 'sel', 'st', '709'].forEach((sl) => {
       const vs = (c.v && c.v[sl]) || [];
       if (!vs.length) return;
       const v = vs.reduce((a, b) => (b.n > a.n ? b : a));
@@ -2222,9 +2224,10 @@ const DIARY = (() => {
       kc[sl].push({ src: 'k/' + pg.key + '/' + v.f, th: v.th && v.th !== v.f ? 'k/' + pg.key + '/' + v.th : '',
         name: label, sub: c.d + ' · ' + c.clip + (vs.length > 1 ? ` · v${v.n}` : ''), st: c.st || '', at: v.at || '', clip: c.clip });
     })));
-    groups.push({ k: 'kcgr', label: '키컷 — 그레이딩', where: '키컷 4_GRADE', role: 'grade', items: kc.gr, missing: !kcPages.length });
-    groups.push({ k: 'kcst', label: '키컷 — 현장 스틸', where: '키컷 3_STILL', role: 'base', items: kc.st, missing: !kcPages.length });
-    groups.push({ k: 'kc709', label: '키컷 — Rec.709', where: '키컷 1_REC709', role: 'base', items: kc['709'], missing: !kcPages.length });
+    groups.push({ k: 'kcgr', label: '키컷 — 그레이딩', where: '키컷 5_GRADE', role: 'grade', items: kc.gr, missing: !kcPages.length });
+    groups.push({ k: 'kcsel', label: '키컷 — 셀렉 (테이크 체크 장면)', where: '키컷 6_SELECT', role: 'base', items: kc.sel, missing: !kcPages.length });
+    groups.push({ k: 'kcst', label: '키컷 — 현장 스틸', where: '키컷 4_STILL', role: 'base', items: kc.st, missing: !kcPages.length });
+    groups.push({ k: 'kc709', label: '키컷 — Rec.709', where: '키컷 2_REC709', role: 'base', items: kc['709'], missing: !kcPages.length });
     return { ok: true, project: { id: Number(p.ID), code: String(p['코드'] || ''), name: String(p['이름'] || ''), folder },
       conv, groups };
   }
