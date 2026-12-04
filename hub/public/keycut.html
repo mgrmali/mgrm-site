@@ -301,7 +301,8 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const P = new URLSearchParams(location.search).get('p') || '';
 const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 const SS = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
-const SLOTS = [{ k: 'log', n: 'LOG', ko: '원본 Log' }, { k: '709', n: 'REC 709', ko: 'Rec.709 변환' }, { k: 'lut', n: 'LUT', ko: '현장 LUT' }, { k: 'gr', n: 'GRADE', ko: '그레이딩' }];
+// 1.19.0: LOG 칸을 빼고 '현장 스틸'(테이크 체크에서 멈춘 장면을 NAS 가 뽑은 그림)을 넣음
+const SLOTS = [{ k: '709', n: 'REC 709', ko: 'Rec.709 변환' }, { k: 'lut', n: 'LUT', ko: '현장 LUT' }, { k: 'st', n: 'STILL', ko: '현장 스틸' }, { k: 'gr', n: 'GRADE', ko: '그레이딩' }];
 const SLOT_KO = Object.fromEntries(SLOTS.map((x) => [x.k, x.ko]));
 const SLOT_N = Object.fromEntries(SLOTS.map((x) => [x.k, x.n]));
 const ROLE_N = { admin: '관리', approve: '승인', view: '보기' };
@@ -404,7 +405,8 @@ function apply(j) {
   }
   if (!S.cuts.find((k) => k.id === S.sel)) S.sel = (S.cuts[0] || {}).id || 0;
   // 처음 열 때: 승인 권한이면 '현장 LUT ↔ 그레이딩' 비교로 바로
-  if (S.first) { S.first = false; const k = cur(); if (k && canApprove() && !isAdmin() && latest(k, 'lut') && latest(k, 'gr')) { S.mode = 'ab'; S.cmp = ['lut', 'gr']; } }
+  if (S.first) { S.first = false; const k = cur(); const b = k && (latest(k, 'st') ? 'st' : latest(k, 'lut') ? 'lut' : '');
+    if (k && canApprove() && !isAdmin() && b && latest(k, 'gr')) { S.mode = 'ab'; S.cmp = [b, 'gr']; } }
   renderStats(); renderList(); renderStage();
 }
 const cur = () => S.cuts.find((k) => k.id === S.sel);
@@ -416,7 +418,7 @@ function renderStats() {
 }
 $('stats').onclick = (e) => { const t = e.target.closest('.tab'); if (t) { S.filt = t.dataset.f; renderStats(); renderList(); } };
 function thumbOf(k) {
-  for (const sl of ['gr', 'lut', '709', 'log']) { const v = latest(k, sl); if (v) return v; }
+  for (const sl of ['gr', 'st', 'lut', '709']) { const v = latest(k, sl); if (v) return v; }
   return null;
 }
 function renderList() {
@@ -475,7 +477,8 @@ function renderStage() {
   const pane = $('pane'), hint = $('hint');
   if (!k) { $('vSlate').textContent = '—'; $('vMeta').textContent = ''; pane.innerHTML = '<div class="fr" style="cursor:default"></div>'; hint.textContent = ''; $('vers').innerHTML = ''; return; }
   $('vSlate').textContent = slate(k);
-  $('vMeta').textContent = [k.clip, k.tc, k.day ? (k.day.no ? k.day.no + '회차' : '') + (k.day.date ? ' · ' + k.day.date : '') : ''].filter(Boolean).join(' · ');
+  $('vMeta').textContent = [k.clip, k.gtc ? '장면 TC ' + k.gtc : k.tc, k.day ? (k.day.no ? k.day.no + '회차' : '') + (k.day.date ? ' · ' + k.day.date : '') : '',
+    k.gby ? k.gby + ' 님이 보냄' : ''].filter(Boolean).join(' · ');
   if (S.mode === 'view' && !S.one) {
     pane.innerHTML = `<div class="grid4">${SLOTS.map((x) => frame(k, x.k)).join('')}</div>`;
     hint.textContent = '칸을 누르면 그 버전만 크게 · 키 1 2 3 4';
@@ -645,13 +648,13 @@ $('bUp').onclick = (e) => {
 $('upPop').onclick = (e) => { const b = e.target.closest('[data-sl]'); if (!b) return; $('upPop').classList.add('hide'); pickFile(b.dataset.sl); };
 document.addEventListener('click', (e) => { if (!e.target.closest('#upPop')) $('upPop').classList.add('hide'); });
 $('fileIn').onchange = () => upload([...$('fileIn').files], pickSlot);
-// 파일 이름으로 칸 찾기: …_LOG / _709 / _LUT / _GRADE (대소문자 무관)
+// 파일 이름으로 칸 찾기: …_709 / _LUT / _STILL / _GRADE (대소문자 무관)
 function slotByName(n) {
   const s = n.toUpperCase().replace(/\.[^.]+$/, '');
   if (/(^|[_\-\s.])(GRADE|GRADED|GR|GRADING)(_?V\d+)?$/.test(s)) return 'gr';
   if (/(^|[_\-\s.])(LUT|ONSET|ON-SET)(_?V\d+)?$/.test(s)) return 'lut';
   if (/(^|[_\-\s.])(709|REC709|REC\.709)(_?V\d+)?$/.test(s)) return '709';
-  if (/(^|[_\-\s.])(LOG|LOGC|ORIGINAL|RAW)(_?V\d+)?$/.test(s)) return 'log';
+  if (/(^|[_\-\s.])(STILL|FRAME|GRAB|SET)(_?V\d+)?$/.test(s)) return 'st';
   return '';
 }
 // 큰 파일·TIFF 는 브라우저에서 JPG 로 바꿔 올림 (가로 3840 까지, 품질 92)

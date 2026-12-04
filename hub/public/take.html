@@ -284,7 +284,7 @@ a.btn{text-decoration:none}
       <div class="info">
         <span class="info__clip" id="iClip">—</span>
         <span class="bd none" id="iBadge"></span>
-        <button class="btn hide" id="bKcAdd" title="이 클립을 키컷 리뷰에 넣기">+ 키컷으로</button>
+        <button class="btn hide" id="bKcAdd" title="멈춰 둔 이 장면을 키컷 리뷰의 '현장 스틸'로 보내기 (색보정본이 있으면 그레이딩 칸에도)">📸 이 장면 키컷으로</button>
         <span class="fstep">
           <button class="btn" id="fPrev" title="한 프레임 뒤로 (,)"><svg viewBox="0 0 12 12"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg>1F</button>
           <button class="btn" id="fNext" title="한 프레임 앞으로 (.)">1F<svg viewBox="0 0 12 12"><path d="M4.5 2.5L8 6l-3.5 3.5"/></svg></button>
@@ -422,7 +422,7 @@ async function open(silent, fresh) {
 const keyOf = (c) => c.d + '/' + c.id;
 function apply(j, full) {
   if (j.me) { S.name = j.me; S.org = j.org || ''; }
-  // 키컷: 허브 관리자는 [키컷으로], 명단에서 키컷 권한이 있으면 [키컷 리뷰] 단추
+  // 키컷: 허브 관리자·명단 키컷 '승인' 은 [이 장면 키컷으로], 키컷 권한이 있으면 [키컷 리뷰] 단추
   if (j.kc) { S.admin = !!j.admin; S.kc = new Set(j.kc); S.kcRole = j.kcRole || '';
     $('btnKc').href = 'keycut.html?p=' + encodeURIComponent(P); $('btnKc').classList.toggle('hide', !S.kcRole); }
   if (j.clips) {
@@ -588,8 +588,9 @@ function renderStage(soft) {
   const m = c ? markOf(c) : {};
   $('iClip').textContent = c ? c.id : '—';
   const inKc = c && S.kc && S.kc.has(c.d + '|' + c.id);
-  $('bKcAdd').classList.toggle('hide', !(S.admin && c)); $('bKcAdd').classList.toggle('on', !!inKc);
-  $('bKcAdd').textContent = inKc ? '키컷 ✓' : '+ 키컷으로';
+  const canKc = S.admin || S.kcRole === '승인' || S.kcRole === '관리';
+  $('bKcAdd').classList.toggle('hide', !(canKc && c)); $('bKcAdd').classList.toggle('on', !!inKc);
+  $('bKcAdd').textContent = inKc ? '📸 이 장면 키컷으로 ✓' : '📸 이 장면 키컷으로';
   $('iBadge').className = 'bd ' + (m.st || 'none'); $('iBadge').textContent = LABEL[m.st] || '';
   $('vBadge').className = 'bd ' + (m.st || 'none'); $('vBadge').textContent = LABEL[m.st] || '미확인';
   if (c) {
@@ -744,15 +745,20 @@ function frameStep(d) {
   const t = (f + 0.5) / fps;
   v.currentTime = isFinite(v.duration) ? Math.min(t, Math.max(0, v.duration - 0.5 / fps)) : t;
 }
+// 멈춰 둔 장면을 키컷으로 (1.19.0): NAS 가 영상에서 그 프레임을 뽑아 '현장 스틸' 칸에, 색보정본이 있으면 '그레이딩' 칸에도
 $('bKcAdd').onclick = async () => {
-  const c = clipBy(S.sel); if (!c || !S.admin) return;
-  if (S.kc.has(c.d + '|' + c.id)) { window.open('keycut.html?p=' + encodeURIComponent(P), '_blank', 'noopener'); return; }
+  const c = clipBy(S.sel), v = $('v'); if (!c || !v.getAttribute('src')) return;
+  const btn = $('bKcAdd'); if (btn.disabled) return;
+  v.pause(); tick();
+  const t = v.currentTime || 0, tc = $('iTc').textContent || '';
+  btn.disabled = true; const old = btn.textContent; btn.textContent = '장면 뽑는 중…';
   try {
-    const r = await fetch('/api/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
-      body: JSON.stringify({ action: 'keycut.add', key: P, d: c.d, clip: c.id }) });
-    const j = await r.json(); if (!j.ok) throw new Error(j.error || '키컷에 넣지 못했어요.');
-    S.kc.add(c.d + '|' + c.id); renderStage(); toast('키컷 리뷰에 넣었어요. 다시 누르면 키컷 리뷰가 열려요.');
+    const j = await call('keycut.grab', { d: c.d, clip: c.id, t, tc });
+    if (!j.ok) throw new Error(j.error || '키컷으로 보내지 못했어요.');
+    S.kc.add(c.d + '|' + c.id);
+    toast(`${tc ? tc + ' 장면을 ' : ''}키컷 리뷰에 보냈어요${j.gr ? ' (색보정본 같은 장면도)' : ''}`);
   } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = old; renderStage(true); }
 };
 $('fPrev').onclick = () => frameStep(-1);
 $('fNext').onclick = () => frameStep(1);
