@@ -41,6 +41,7 @@ input:disabled,textarea:disabled{opacity:.8}
 a.btn{text-decoration:none}
 #bKcAdd.on{border-color:var(--ci);color:var(--ci)}
 .btn svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.5}
+.dlg{display:inline-flex;gap:4px}.dlg.hide{display:none}
 .en{font-family:var(--en);letter-spacing:.08em}
 .mono{font-family:var(--mono)}
 .dim{color:var(--muted)}
@@ -284,6 +285,10 @@ a.btn{text-decoration:none}
       <div class="info">
         <span class="info__clip" id="iClip">—</span>
         <span class="bd none" id="iBadge"></span>
+        <span class="dlg hide" id="dlWrap">
+          <button class="btn" id="bDl" title="이 클립 파일 받기 (허락받은 사람만, 워터마크 없음)"><svg viewBox="0 0 12 12"><path d="M6 1.5v6.5M3.2 5.4L6 8.2l2.8-2.8M2 10.5h8"/></svg>클립 받기</button>
+          <button class="btn hide" id="bDlGr" title="색보정본 파일 받기">색보정본</button>
+        </span>
         <button class="btn hide" id="bKcAdd" title="멈춰 둔 이 장면을 키컷 리뷰의 '셀렉' 칸으로 보내기 (색보정본이 있으면 그레이딩 칸에도)">📸 이 장면 키컷으로</button>
         <span class="fstep">
           <button class="btn" id="fPrev" title="한 프레임 뒤로 (,)"><svg viewBox="0 0 12 12"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg>1F</button>
@@ -423,6 +428,7 @@ const keyOf = (c) => c.d + '/' + c.id;
 function apply(j, full) {
   if (j.me) { S.name = j.me; S.org = j.org || ''; }
   // 키컷: 허브 관리자·명단 키컷 '승인' 은 [이 장면 키컷으로], 키컷 권한이 있으면 [키컷 리뷰] 단추
+  S.dl = !!j.dl;
   if (j.kc) { S.admin = !!j.admin; S.kc = new Set(j.kc); S.kcRole = j.kcRole || '';
     $('btnKc').href = 'keycut.html?p=' + encodeURIComponent(P); $('btnKc').classList.toggle('hide', !S.kcRole); }
   if (j.clips) {
@@ -588,6 +594,8 @@ function renderStage(soft) {
   const m = c ? markOf(c) : {};
   $('iClip').textContent = c ? c.id : '—';
   const inKc = c && S.kc && S.kc.has(c.d + '|' + c.id);
+  // 클립 받기: 허락받은 사람(명단 '다운로드')과 허브 관리자만
+  $('dlWrap').classList.toggle('hide', !(S.dl && c)); $('bDlGr').classList.toggle('hide', !(c && c.gr));
   const canKc = S.admin || S.kcRole === '승인' || S.kcRole === '관리';
   $('bKcAdd').classList.toggle('hide', !(canKc && c)); $('bKcAdd').classList.toggle('on', !!inKc);
   $('bKcAdd').textContent = inKc ? '📸 이 장면 키컷으로 ✓' : '📸 이 장면 키컷으로';
@@ -745,6 +753,23 @@ function frameStep(d) {
   const t = (f + 0.5) / fps;
   v.currentTime = isFinite(v.duration) ? Math.min(t, Math.max(0, v.duration - 0.5 / fps)) : t;
 }
+// 클립 받기 (1.21.0): NAS 가 1시간짜리 1회용 주소를 만들어 주면 그 주소로 파일 그대로 받음 (워터마크 없음)
+async function dl(which) {
+  const c = clipBy(S.sel); if (!c || !S.dl) return;
+  const btn = which === 'grade' ? $('bDlGr') : $('bDl'); if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const j = await call('scripter.dl', { d: c.d, clip: c.id, which });
+    if (!j.ok) throw new Error(j.error || '받지 못했어요.');
+    const a = document.createElement('a'); a.href = j.url; a.download = j.name; document.body.appendChild(a); a.click(); a.remove();
+    const mb = j.size / 1048576;
+    toast(`${j.name} 받는 중${j.size ? ` (${mb >= 1024 ? (mb / 1024).toFixed(1) + 'GB' : Math.max(1, Math.round(mb)) + 'MB'})` : ''}`);
+  } catch (e) { toast(e.message, true); }
+  finally { setTimeout(() => { btn.disabled = false; }, 1500); }
+}
+$('bDl').onclick = () => dl('src');
+$('bDlGr').onclick = () => dl('grade');
+
 // 멈춰 둔 장면을 키컷으로 (1.19.0~): NAS 가 영상에서 그 프레임을 뽑아 '셀렉' 칸에, 색보정본이 있으면 '그레이딩' 칸에도
 $('bKcAdd').onclick = async () => {
   const c = clipBy(S.sel), v = $('v'); if (!c || !v.getAttribute('src')) return;

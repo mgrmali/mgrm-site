@@ -24,7 +24,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.20.0';
+const VERSION = 'hub-store 1.21.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -123,7 +123,7 @@ const SHEETS = {
   '스크립터클립':   ['키', '회차폴더', '클립', '씬', '컷', '테이크', '상태', '메모', '수정자', '수정시각'],
   '스크립터코멘트': ['ID', '키', '회차폴더', '클립', '작성자', '내용', '작성시각', '기기', '읽음'],
   // 1.6.0: 사람마다 이름 + 비밀번호 (이름이 곧 아이디). 페이지의 스크립터비번·보기비번은 더 이상 안 씀
-  '스크립터명단':   ['ID', '키', '이름', '역할', '비번', '활성', '등록일', '마지막접속', '소속', '키컷'],
+  '스크립터명단':   ['ID', '키', '이름', '역할', '비번', '활성', '등록일', '마지막접속', '소속', '키컷', '다운로드'],   // 다운로드: 원본 클립 받기 허락 (1.21.0)
   // 키컷 리뷰 (1.13.0) — 테이크 체크 페이지(키)마다
   '키컷':           ['ID', '키', '회차폴더', '클립', '씬', '컷', '테이크', '상태', '상태자', '상태시각', '메모', '등록일',
                     '타임코드', '보낸이'],   // 1.19.0: 테이크 체크에서 멈춘 장면의 TC · 보낸 사람
@@ -1393,7 +1393,7 @@ const SCRIPTER = (() => {
   function member_(r) {
     return { id: Number(r['ID']), name: String(r['이름'] || ''), org: String(r['소속'] || ''), role: r['역할'] === 'scripter' ? 'scripter' : 'viewer',
       pw: String(r['비번'] || ''), active: isOn_(r['활성']), createdAt: fmt_(r['등록일']), lastAt: fmt_(r['마지막접속']),
-      kc: KC_ROLES.includes(String(r['키컷'])) ? String(r['키컷']) : '' };
+      kc: KC_ROLES.includes(String(r['키컷'])) ? String(r['키컷']) : '', dl: isOn_(r['다운로드']) };
   }
   function pin_(key) {
     const used = new Set(membersOf_(key).map((x) => String(x['비번'])));
@@ -1473,7 +1473,8 @@ const SCRIPTER = (() => {
       }
       const sc = scan_(pg.folder, a === 'scripter.open' && !!b.fresh);
       const out = { ok: true, role, me, org: x.org, sig: sc.sig, marks: marksOf_(pg.key), comments: commentsOf_(pg.key, me),
-        admin: isAdmin_(b), kc: kcSet_(pg.key), kcRole: isAdmin_(b) ? '관리' : String((x.row && x.row['키컷']) || '') };
+        admin: isAdmin_(b), kc: kcSet_(pg.key), kcRole: isAdmin_(b) ? '관리' : String((x.row && x.row['키컷']) || ''),
+        dl: isAdmin_(b) || !!(x.row && isOn_(x.row['다운로드'])) };
       if (a === 'scripter.sync' && b.sig === sc.sig) return out;
       const sh = shoots_(pg.projectId);
       return Object.assign(out, { title: pg.title, code: pg.code,
@@ -1524,7 +1525,33 @@ const SCRIPTER = (() => {
       });
     }
     if (a === 'scripter.csv') return exportOut_(pg, b);
+    // 클립 받기 (1.21.0): 허락받은 사람(명단 '다운로드')과 허브 관리자만. 1회용 주소(1시간)로 워터마크 없이 파일 그대로
+    if (a === 'scripter.dl') {
+      if (!(isAdmin_(b) || (x.row && isOn_(x.row['다운로드'])))) return { ok: false, error: '다운로드 허락을 받은 사람만 받을 수 있어요.' };
+      const c = scan_(pg.folder).clips.find((y) => y.d === N(b.d) && y.id === N(b.clip));
+      if (!c) return { ok: false, error: '클립을 찾지 못했어요. 새로고침해 주세요.' };
+      const grade = b.which === 'grade';
+      if (grade && !c.gr) return { ok: false, error: '이 클립은 색보정본이 없어요.' };
+      const abs = realIn_(path.join(DIR, pg.folder), c.d + '/' + (grade ? c.gr.f : c.f));
+      if (!abs) return { ok: false, error: '파일을 찾지 못했어요.' };
+      // 색보정본은 원본과 이름이 같아서 받을 때 _GRADE 를 붙임
+      const ext = path.extname(abs), nm = grade ? N(path.basename(abs, ext)) + '_GRADE' + ext : N(path.basename(abs));
+      const L = NASF.fileLink(abs, me, `테이크 체크 ${pg.title} · ${c.d}/${nm}`, nm);
+      log_(pg, me, grade ? '다운로드(색보정본)' : '다운로드', b, c.d, c.id);
+      return { ok: true, url: '/f/' + L.token, name: nm, size: L.size, expires: L.expires };
+    }
     return { ok: false, error: 'unknown action' };
+  }
+  /** root 아래 상대 경로 → 실제 경로 (맥 NFD 이름도 찾음) */
+  function realIn_(root, rel) {
+    let cur = root;
+    for (const sg of String(rel).split('/').filter(Boolean)) {
+      if (sg === '..' || sg === '.') return null;
+      let nx = path.join(cur, sg);
+      if (!fs.existsSync(nx)) { let hit; try { hit = fs.readdirSync(cur).find((n) => N(n) === N(sg)); } catch {} if (!hit) return null; nx = path.join(cur, hit); }
+      cur = nx;
+    }
+    return cur.startsWith(root + path.sep) && fs.existsSync(cur) && fs.statSync(cur).isFile() ? cur : null;
   }
 
   /* ── 내보내기: 엑셀 CSV · 리졸브 메타데이터 CSV · 프리미어 ALE */
@@ -1768,6 +1795,13 @@ const SCRIPTER = (() => {
           at: String(x['시각']), ip: String(x['IP']), dev: String(x['기기']) }))
         .sort((p, q) => (p.at < q.at ? 1 : p.at > q.at ? -1 : 0));
       return { ok: true, total: list.length, rows: list.slice(0, 500), keepDays: KEEP_DAYS };
+    }
+    if (a === 'scripter.member.dl') {
+      // 명단 한 사람에게 클립 다운로드 허락 켜기/끄기
+      const r = rows_('스크립터명단').find((x) => String(x['키']) === String(b.key) && Number(x['ID']) === Number(b.mid));
+      if (!r) return { ok: false, error: '명단에서 찾지 못했어요.' };
+      patch_(r, { '다운로드': !!b.on });
+      return { ok: true };
     }
     if (a === 'scripter.member.delete') {
       const r = rows_('스크립터명단').find((x) => String(x['키']) === String(b.key) && Number(x['ID']) === Number(b.id));
@@ -2938,7 +2972,7 @@ const NASF = (() => {
         if (start > end || start >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
         code = 206;
       }
-      const name = path.basename(L.abs);
+      const name = L.name || path.basename(L.abs);
       const h = { 'Content-Type': 'application/octet-stream', 'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store',
         'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` };
       if (code === 206) h['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
@@ -3009,7 +3043,15 @@ const NASF = (() => {
     }
     return { ok: false, error: 'unknown action: ' + a };
   }
-  return { rpc, http, ready, shares: shares_, saveBuffer, ROOT };
+  /** 다른 기능(테이크 체크 다운로드 등)이 쓰는 1회용 받기 주소 — 경로 확인은 부르는 쪽에서 */
+  function fileLink(abs, who, label, name) {
+    sweep_();
+    const st = fs.statSync(abs);
+    const t = tok_();
+    LINKS.set(t, { kind: 'down', vp: label || path.basename(abs), abs, name: name || '', uses: 0, who, exp: Date.now() + 3600e3 });
+    return { token: t, size: st.size, expires: kt(Date.now() + 3600e3) };
+  }
+  return { rpc, http, ready, shares: shares_, saveBuffer, ROOT, fileLink };
 })();
 /* ══════════════════════════════════════════ 세무 자료 → MGRM-Doc (1.17.0)
    허브는 입력·계산하는 곳(원본), MGRM-Doc 은 신고·보관용 엑셀이 쌓이는 곳.
@@ -3900,7 +3942,7 @@ function admin_(a, b, who) {
     }
     case 'scripter.list': case 'scripter.save': case 'scripter.folders': case 'scripter.delete':
     case 'scripter.markRead': case 'scripter.csv': case 'scripter.member.save': case 'scripter.member.delete':
-    case 'scripter.member.import': case 'scripter.log': case 'scripter.summary': case 'scripter.orphans': case 'scripter.trash':
+    case 'scripter.member.import': case 'scripter.log': case 'scripter.summary': case 'scripter.orphans': case 'scripter.trash': case 'scripter.member.dl':
     case 'keycut.add': case 'keycut.upload': case 'keycut.remove': case 'keycut.delver': case 'keycut.memo': case 'keycut.member':
       return SCRIPTER.admin(a, b);
     case 'review.markRead': {
