@@ -64,6 +64,13 @@
     border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:12.5px}
   .fbox code{font-size:12px;word-break:break-all}
   .codechip{font-weight:700;color:var(--ci-c);border-color:var(--ci-b)}
+  /* 컬러 다이어리 룩 (diary.mgrm.kr) */
+  .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .look{display:block;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+  .look:hover{border-color:var(--dim)}
+  .look .ph{aspect-ratio:16/9;background:#111 center/cover no-repeat}
+  .look .t{display:block;font-size:12.5px;font-weight:600;padding:6px 8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .look .m{display:block;font-size:11px;color:var(--dim);padding:0 8px 7px}
   .shoot{display:grid;grid-template-columns:62px 92px 1fr auto;gap:8px;align-items:center;
     padding:7px 6px;border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer;border-radius:6px}
   .shoot:hover{background:var(--soft)}
@@ -139,6 +146,7 @@
 
   <div id="dShoots"></div>
   <div id="dTake"></div>
+  <div id="dColor"></div>
 
   <div id="dTasks"></div>
 
@@ -532,6 +540,7 @@ window.openProject = (id) => {
 
   renderShoots();
   renderTake();
+  renderColor();
   renderTasks();
   $('dlg').showModal();
 };
@@ -553,6 +562,35 @@ async function renderTake() {
         <a class="g sm" href="scripters.html?open=${encodeURIComponent(p.key)}" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px">열기</a></div>`
     : `<div class="dim" style="font-size:12px;margin-top:10px">🎬 테이크 체크 페이지가 없어요 ·
         <a href="scripters.html?new=${id}">만들기</a></div>`;
+}
+
+// 컬러 다이어리 (diary.mgrm.kr) — 코드가 같은 룩. 다이어리가 로그인 쿠키로 알려 줌
+const DIARY = location.hostname.endsWith('mgrm.kr') ? 'https://diary.mgrm.kr' : (localStorage.getItem('diaryBase') || 'http://localhost:8797');
+async function renderColor() {
+  const el = $('dColor'); el.innerHTML = '';
+  if (!WCT.isAdmin() || !CUR) return;
+  const id = CUR.id, code = CUR.code || '';
+  const head = (inner) => `<div class="fbox" style="display:block;margin-top:10px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>🎨 <b>컬러 다이어리</b></span>${inner}</div>`;
+  const imp = `<a class="g sm" href="${DIARY}/#import=${id}" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px">스틸 가져오기</a>`;
+  if (!code) { el.innerHTML = head(`<span class="dim" style="font-size:12px">프로젝트 코드를 넣고 저장하면 다이어리 룩과 연결돼요</span>`) + '</div>'; return; }
+  el.innerHTML = head(`<span class="dim" style="font-size:12.5px">불러오는 중…</span>`) + '</div>';
+  let j;
+  try { j = await (await fetch(`${DIARY}/api/hub/looks?code=${encodeURIComponent(code)}`, { credentials: 'include' })).json(); }
+  catch { j = null; }
+  if (!CUR || CUR.id !== id) return;
+  if (!j || !j.ok) {
+    el.innerHTML = head(`<span class="dim" style="font-size:12px">${j && j.error === 'auth' ? '다이어리에 로그인돼 있지 않아요' : '다이어리를 불러오지 못했어요'}</span><span style="flex:1"></span>${imp}`) + '</div>';
+    return;
+  }
+  const L = j.looks || [];
+  const shared = L.filter((x) => x.shares.length).length;
+  el.innerHTML = head(`<span class="dim" style="font-size:12.5px">${L.length ? `룩 ${L.length}개${shared ? ` · 공유 중 ${shared}` : ''}` : '아직 이 프로젝트의 룩이 없어요'}</span><span style="flex:1"></span>
+      ${L.length ? `<a class="g sm" href="${DIARY}/#proj=${encodeURIComponent(CUR.name)}" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px">다이어리에서 보기</a>` : ''}${imp}`) +
+    (L.length ? `<div class="looks">${L.slice(0, 12).map((x) => `<a class="look" href="${DIARY}/#look=${x.id}" target="_blank" rel="noopener">
+        <div class="ph" style="${x.cover ? `background-image:url('${DIARY}${x.cover}')` : ''}"></div>
+        <span class="t">${esc(x.title)}</span>
+        <span class="m">${x.kind === 'single' ? '스틸 1장' : `스틸 ${x.count}장`}${x.kc ? ' · 키컷' : ''}${x.shares.length ? ' · 공유 중' : ''}</span></a>`).join('')}</div>` : '') + '</div>';
 }
 
 function renderTasks() {

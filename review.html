@@ -152,6 +152,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--accent)}
         <button class="btn" data-seek="1">1프레임 ▶</button>
         <button class="btn" id="markBtn">이 시점에 코멘트</button>
         <a class="btn btn-link" id="dlvBtn" style="display:none">납품 파일</a>
+        <a class="btn btn-link" id="colorBtn" style="display:none" target="_blank" rel="noopener">컬러 레퍼런스</a>
       </div>
     </div>
 
@@ -273,6 +274,12 @@ async function enter(pw){
       const a = $('#dlvBtn');
       a.href = 'delivery.html?p=' + encodeURIComponent(key);
       a.style.display = 'inline-flex';
+    }
+    /* 컬러 레퍼런스 (컬러 다이어리 공유 링크) — 허브 리뷰 프로젝트에 연결했을 때만 */
+    if(r.color && /^https:\/\//.test(r.color)){
+      const c = $('#colorBtn');
+      c.href = r.color;
+      c.style.display = 'inline-flex';
     }
     v.src = r.src;
     $('#gate').classList.add('off');

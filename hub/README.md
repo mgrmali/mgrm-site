@@ -286,3 +286,11 @@ Claude 가 허브의 **프로젝트·작업·촬영 회차**를 읽고, 작업�
 - 주민번호는 NAS 안에서만 풉니다 (DATA_KEY 로 잠긴 개인키). 같은 내용이면 다시 쓰지 않고, 바뀌면 예전 파일은 `_to_delete` 로.
 - 기록: 시트 `NAS기록` 의 동작 `세무자료 …`. 공유 폴더 이름을 바꾸려면 환경변수 `TAX_SHARE`.
 - 배포: NAS `Container/mgrm-hub/server.js` 교체 → 컨테이너 재시작 (YAML 은 1.16.0 그대로).
+
+## 컬러 다이어리 연동 (hub-store 1.18.0)
+
+- 컬러 다이어리(diary.mgrm.kr)가 허브 저장 열쇠로 `/diary/*` 를 불러요 (로그인 확인에 쓰던 연결 그대로, 새 설정 없음).
+  - `GET /diary/projects` 프로젝트 목록 · `GET /diary/sources?id=` 의뢰 폴더 `11_REFERENCE`·`24_LOOK_RF`·`34_STILL_PWG` + 테이크 체크 키컷 `4_GRADE`·`2_REC709` 의 스틸 · `GET /diary/file?src=[&th=1]` 스틸 한 장(작은 그림은 HubData/diary-cache 에 만들어 둠, TIF·DPX 는 JPG 로) · `POST /diary/pdf` 룩 PDF 를 `30_WORK/34_STILL_PWG/코드_룩이름_look_v01_YYMMDD.pdf` 로.
+  - 원본은 복사하지 않아요. 다이어리는 `hub:<src>` 로 가리키기만 함.
+- 허브 프로젝트 창에 `🎨 컬러 다이어리` 줄: 그 코드의 룩, 공유 중 표시, "스틸 가져오기"(다이어리 가져오기 창이 그 프로젝트로 열림). 다이어리가 같은 로그인 쿠키로 알려 줌.
+- 리뷰 프로젝트에 `컬러링크` 칸: 리뷰·납품 관리에서 다이어리 공유 링크를 골라 붙이면 mgrm.kr 리뷰 화면 위 "컬러 레퍼런스" 버튼, 납품 화면 "컬러 레퍼런스 보기" 줄.

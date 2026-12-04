@@ -8,6 +8,7 @@
      4. 구글 시트 → NAS 한 번 옮기기          POST /import
      5. NAS 파일 (Claude 커넥터)              POST /rpc nas.* , /xfer/up · /xfer/down (1회용 주소)
      6. 세무 자료 → MGRM-Doc (엑셀)          POST /rpc taxdoc.* + 매월 자동
+     7. 컬러 다이어리 연동 (1.18.0)            GET /diary/projects · /diary/sources · /diary/file, POST /diary/pdf
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -23,7 +24,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.17.0';
+const VERSION = 'hub-store 1.18.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -104,7 +105,7 @@ const SHEETS = {
              '기타소득인원', '기타소득지급액', '기타소득세'],
   // ── 컬러리버브 리뷰·납품·문진·문의 (예전 앱스스크립트 v2.4 와 같은 열)
   '리뷰프로젝트': ['키', '작품명', '버전', '영상주소', '비밀번호', '만료일', 'FPS', '활성',
-             '납품허용', '납품안내', '납품만료', '메모', '등록일'],
+             '납품허용', '납품안내', '납품만료', '메모', '등록일', '컬러링크'],   // 컬러링크: 컬러 다이어리 공유 링크 (1.18.0)
   '리뷰코멘트': ['접수시각', '프로젝트키', '작품명', '버전', '타임코드', '초', '작성자', '내용', '처리', '코멘트ID', '읽음'],
   '납품파일': ['ID', '프로젝트키', '파일명', '구분', '규격', '용량', '체크섬', '링크', '활성'],
   '납품기록': ['최근수령', '프로젝트키', '작품명', '이름', '소속', '받은파일', '횟수', '최초수령', '읽음'],
@@ -492,8 +493,10 @@ function findProject_(key) {
   return { row: r, key: String(r['키']).trim(), title: String(r['작품명'] || ''), ver: String(r['버전'] || ''),
     src: resolveSrc_(r['영상주소']), pw: String(r['비밀번호'] || '').trim(), until: r['만료일'] || '',
     fps: Number(r['FPS']) || 24, on: isOn_(r['활성']), deliver: isOn_(r['납품허용']),
-    dnote: String(r['납품안내'] || '').trim(), duntil: r['납품만료'] || r['만료일'] || '' };
+    dnote: String(r['납품안내'] || '').trim(), duntil: r['납품만료'] || r['만료일'] || '', color: colorLink_(r['컬러링크']) };
 }
+/** 컬러 다이어리 공유 링크만 (https) */
+function colorLink_(v) { const s = String(v || '').trim(); return /^https:\/\/[^\s<>"']{8,300}$/.test(s) ? s : ''; }
 function checkProject_(key) {
   const r = findProject_(key);
   if (!r) return { ok: false, error: 'none' };
@@ -514,7 +517,7 @@ function openProject_(key, pw) {
   const list = rows_('리뷰코멘트').filter((x) => String(x['프로젝트키']).trim() === r.key)
     .map((x) => ({ id: x['코멘트ID'], tc: x['타임코드'], sec: x['초'], who: x['작성자'], txt: x['내용'] }));
   return { ok: true, title: r.title, ver: r.ver, src: r.src, fps: r.fps, comments: list,
-    delivery: r.deliver && !isExpired_(r.duntil) };
+    delivery: r.deliver && !isExpired_(r.duntil), color: r.color };
 }
 function handleReview_(d) {
   const job = d['작업'] || '등록';
@@ -563,7 +566,7 @@ function deliveryOpen_(key, pw) {
   const r = c.row;
   if (r.pw && String(pw || '').trim() !== r.pw) return { ok: false, error: 'pw' };
   return { ok: true, title: r.title, ver: r.ver, expires: ymd_(r.duntil), note: r.dnote,
-    files: listFiles_(r.key), received: lastReceipt_(r.key) };
+    files: listFiles_(r.key), received: lastReceipt_(r.key), color: r.color };
 }
 function handleDelivery_(d) {
   const key = String(d['프로젝트키'] || '').trim(), title = String(d['작품명'] || '').trim();
@@ -2038,7 +2041,210 @@ const SCRIPTER = (() => {
     return { ok: false, error: 'unknown action' };
   }
 
-  return { ready, pub, admin, bundle, meta_, DIR, BASE };
+  /* 컬러 다이어리 연동 (1.18.0): 프로젝트에 묶인 테이크 체크 페이지의 키컷 스틸 */
+  function kcOfProject(pid) {
+    return rows_('스크립터').filter((r) => Number(r['프로젝트ID']) === Number(pid)).map(page_)
+      .filter((pg) => pg.folder && fs.existsSync(path.join(DIR, pg.folder)))
+      .map((pg) => ({ key: pg.key, title: pg.title, cuts: kcCuts_(pg) }));
+  }
+  function kcFile(key, rel) {
+    const r = pageRow_(key);
+    if (!r) return null;
+    const root = kcRoot_(page_(r));
+    const abs = path.resolve(root, String(rel || ''));
+    return abs.startsWith(root + path.sep) ? abs : null;
+  }
+  const ffPath = async () => ((await ffReady_()) ? TH.ff : '');
+
+  return { ready, pub, admin, bundle, meta_, DIR, BASE, kcOfProject, kcFile, ffPath, sh: sh_ };
+})();
+
+// ══════════════════════════════════════════ 컬러 다이어리 연동 (1.18.0)
+/* diary.mgrm.kr Worker 가 허브 저장 열쇠(STORE_TOKEN)로 부릅니다. 로그인 확인은 다이어리가 이미 함.
+     GET  /diary/projects            허브 프로젝트 목록 (코드·이름·의뢰 폴더 있는지)
+     GET  /diary/sources?id=         그 프로젝트의 스틸: 의뢰 폴더 11_REFERENCE · 24_LOOK_RF · 34_STILL_PWG + 키컷 4_GRADE · 2_REC709
+     GET  /diary/file?src=[&th=1]    스틸 한 장 (th=1 이면 작은 그림). TIF·DPX 는 ffmpeg 로 JPG 로 바꿔서
+     POST /diary/pdf                 룩 정리 PDF → 의뢰 폴더 30_WORK/34_STILL_PWG/코드_룩이름_look_v01_YYMMDD.pdf
+   원본은 복사하지 않습니다. 다이어리에는 'hub:<src>' 로 가리키기만 함.
+     src = p/<'1. 의뢰' 안의 경로>  또는  k/<테이크 체크 키>/<_keycut 안의 경로> */
+const DIARY = (() => {
+  const N = (s) => String(s || '').normalize('NFC');
+  const WEB_IMG = ['.jpg', '.jpeg', '.png', '.webp'];
+  const CONV_IMG = ['.tif', '.tiff', '.dpx'];          // 브라우저가 못 여는 것 — ffmpeg 가 있으면 JPG 로
+  const TYPE = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+  const CACHE = path.join(DATA, 'diary-cache');
+  const GROUPS = [
+    { k: 'ref', label: '레퍼런스', where: '10_PRE/11_REFERENCE', role: 'ref' },
+    { k: 'look', label: '룩북·컬러 레퍼런스', where: '20_IN/24_LOOK_RF', role: 'ref' },
+    { k: 'still', label: '작업 스틸', where: '30_WORK/34_STILL_PWG', role: 'grade' },
+  ];
+  const skip = (n) => n.startsWith('.') || n.startsWith('@') || n.startsWith('#') || n.startsWith('~$') || n === '_thumbs' || n === 'Thumbs.db';
+
+  /** 맥에서 만든 이름(NFD)도 찾아가며 상대 경로를 실제 경로로 */
+  function real_(root, rel) {
+    let cur = root;
+    for (const seg of String(rel || '').split('/').filter(Boolean)) {
+      if (seg === '.' || seg === '..') return null;
+      let next = path.join(cur, seg);
+      if (!fs.existsSync(next)) {
+        let hit = null;
+        try { hit = fs.readdirSync(cur).find((n) => N(n) === N(seg)); } catch {}
+        if (!hit) return null;
+        next = path.join(cur, hit);
+      }
+      cur = next;
+    }
+    const r = path.resolve(cur);
+    return r === root || r.startsWith(root + path.sep) ? r : null;
+  }
+  const proj_ = (id) => rows_('프로젝트').find((r) => Number(r.ID) === Number(id));
+
+  function projects() {
+    const takes = {};
+    rows_('스크립터').forEach((r) => { const k = Number(r['프로젝트ID']) || 0; takes[k] = (takes[k] || 0) + 1; });
+    return { ok: true, projects: rows_('프로젝트').map((r) => ({ id: Number(r.ID), code: String(r['코드'] || ''),
+      name: String(r['이름'] || ''), client: String(r['클라이언트'] || ''), stage: String(r['단계'] || ''),
+      active: isOn_(r['활성']) && String(r['단계'] || '') !== '완료', folder: !!String(r['폴더'] || ''), takes: takes[Number(r.ID)] || 0 })) };
+  }
+
+  function walk_(abs, rel, out, depth, conv) {
+    let list = [];
+    try { list = fs.readdirSync(abs, { withFileTypes: true }); } catch { return; }
+    for (const x of list) {
+      if (out.length >= 400 || skip(x.name)) continue;
+      const a = path.join(abs, x.name), r = rel + '/' + N(x.name);
+      if (x.isDirectory()) { if (depth < 4) walk_(a, r, out, depth + 1, conv); continue; }
+      const ext = path.extname(x.name).toLowerCase();
+      if (!x.isFile() || !(WEB_IMG.includes(ext) || (conv && CONV_IMG.includes(ext)))) continue;
+      let st; try { st = fs.statSync(a); } catch { continue; }
+      out.push({ rel: r, name: N(x.name), size: st.size, mt: Math.round(st.mtimeMs) });
+    }
+  }
+
+  async function sources(id) {
+    const p = proj_(id);
+    if (!p) return { ok: false, error: '허브에서 그 프로젝트를 찾지 못했어요.' };
+    const conv = !!(await SCRIPTER.ffPath().catch(() => ''));
+    const folder = N(p['폴더'] || '');
+    const groups = [];
+    for (const g of GROUPS) {
+      const items = [];
+      const abs = folder && FOLDER.ready() ? real_(FOLDER.ROOT, folder + '/' + g.where) : null;
+      if (abs) {
+        const out = [];
+        walk_(abs, folder + '/' + g.where, out, 1, conv);
+        out.sort((a, b) => a.rel.localeCompare(b.rel, 'ko', { numeric: true }));
+        out.forEach((f) => items.push({ src: 'p/' + f.rel, name: f.name,
+          sub: path.dirname(f.rel.slice(folder.length + 1 + g.where.length + 1)).replace(/^\.$/, ''), size: f.size, mt: f.mt }));
+      }
+      groups.push(Object.assign({}, g, { items, missing: !abs }));
+    }
+    // 키컷: 칸마다 가장 최근 버전
+    const kc = { gr: [], '709': [] };
+    let kcPages = [];
+    try { kcPages = SCRIPTER.kcOfProject(id); } catch (e) { console.log('[diary] 키컷 읽기 실패', e.message); }
+    kcPages.forEach((pg) => pg.cuts.forEach((c) => ['gr', '709'].forEach((sl) => {
+      const vs = (c.v && c.v[sl]) || [];
+      if (!vs.length) return;
+      const v = vs.reduce((a, b) => (b.n > a.n ? b : a));
+      const label = [c.s ? 'S' + c.s + (c.c ? '-' + c.c : '') : '', c.t ? 'T' + c.t : ''].filter(Boolean).join(' ') || c.clip;
+      kc[sl].push({ src: 'k/' + pg.key + '/' + v.f, th: v.th && v.th !== v.f ? 'k/' + pg.key + '/' + v.th : '',
+        name: label, sub: c.d + ' · ' + c.clip + (vs.length > 1 ? ` · v${v.n}` : ''), st: c.st || '', at: v.at || '', clip: c.clip });
+    })));
+    groups.push({ k: 'kcgr', label: '키컷 — 그레이딩', where: '키컷 4_GRADE', role: 'grade', items: kc.gr, missing: !kcPages.length });
+    groups.push({ k: 'kc709', label: '키컷 — Rec.709', where: '키컷 2_REC709', role: 'base', items: kc['709'], missing: !kcPages.length });
+    return { ok: true, project: { id: Number(p.ID), code: String(p['코드'] || ''), name: String(p['이름'] || ''), folder },
+      conv, groups };
+  }
+
+  /** src → 실제 파일 */
+  function resolve_(src) {
+    src = N(src);
+    if (src.startsWith('p/')) {
+      if (!FOLDER.ready()) return null;
+      const rel = src.slice(2);
+      if (!/^\d{4}\/[^/]+\//.test(rel)) return null;
+      return real_(FOLDER.ROOT, rel);
+    }
+    const m = src.match(/^k\/([A-Za-z0-9_-]{4,40})\/(.+)$/);
+    return m ? SCRIPTER.kcFile(m[1], m[2]) : null;
+  }
+
+  let busy = Promise.resolve();
+  async function cached_(abs, mode) {
+    const ff = await SCRIPTER.ffPath().catch(() => '');
+    if (!ff) return null;
+    const st = fs.statSync(abs);
+    const out = path.join(CACHE, crypto.createHash('sha1').update(abs + '|' + st.mtimeMs + '|' + mode).digest('hex') + '.jpg');
+    if (fs.existsSync(out)) return out;
+    if (!fs.existsSync(CACHE)) fs.mkdirSync(CACHE, { recursive: true });
+    const job = busy.then(async () => {
+      if (fs.existsSync(out)) return;
+      const tmp = out + '.part.jpg';
+      const vf = mode === 'th' ? "scale='min(480,iw)':-2" : "scale='min(3840,iw)':-2";
+      const r = await SCRIPTER.sh(ff, ['-hide_banner', '-loglevel', 'error', '-i', abs, '-frames:v', '1', '-vf', vf,
+        '-q:v', mode === 'th' ? '5' : '2', '-y', tmp], 60e3);
+      if (r.ok && fs.existsSync(tmp)) fs.renameSync(tmp, out);
+      else { try { fs.unlinkSync(tmp); } catch {} console.log('[diary] 그림 바꾸기 실패', path.basename(abs), r.err.slice(0, 160)); }
+    });
+    busy = job.catch(() => {});
+    await job;
+    return fs.existsSync(out) ? out : null;
+  }
+
+  async function file(req, res, url) {
+    const src = String(url.searchParams.get('src') || '');
+    const th = url.searchParams.get('th') === '1';
+    let abs = resolve_(src);
+    if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) return send(res, 404, { ok: false, error: 'none' });
+    const ext = path.extname(abs).toLowerCase();
+    if (!WEB_IMG.includes(ext) && !CONV_IMG.includes(ext)) return send(res, 404, { ok: false, error: 'type' });
+    // 키컷 썸네일이 따로 있으면 그것
+    const thSrc = th ? String(url.searchParams.get('t') || '') : '';
+    if (thSrc) { const t = resolve_(thSrc); if (t && fs.existsSync(t)) abs = t; }
+    let type = TYPE[path.extname(abs).toLowerCase()];
+    if (!type || (th && !thSrc && fs.statSync(abs).size > 400 * 1024)) {
+      const c = await cached_(abs, th ? 'th' : 'full');
+      if (c) { abs = c; type = 'image/jpeg'; }
+      else if (!type) return send(res, 415, { ok: false, error: 'conv' });
+    }
+    const st = fs.statSync(abs);
+    res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'private, max-age=3600' });
+    fs.createReadStream(abs).pipe(res);
+  }
+
+  function pdf(b) {
+    const p = proj_(b.id);
+    if (!p) return { ok: false, error: '허브에서 그 프로젝트를 찾지 못했어요.' };
+    const folder = N(p['폴더'] || '');
+    if (!folder) return { ok: false, error: '이 프로젝트에 연결된 NAS 의뢰 폴더가 없어요. 허브 프로젝트에서 폴더를 먼저 연결해 주세요.' };
+    if (!FOLDER.ready()) return { ok: false, error: "NAS '1. 의뢰' 폴더에 연결되지 않았어요." };
+    const base = real_(FOLDER.ROOT, folder);
+    if (!base) return { ok: false, error: 'NAS에서 의뢰 폴더를 찾지 못했어요: ' + folder };
+    const buf = Buffer.from(String(b.data || ''), 'base64');
+    if (buf.length < 100 || buf.slice(0, 4).toString() !== '%PDF') return { ok: false, error: 'PDF 가 아니에요.' };
+    let dir = real_(FOLDER.ROOT, folder + '/30_WORK/34_STILL_PWG');
+    if (!dir) {
+      dir = path.join(real_(FOLDER.ROOT, folder + '/30_WORK') || path.join(base, '30_WORK'), '34_STILL_PWG');
+      fs.mkdirSync(dir, { recursive: true });
+      try { fs.chmodSync(dir, 0o777); } catch {}
+    }
+    const code = String(p['코드'] || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'MGRM';
+    const name = N(b.name || '룩').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 40) || '룩';   // 파일 이름 규칙: 코드_내용_종류_v01_YYMMDD
+    const head = `${code}_${name}_look_v`;
+    let v = 0;
+    try { fs.readdirSync(dir).forEach((n) => { n = N(n); if (n.startsWith(head)) { const m = n.slice(head.length).match(/^(\d+)/); if (m) v = Math.max(v, +m[1]); } }); } catch {}
+    const d = kst_().slice(2, 10).replace(/-/g, '');
+    const fname = `${head}${String(v + 1).padStart(2, '0')}_${d}.pdf`;
+    const abs = path.join(dir, fname);
+    fs.writeFileSync(abs, buf);
+    try { fs.chmodSync(abs, 0o666); } catch {}
+    const rel = path.relative(FOLDER.ROOT, abs).split(path.sep).map(N).join('/');
+    log_(String(b.by || 'diary'), 'diary', 'diary.pdf ' + rel, '', true);
+    return { ok: true, path: '1. 의뢰/' + rel, name: fname };
+  }
+
+  return { projects, sources, file, pdf };
 })();
 
 // ══════════════════════════════════════════ 허브 기능 (로그인 필요)
@@ -3566,14 +3772,15 @@ function admin_(a, b, who) {
       let key = String(b.key || '').trim();
       const r = key ? rows_('리뷰프로젝트').find((x) => String(x['키']).trim() === key) : null;
       const set = { '작품명': b.title, '버전': b.ver, '영상주소': b.src, '비밀번호': b.pw, '만료일': b.until,
-        'FPS': b.fps, '활성': b.active, '납품허용': b.deliver, '납품안내': b.dnote, '납품만료': b.duntil, '메모': b.memo };
+        'FPS': b.fps, '활성': b.active, '납품허용': b.deliver, '납품안내': b.dnote, '납품만료': b.duntil, '메모': b.memo,
+        '컬러링크': b.color === undefined ? undefined : colorLink_(b.color) };
       if (r) { patch_(r, set); return { ok: true, key, link: REVIEW_BASE + key, dlink: DELIVERY_BASE + key }; }
       if (!key) {
         do { key = crypto.randomBytes(4).toString('base64url').replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase(); }
         while (key.length < 5 || rows_('리뷰프로젝트').some((x) => String(x['키']).trim() === key));
       }
       append_('리뷰프로젝트', [key, b.title || '', b.ver || '', b.src || '', b.pw || '', b.until || '',
-        Number(b.fps) || 24, b.active !== false, !!b.deliver, b.dnote || '', b.duntil || '', b.memo || '', nowStr_()]);
+        Number(b.fps) || 24, b.active !== false, !!b.deliver, b.dnote || '', b.duntil || '', b.memo || '', nowStr_(), colorLink_(b.color)]);
       return { ok: true, key, link: REVIEW_BASE + key, dlink: DELIVERY_BASE + key };
     }
     case 'review.project.delete': {
@@ -3752,7 +3959,7 @@ function reviewsBundle_() {
     ver: String(r['버전'] || ''), src: String(r['영상주소'] || ''), srcFull: resolveSrc_(r['영상주소']),
     pw: String(r['비밀번호'] || ''), until: ymd_(r['만료일']), fps: Number(r['FPS']) || 24, active: isOn_(r['활성']),
     deliver: isOn_(r['납품허용']), dnote: String(r['납품안내'] || ''), duntil: ymd_(r['납품만료']),
-    memo: String(r['메모'] || ''), createdAt: fmt_(r['등록일']),
+    memo: String(r['메모'] || ''), createdAt: fmt_(r['등록일']), color: colorLink_(r['컬러링크']),
     link: REVIEW_BASE + String(r['키']).trim(), dlink: DELIVERY_BASE + String(r['키']).trim() }));
   const comments = rows_('리뷰코멘트').map((r) => ({ id: String(r['코멘트ID'] || ''), at: fmt_(r['접수시각']),
     key: String(r['프로젝트키'] || '').trim(), title: String(r['작품명'] || ''), ver: String(r['버전'] || ''),
@@ -3980,12 +4187,16 @@ const server = http.createServer(async (req, res) => {
     }
     // NAS 파일 1회용 주소 (Worker 가 hub.mgrm.kr/u/<토큰>, /f/<토큰> 을 이리로 넘김)
     if (url.pathname === '/xfer/up' || url.pathname === '/xfer/down') return await NASF.http(req, res, url);
+    // 컬러 다이어리 연동 (1.18.0)
+    if (req.method === 'GET' && url.pathname === '/diary/projects') return send(res, 200, DIARY.projects());
+    if (req.method === 'GET' && url.pathname === '/diary/sources') return send(res, 200, await DIARY.sources(url.searchParams.get('id')));
+    if (req.method === 'GET' && url.pathname === '/diary/file') return await DIARY.file(req, res, url);
     if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method' });
     if (url.pathname === '/upload') {
       return await upload_(req, res, url, JSON.parse(String(req.headers['x-hub-who'] || '{}')));
     }
 
-    const limit = url.pathname === '/import' ? 400 * 1024 * 1024 : 12 * 1024 * 1024;
+    const limit = url.pathname === '/import' ? 400 * 1024 * 1024 : url.pathname === '/diary/pdf' ? 80 * 1024 * 1024 : 12 * 1024 * 1024;
     const b = JSON.parse(await readBody(req, limit) || '{}');
     let out;
     if (url.pathname === '/auth') out = await auth_(b);
@@ -3993,6 +4204,7 @@ const server = http.createServer(async (req, res) => {
     else if (url.pathname === '/rpc') out = await rpc_(b);
     else if (url.pathname === '/import') out = import_(b);
     else if (url.pathname === '/initkeys') out = initKeys_(b);
+    else if (url.pathname === '/diary/pdf') out = DIARY.pdf(b);
     else return send(res, 404, { ok: false, error: 'not found' });
     send(res, 200, out);
   } catch (e) {
