@@ -188,7 +188,14 @@
     <h2 style="flex:1;margin:0" id="fTitle">납품 파일</h2>
     <button class="g sm" onclick="$('fDlg').close()">닫기</button>
   </div>
-  <div class="note" style="margin-top:12px">NAS 에서 파일 공유 링크를 만들어 <b>링크</b> 칸에 붙여넣으세요. 링크가 없는 줄은 클라이언트에게 보이지 않습니다.</div>
+  <div class="note" style="margin-top:12px">FTP·Finder로 <b id="fFolder">Web/delivery/프로젝트키</b> 폴더에 파일을 넣고 아래에서 <b>연결</b>을 누르세요.
+    클라이언트는 납품 페이지에서 비밀번호가 맞을 때만 받을 수 있어요 (받기 주소는 12시간 뒤 만료).
+    다른 곳의 링크를 쓰려면 맨 아래 <b>링크</b> 칸에 붙여 넣으면 돼요.</div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:14px">
+    <b style="flex:1;font-size:13.5px">납품 폴더의 파일</b><button class="g sm" id="fRescan">새로 보기</button>
+  </div>
+  <table class="filelist"><thead><tr><th>파일</th><th>용량</th><th>수정</th><th></th></tr></thead><tbody id="fDir"></tbody></table>
+  <b style="display:block;font-size:13.5px;margin-top:16px">납품 페이지에 보이는 파일</b>
   <table class="filelist"><thead><tr><th>파일명</th><th>구분</th><th>규격</th><th>용량</th><th>링크</th><th>공개</th><th></th></tr></thead>
     <tbody id="fTb"></tbody></table>
   <div class="row r3" style="margin-top:12px">
@@ -199,7 +206,7 @@
   <div class="row r3">
     <div><label>용량</label><input id="fSize" placeholder="12.4 GB"></div>
     <div><label>체크섬 (선택)</label><input id="fHash" placeholder="xxh64 …"></div>
-    <div><label>링크</label><input id="fUrl" placeholder="https://mgrm.myqnapcloud.com/share.cgi?..."></div>
+    <div><label>링크 (납품 폴더 파일이면 자동)</label><input id="fUrl" placeholder="연결을 누르면 자동으로 채워져요"></div>
   </div>
   <div class="bar" style="margin-top:12px"><button class="b" id="fAdd">파일 추가</button></div>
   <div class="msg hide" id="fMsg"></div>
@@ -459,13 +466,39 @@ $('pDelete').onclick = async () => {
 function openFiles(key) {
   FILE_KEY = key; const p = proj(key);
   $('fTitle').textContent = `납품 파일 · ${p ? p.title : key}`;
-  renderFiles(); $('fMsg').className = 'msg hide'; $('fDlg').showModal();
+  $('fFolder').textContent = 'Web/delivery/' + key;
+  renderFiles(); loadDir(); $('fMsg').className = 'msg hide'; $('fDlg').showModal();
+}
+let DIR_FILES = [];
+async function loadDir() {
+  $('fDir').innerHTML = '<tr><td colspan="4" class="dim">불러오는 중…</td></tr>';
+  try {
+    const r = await WCT.api('delivery.dir', { key: FILE_KEY });
+    DIR_FILES = r.files || [];
+    $('fDir').innerHTML = DIR_FILES.length ? DIR_FILES.map((f, i) => `<tr>
+      <td class="small" style="word-break:break-all">${esc(f.rel)}</td><td class="small">${esc(f.sizeText)}</td><td class="small">${esc(f.at)}</td>
+      <td style="text-align:right">${f.linked ? '<span class="dim small">연결됨</span>' : `<button class="g sm" onclick="pickDir(${i})">연결</button>`}</td></tr>`).join('')
+      : `<tr><td colspan="4" class="dim">폴더가 비어 있어요. <b>${esc(r.folder)}</b> 에 파일을 넣고 [새로 보기]를 누르세요.</td></tr>`;
+  } catch (e) { $('fDir').innerHTML = `<tr><td colspan="4" style="color:var(--bad)">${esc(e.message)}</td></tr>`; }
+}
+$('fRescan').onclick = loadDir;
+function pickDir(i) {
+  const f = DIR_FILES[i]; if (!f) return;
+  $('fName').value = f.name; $('fSize').value = f.sizeText; $('fUrl').value = 'nas:' + f.rel;
+  if (!$('fKind').value) { const e = f.name.split('.').pop().toLowerCase(); $('fKind').value = ['mov', 'mxf'].includes(e) ? '마스터' : e === 'mp4' ? '웹용' : ['srt', 'vtt', 'smi'].includes(e) ? '자막' : ''; }
+  $('fSpec').focus();
+  toast('아래 칸을 확인하고 [파일 추가]를 누르세요.');
+}
+async function hashFile(id) {
+  try { const r = await WCT.api('delivery.hash', { id }); toast(r.running ? '이미 계산 중이에요.' : '체크섬 계산을 시작했어요. 큰 파일은 몇 분 걸려요. 끝나면 칸이 채워져요.'); }
+  catch (e) { toast(e.message, true); }
 }
 function renderFiles() {
   const list = R().files.filter((f) => f.key === FILE_KEY);
   $('fTb').innerHTML = list.length ? list.map((f) => `<tr>
-    <td>${esc(f.name)}</td><td>${esc(f.kind)}</td><td class="small">${esc(f.spec)}</td><td>${esc(f.size)}</td>
-    <td class="small">${f.url ? `<a href="${esc(f.url)}" target="_blank">링크 ↗</a>` : '<span style="color:var(--bad)">없음</span>'}</td>
+    <td>${esc(f.name)}${f.hash ? `<div class="small dim" style="word-break:break-all">${esc(f.hash)}</div>` : ''}</td><td>${esc(f.kind)}</td><td class="small">${esc(f.spec)}</td><td>${esc(f.size)}</td>
+    <td class="small">${String(f.url || '').startsWith('nas:') ? `납품 폴더${f.hash ? '' : ` <a href="#" onclick="hashFile(${f.id});return false" title="MD5 체크섬 계산">체크섬</a>`}`
+      : f.url ? `<a href="${esc(f.url)}" target="_blank">링크 ↗</a>` : '<span style="color:var(--bad)">없음</span>'}</td>
     <td><input type="checkbox" ${f.active ? 'checked' : ''} onchange="toggleFile(${f.id}, this.checked)" style="width:auto"></td>
     <td style="text-align:right"><button class="g sm" onclick="delFile(${f.id})">삭제</button></td></tr>`).join('')
     : '<tr><td colspan="7" class="dim">등록한 파일이 없습니다.</td></tr>';
@@ -477,7 +510,7 @@ $('fAdd').onclick = async () => {
     await WCT.api('review.file.save', { key: FILE_KEY, name: $('fName').value.trim(), kind: $('fKind').value.trim(),
       spec: $('fSpec').value.trim(), size: $('fSize').value.trim(), hash: $('fHash').value.trim(), url: $('fUrl').value.trim(), active: true });
     ['fName', 'fKind', 'fSpec', 'fSize', 'fHash', 'fUrl'].forEach((id) => { $(id).value = ''; });
-    await WCT.load(true); renderFiles(); renderProjects();
+    await WCT.load(true); renderFiles(); renderProjects(); loadDir();
   } catch (e) { m.className = 'msg bad'; m.textContent = e.message; }
 };
 async function toggleFile(id, on) { await WCT.api('review.file.save', { id, active: on }); WCT.syncLater(); }

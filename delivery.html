@@ -227,6 +227,7 @@ function lock(title, desc){
 }
 
 /* 비밀번호 확인 후 파일 목록을 받아온다 */
+let PW = '';
 async function enter(pw){
   $('#gateStatus').className = 'status';
   $('#gateStatus').textContent = '확인 중…';
@@ -238,7 +239,7 @@ async function enter(pw){
         ? '비밀번호가 맞지 않습니다.' : '열 수 없습니다.';
       return;
     }
-    P = r;
+    P = r; PW = pw;
     $('#mTitle').textContent = r.title;
     $('#mVer').textContent = r.ver || '';
     $('#exp').innerHTML = r.expires ? '링크 만료 <b>' + r.expires + '</b>' : '';
@@ -307,14 +308,26 @@ function renderFiles(files){
     const dl = document.createElement('a');
     dl.className = 'btn btn-fill dl';
     dl.textContent = '내려받기';
-    dl.href = f.url; dl.target = '_blank'; dl.rel = 'noopener';
-    dl.addEventListener('click', (ev) => {
+    if(f.nas){ dl.href = '#'; } else { dl.href = f.url; dl.target = '_blank'; dl.rel = 'noopener'; }
+    dl.addEventListener('click', async (ev) => {
       if(!hasName()){
         ev.preventDefault();
         $('#who').focus();
         $('#whoBox').classList.add('shake');
         setTimeout(() => $('#whoBox').classList.remove('shake'), 400);
         return;
+      }
+      if(f.nas){
+        // 회사 서버(NAS)의 납품 파일: 비밀번호를 다시 확인하고 받기 주소를 받아 옴
+        ev.preventDefault();
+        if(dl.dataset.busy) return;
+        dl.dataset.busy = '1'; const old = dl.textContent; dl.textContent = '준비 중…';
+        try{
+          const r = await ask({ mode:'delivery.link', p:key, pw:PW, id:f.id, who:$('#who').value.trim(), org:$('#org').value.trim() });
+          if(!r.ok || !r.url){ alert(r.error === 'pw' ? '비밀번호가 바뀌었습니다. 새로고침 후 다시 입력해주세요.' : r.error === 'expired' ? '납품 링크가 만료되었습니다.' : '파일을 준비하지 못했습니다. 잠시 후 다시 시도하거나 연락 주세요.'); return; }
+          const a = document.createElement('a'); a.href = r.url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+        }catch(e){ alert('연결에 실패했습니다. 잠시 후 다시 시도해주세요.'); return; }
+        finally{ dl.textContent = old; delete dl.dataset.busy; }
       }
       // 기록만 남기고 다운로드는 그대로 진행 (실패해도 막지 않음)
       post({ '_폼종류':'납품기록', '프로젝트키':key, '작품명':P ? P.title : '',

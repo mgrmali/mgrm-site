@@ -10,6 +10,7 @@
      6. 세무 자료 → MGRM-Doc (엑셀)          POST /rpc taxdoc.* + 매월 자동
      7. 컬러 다이어리 연동 (1.18.0)            GET /diary/projects · /diary/sources · /diary/file, POST /diary/pdf
      8. 자료 찾기 (1.22.0)                    POST /rpc find.* — 서버 파일 목록 검색·미리보기·내려받기 (관리자·PD)
+     9. 납품 폴더 (1.23.0)                    Web/delivery/<프로젝트키>/ 파일 → 납품 페이지에서 비밀번호 확인 뒤 1회용 주소로 받기
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -25,7 +26,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.22.0';
+const VERSION = 'hub-store 1.23.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -146,6 +147,11 @@ const VIDEO_BASE = process.env.VIDEO_BASE || 'https://mgrm.myqnapcloud.com:8081/
 const REVIEW_DIR = process.env.REVIEW_DIR || '/web/review';
 const REVIEW_BASE = process.env.REVIEW_BASE || 'https://mgrm.kr/review.html?p=';
 const DELIVERY_BASE = process.env.DELIVERY_BASE || 'https://mgrm.kr/delivery.html?p=';
+/* 납품 폴더 (1.23.0): Web/delivery/<프로젝트키>/ — 파일을 넣고 허브에서 골라 연결하면,
+   클라이언트는 납품 페이지에서 비밀번호가 맞을 때만 12시간짜리 1회용 주소(hub.mgrm.kr/f/…)로 받습니다.
+   QNAP 웹 서버로 바로 열리지 않게 이 폴더에 .htaccess(접근 막기)를 둡니다. */
+const DELIVERY_DIR = path.resolve(process.env.DELIVERY_DIR || path.join(path.dirname(REVIEW_DIR), 'delivery'));
+const HUB_ORIGIN = process.env.HUB_ORIGIN || 'https://hub.mgrm.kr';
 
 const Q = {
   all: db.prepare('SELECT pos, data FROM rows WHERE sheet = ? ORDER BY pos'),
@@ -463,6 +469,7 @@ function public_(b) {
   if (ra === 'review.comment') return tx_(() => handleReview_(b));
   if (ra === 'delivery.meta') return deliveryMeta_(b.p);
   if (ra === 'delivery.open') return deliveryOpen_(b.p, b.pw);
+  if (ra === 'delivery.link') return deliveryLink_(b);
   if (ra === 'delivery.record') return tx_(() => handleDelivery_(b));
   if (ra === 'intake') return tx_(() => handleIntake_(b));
   if (ra === 'inquiry') return tx_(() => handleInquiry_(b));
@@ -552,9 +559,106 @@ function deliveryMeta_(key) {
 }
 function listFiles_(key) {
   return rows_('납품파일').filter((x) => String(x['프로젝트키']).trim() === key && isOn_(x['활성']) && String(x['링크'] || '').trim())
-    .map((x) => ({ name: String(x['파일명'] || ''), kind: String(x['구분'] || ''), spec: String(x['규격'] || ''),
-      size: String(x['용량'] || ''), hash: String(x['체크섬'] || ''), url: String(x['링크'] || '').trim() }));
+    .map((x) => {
+      const link = String(x['링크'] || '').trim(), nas = link.startsWith('nas:');
+      if (nas && !DLV.exists(key, link.slice(4))) return null;            // 폴더에서 빠진 파일은 숨김
+      return { id: Number(x['ID']), name: String(x['파일명'] || ''), kind: String(x['구분'] || ''), spec: String(x['규격'] || ''),
+        size: String(x['용량'] || ''), hash: String(x['체크섬'] || ''), url: nas ? '' : link, nas };
+    }).filter(Boolean);
 }
+/** 납품 폴더 파일 받기 주소 — 비밀번호를 다시 확인하고 12시간짜리 1회용 주소를 줌 */
+function deliveryLink_(b) {
+  const key = String(b.p || '').trim();
+  const c = checkDelivery_(key);
+  if (!c.ok) return c;
+  if (c.row.pw && String(b.pw || '').trim() !== c.row.pw) return { ok: false, error: 'pw' };
+  const r = rows_('납품파일').find((x) => Number(x['ID']) === Number(b.id) && String(x['프로젝트키']).trim() === c.row.key && isOn_(x['활성']));
+  const link = r ? String(r['링크'] || '').trim() : '';
+  if (!link.startsWith('nas:')) return { ok: false, error: 'nofile' };
+  const abs = DLV.abs(c.row.key, link.slice(4));
+  if (!abs) return { ok: false, error: 'nofile' };
+  const who = String(b.who || '').trim().slice(0, 40), org = String(b.org || '').trim().slice(0, 60);
+  const l = NASF.fileLink(abs, { user: 'client', name: `납품 ${who}${org ? ' (' + org + ')' : ''}`.trim() },
+    `Web/delivery/${c.row.key}/${link.slice(4)}`, String(r['파일명'] || '') || path.basename(abs), { hours: 12, max: 60 });
+  return { ok: true, url: `${HUB_ORIGIN}/f/${l.token}`, expires: l.expires };
+}
+/* 납품 폴더 다루기 */
+const DLV = (() => {
+  const keyOk = (k) => /^[^\\/:*?"<>|\u0000-\u001f]{1,80}$/.test(k) && k !== '.' && k !== '..' && !k.startsWith('.');
+  function guard_() {
+    fs.mkdirSync(DELIVERY_DIR, { recursive: true });
+    const ht = path.join(DELIVERY_DIR, '.htaccess');
+    if (!fs.existsSync(ht)) fs.writeFileSync(ht, '# 납품 파일은 허브(비밀번호 확인)로만 받습니다 — QNAP 웹 서버로 바로 열지 않기\n'
+      + '<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Order allow,deny\n  Deny from all\n</IfModule>\nOptions -Indexes\n');
+  }
+  function dir(key, make) {
+    key = String(key || '').trim().normalize('NFC');
+    if (!keyOk(key)) throw new Error('프로젝트 키를 폴더 이름으로 쓸 수 없어요.');
+    if (make) guard_();
+    const d = path.join(DELIVERY_DIR, key);
+    if (make) fs.mkdirSync(d, { recursive: true });
+    return d;
+  }
+  /** 폴더 안 파일의 실제 경로 (폴더 밖·숨김·바로가기는 null) */
+  function abs(key, rel) {
+    try {
+      const d = dir(key, false), parts = String(rel || '').normalize('NFC').split('/').filter(Boolean);
+      if (!parts.length || parts.some((x) => x === '..' || x === '.' || x.startsWith('.'))) return null;
+      let cur = d;
+      for (const seg of parts) {                                          // 맥(NFD) 이름도 찾기
+        const ents = fs.readdirSync(cur);
+        const hit = ents.find((n) => n.normalize('NFC') === seg);
+        if (!hit) return null;
+        cur = path.join(cur, hit);
+      }
+      const rp = fs.realpathSync(cur), base = fs.realpathSync(d);
+      if (!rp.startsWith(base + path.sep)) return null;
+      return fs.statSync(rp).isFile() ? rp : null;
+    } catch { return null; }
+  }
+  const exists = (key, rel) => !!abs(key, rel);
+  const fmtSize = (n) => n >= 1e12 ? (n / 1e12).toFixed(2) + ' TB' : n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+  function list(key) {
+    const d = dir(key, true), out = [];
+    const walk = (a, rel, depth) => {
+      let ents; try { ents = fs.readdirSync(a, { withFileTypes: true }); } catch { return; }
+      for (const e of ents) {
+        if (e.name.startsWith('.') || e.isSymbolicLink()) continue;
+        const r = rel ? rel + '/' + e.name.normalize('NFC') : e.name.normalize('NFC'), p = path.join(a, e.name);
+        if (e.isDirectory()) { if (depth < 6) walk(p, r, depth + 1); continue; }
+        if (!e.isFile()) continue;
+        const st = fs.statSync(p);
+        out.push({ rel: r, name: e.name.normalize('NFC'), size: st.size, sizeText: fmtSize(st.size), at: kst_(st.mtimeMs).slice(0, 16).replace('T', ' ') });
+      }
+    };
+    walk(d, '', 0);
+    out.sort((x, y) => x.rel.localeCompare(y.rel, 'ko', { numeric: true }));
+    const linked = new Set(rows_('납품파일').filter((x) => String(x['프로젝트키']).trim() === key).map((x) => String(x['링크'] || '').trim()));
+    out.forEach((f) => { f.linked = linked.has('nas:' + f.rel); });
+    return { ok: true, folder: 'Web/delivery/' + key, files: out };
+  }
+  /* 체크섬(MD5) — 큰 파일은 오래 걸려서 뒤에서 계산하고 끝나면 칸을 채움 */
+  const HASHING = new Set();
+  function hash(id) {
+    const r = byId_('납품파일', id);
+    if (!r) return { ok: false, error: '항목을 찾을 수 없어요.' };
+    const link = String(r['링크'] || '').trim();
+    if (!link.startsWith('nas:')) return { ok: false, error: '납품 폴더에서 연결한 파일만 계산할 수 있어요.' };
+    const a = abs(String(r['프로젝트키']).trim(), link.slice(4));
+    if (!a) return { ok: false, error: '폴더에서 파일을 찾을 수 없어요.' };
+    if (HASHING.has(Number(id))) return { ok: true, running: true };
+    HASHING.add(Number(id));
+    const h = crypto.createHash('md5');
+    fs.createReadStream(a, { highWaterMark: 4 << 20 }).on('data', (c) => h.update(c))
+      .on('error', () => HASHING.delete(Number(id)))
+      .on('end', () => {
+        HASHING.delete(Number(id));
+        try { tx_(() => { const rr = byId_('납품파일', id); if (rr && String(rr['링크']).trim() === link) patch_(rr, { '체크섬': 'MD5 ' + h.digest('hex') }); return { ok: true }; }); } catch (e) { console.error('[납품] 체크섬', e.message); }
+      });
+    return { ok: true, started: true };
+  }
+  return { list, abs, exists, hash, dir, hashing: () => [...HASHING] };
+})();
 function lastReceipt_(key) {
   const list = rows_('납품기록').filter((x) => String(x['프로젝트키']).trim() === key)
     .sort((a, b) => String(b['최근수령']).localeCompare(String(a['최근수령'])));
@@ -3048,12 +3152,12 @@ const NASF = (() => {
     return { ok: false, error: 'unknown action: ' + a };
   }
   /** 다른 기능(테이크 체크 다운로드 등)이 쓰는 1회용 받기 주소 — 경로 확인은 부르는 쪽에서 */
-  function fileLink(abs, who, label, name) {
+  function fileLink(abs, who, label, name, opt) {
     sweep_();
     const st = fs.statSync(abs);
-    const t = tok_();
-    LINKS.set(t, { kind: 'down', vp: label || path.basename(abs), abs, name: name || '', uses: 0, who, exp: Date.now() + 3600e3 });
-    return { token: t, size: st.size, expires: kt(Date.now() + 3600e3) };
+    const t = tok_(), ms = (opt && opt.hours ? opt.hours : 1) * 3600e3;
+    LINKS.set(t, { kind: 'down', vp: label || path.basename(abs), abs, name: name || '', uses: 0, who, exp: Date.now() + ms, max: opt && opt.max });
+    return { token: t, size: st.size, expires: kt(Date.now() + ms) };
   }
   /** 자료 찾기(허브 화면)용 미리보기·내려받기 주소 — 허락된 공유 폴더만, _to_delete 안은 안 됨 */
   const VIEW_TYPE = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm',
@@ -3570,7 +3674,7 @@ const TAXDOC = (() => {
 })();
 
 
-const READ_ONLY = ['bootstrap', 'me', 'paper.list', 'review.videos', 'envelope', 'envelopes', 'unlock', 'user.list',
+const READ_ONLY = ['bootstrap', 'me', 'paper.list', 'review.videos', 'delivery.dir', 'envelope', 'envelopes', 'unlock', 'user.list',
                    'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans'];
 
 async function rpc_(b) {
@@ -4110,6 +4214,9 @@ function admin_(a, b, who) {
       return { ok: true, id };
     }
     case 'review.file.delete': { const r = byId_('납품파일', b.id); if (r) remove_(r); return { ok: true }; }
+    // 납품 폴더 (1.23.0): Web/delivery/<키>/ 파일 목록 · 체크섬 계산
+    case 'delivery.dir': return DLV.list(b.key);
+    case 'delivery.hash': return DLV.hash(b.id);
     case 'review.comment.set': {
       const r = rows_('리뷰코멘트').find((x) => String(x['코멘트ID']) === String(b.id));
       if (r) patch_(r, { '처리': b.done === undefined ? undefined : (b.done ? '완료 ' + nowStr_().slice(5) : ''), '읽음': b.read });
