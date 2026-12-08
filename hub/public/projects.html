@@ -162,6 +162,13 @@
   /* 테이크 체크 탭 · 리뷰·납품 편집 창 (1.26.0) — 같은 허브 화면을 embed 로 띄움 */
   .tframe{display:block;width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
   @media(max-width:640px){.tframe{border:0;border-radius:0;margin:0 -22px;width:calc(100% + 44px)}}
+  .extgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;align-items:start}
+  .extgrid .ext{margin:0;background:var(--card)}
+  .rseg{display:flex;gap:4px;margin:20px 0 12px;border-bottom:1px solid var(--line)}
+  .rseg button{border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;padding:9px 14px;color:var(--dim);cursor:pointer;border-bottom:2.5px solid transparent;border-radius:0;margin-bottom:-1px}
+  .rseg button.on{color:var(--fg);border-bottom-color:var(--ci-a)}
+  .rseg button em{font-style:normal;color:var(--ci-a);font-size:11px;margin-left:4px}
+  #dlg .sub{display:none} #dlg .sub.on{display:block}
   .hframe{position:fixed;inset:0;z-index:95;background:transparent}
   .hframe iframe{width:100%;height:100%;border:0;background:transparent}
   /* 기록 탭 (1.26.0) */
@@ -288,11 +295,6 @@
     <div id="dTake"></div>
   </div>
 
-  <!-- 테이크 체크 (관리자) — 테이크 체크 화면을 이 프로젝트 것만 보이게 안에 띄움 -->
-  <div class="pane" data-pane="take">
-    <iframe id="rTakeF" class="tframe" title="테이크 체크"></iframe>
-  </div>
-
   <!-- 작업 -->
   <div class="pane" data-pane="task">
     <div id="dTasks"></div>
@@ -310,9 +312,12 @@
   <div class="pane" data-pane="files"><div id="rFiles"></div></div>
 
   <!-- 리뷰·납품 -->
-  <div class="pane" data-pane="rev">
-    <div id="rRev"></div>
-    <div id="dColor"></div>
+  <div class="pane" data-pane="ext">
+    <div class="dim" style="font-size:12.5px;margin-bottom:10px">이 프로젝트에 바깥 사람이 들어오는 곳을 한 번에 관리해요. 리뷰·납품은 공유 링크 + 비밀번호, 테이크 체크는 명단에 넣은 사람만 들어와요.</div>
+    <div class="extgrid" id="rExtTop"></div>
+    <div class="rseg" id="rSeg"></div>
+    <div class="sub" data-sub="rev"><div id="rRev"></div><div id="dColor"></div></div>
+    <div class="sub" data-sub="take"><iframe id="rTakeF" class="tframe" title="테이크 체크"></iframe></div>
   </div>
 
   <!-- 예산 (관리자) -->
@@ -577,7 +582,7 @@ function codeTaken(code, exceptId) {
     if (!CUR || CUR.id !== +m[1] || !$('dlg').open) {
       if ($('dlg').open && $('dlg').dataset.dirty && !confirm(DIRTY_ASK)) { history.replaceState(null, '', '#p' + CUR.id); return; }
       delete $('dlg').dataset.dirty; openProject(+m[1]);
-    } else if (m[2] && m[2] !== ROOM_TAB) setTab(m[2]);
+    } else if (m[2] && m[2] !== ROOM_TAB && !(TAB_ALIAS[m[2]] && ROOM_TAB === 'ext' && EXT_SUB === m[2])) setTab(m[2]);
   };
   window.addEventListener('hashchange', hashOpen);
 
@@ -782,7 +787,10 @@ window.openProject = (id) => {
    프로젝트를 누르면 팝업 대신 이 화면 전체가 그 프로젝트의 '방'이 되고, 탭으로 나눠 봅니다.
    개요(확인할 것 · 다음 할 일 · 외부 접속 · 프로젝트 정보) / 일정·회차 / 작업 / 파일 / 리뷰·납품 / 예산
    주소: projects.html#p12 (개요) · #p12/files · #p12/rev … — 홈이나 다른 화면에서 바로 그 탭으로 올 수 있어요 */
-const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['take', '테이크 체크', 1], ['task', '작업'], ['files', '파일'], ['rev', '리뷰·납품', 1], ['bud', '예산', 1], ['log', '기록']];
+const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['task', '작업'], ['files', '파일'], ['ext', '외부 접속', 1], ['bud', '예산', 1], ['log', '기록']];
+// 리뷰·납품과 테이크 체크는 '외부 접속' 한 곳에서 (예전 주소 #p1/rev · #p1/take 도 그대로 열림)
+const TAB_ALIAS = { rev: 'rev', take: 'take' };
+let EXT_SUB = 'rev';
 let ROOM_TAB = 'ov', TAKE = null, FDIR = '', FSTAT = null;
 const roomOpen = () => $('dlg').classList.contains('room') && $('dlg').open && CUR;
 const revsOf = (pid) => ((WCT.data.reviews || {}).projects || []).filter((r) => r.projectId === pid);
@@ -793,16 +801,16 @@ function roomShow() {
   if (!d.open) { d.classList.add('room'); document.body.classList.add('room-open'); d.show(); window.scrollTo(0, 0); }
 }
 function setTab(t, keepScroll) {
+  if (TAB_ALIAS[t]) { EXT_SUB = TAB_ALIAS[t]; t = 'ext'; }
   if (!ROOM_TABS.some((x) => x[0] === t && (!x[2] || WCT.isAdmin()))) t = 'ov';
   ROOM_TAB = t;
   document.querySelectorAll('#dlg .pane').forEach((p) => p.classList.toggle('on', p.dataset.pane === t));
   renderTabs();
-  if (CUR) history.replaceState(null, '', '#p' + CUR.id + (t === 'ov' ? '' : '/' + t));
+  if (CUR) history.replaceState(null, '', '#p' + CUR.id + (t === 'ov' ? '' : t === 'ext' ? '/' + EXT_SUB : '/' + t));
   if (t === 'files') renderFiles();
-  if (t === 'rev') renderRev();
+  if (t === 'ext') renderExtTab();
   if (t === 'bud') renderBudget();
   if (t === 'log') { renderLog(); loadHist(); }
-  if (t === 'take') loadTakeFrame();
   if (!keepScroll) window.scrollTo(0, 0);
 }
 function renderTabs() {
@@ -812,7 +820,9 @@ function renderTabs() {
   const keys = revsOf(CUR.id).map((r) => r.key);
   const R = WCT.data.reviews || {};
   const nRev = (R.comments || []).filter((c) => keys.includes(c.key) && !c.read).length + (R.records || []).filter((c) => keys.includes(c.key) && !c.read).length;
-  const em = { task: late ? `<em>${late}</em>` : '', rev: nRev ? `<em>${nRev}</em>` : '', take: TAKE && TAKE.unread ? `<em>${TAKE.unread}</em>` : '' };
+  const nExt = nRev + (TAKE && TAKE.unread ? TAKE.unread : 0);
+  const em = { task: late ? `<em>${late}</em>` : '', ext: nExt ? `<em>${nExt}</em>` : '' };
+  EXT_N = { rev: nRev, take: TAKE && TAKE.unread ? TAKE.unread : 0 };
   $('rTabs').innerHTML = ROOM_TABS.filter((x) => !x[2] || WCT.isAdmin())
     .map(([k, n]) => `<button type="button" class="${k === ROOM_TAB ? 'on' : ''}" onclick="setTab('${k}')">${n}${em[k] || ''}</button>`).join('');
 }
@@ -825,7 +835,7 @@ function renderStage() {
 function renderRoom() {
   if (!roomOpen()) return;
   renderStage(); renderTabs(); renderDecide(); renderNext(); renderExt(); renderBudSide(); renderLog();
-  if (ROOM_TAB === 'rev') renderRev();
+  if (ROOM_TAB === 'ext') renderExtTab(true);
   if (ROOM_TAB === 'bud') renderBudget();
   loadHist();
 }
@@ -865,6 +875,7 @@ function renderNext() {
 }
 
 /* ── 개요: 외부 접속 (관리자) — 리뷰·납품은 공유 링크 + 비밀번호, 테이크 체크는 지정한 사람 */
+let EXT_N = { rev: 0, take: 0 };
 function renderExt() {
   const box = $('rExt'), side = box.closest('.rside');
   if (!WCT.isAdmin()) { side.style.display = 'none'; return; }
@@ -896,8 +907,20 @@ function renderExt() {
         <a class="g sm lbtn" href="scripters.html?open=${encodeURIComponent(TAKE.key)}">사람 관리</a></div></div>`
     : `<div class="ext"><div class="h"><b>테이크 체크</b><span class="pill">없음</span></div>
       <div class="acts"><a class="g sm lbtn" href="scripters.html?new=${CUR.id}">테이크 체크 만들기</a></div></div>`;
-  box.innerHTML = `<h3>외부 접속</h3>${revHtml || `<div class="ext"><div class="h"><b>리뷰 · 납품</b><span class="pill">연결 안 됨</span></div>
-      <div class="acts"><a class="g sm lbtn" href="reviews.html?new=${CUR.id}">새 리뷰 만들기</a><button class="g sm" type="button" onclick="setTab('rev')">기존 리뷰 연결</button></div></div>`}${takeHtml}`;
+  const cards = (revHtml || `<div class="ext"><div class="h"><b>리뷰 · 납품</b><span class="pill">연결 안 됨</span></div>
+      <div class="acts"><a class="g sm lbtn" href="reviews.html?new=${CUR.id}">새 리뷰 만들기</a><button class="g sm" type="button" onclick="setTab('rev')">기존 리뷰 연결</button></div></div>`) + takeHtml;
+  box.innerHTML = `<h3>외부 접속</h3>${cards}<button class="g sm" type="button" onclick="setTab('ext')" style="margin-top:2px">외부 접속 관리 →</button>`;
+  $('rExtTop').innerHTML = cards;
+}
+/* ── 외부 접속 탭: 위에 접속 현황 카드(리뷰·납품 + 테이크 체크), 아래에서 [리뷰·납품] / [테이크 체크] 자세히 */
+function renderExtTab(soft) {
+  if (!CUR || !WCT.isAdmin()) return;
+  renderExt();
+  $('rSeg').innerHTML = [['rev', '리뷰 · 납품'], ['take', '테이크 체크']].map(([k, n]) =>
+    `<button type="button" class="${k === EXT_SUB ? 'on' : ''}" onclick="setTab('${k}', true)">${n}${EXT_N[k] ? `<em>${EXT_N[k]}</em>` : ''}</button>`).join('');
+  document.querySelectorAll('#dlg .sub').forEach((x) => x.classList.toggle('on', x.dataset.sub === EXT_SUB));
+  if (EXT_SUB === 'rev') renderRev();
+  else if (!soft) loadTakeFrame();
 }
 
 /* ══════════════ 테이크 체크 · 리뷰·납품을 프로젝트 방 안에서 (1.26.0) ══════════════
@@ -1275,7 +1298,7 @@ async function renderTake() {
   let j; try { j = await WCT.api('scripter.summary', { projectId: id }); } catch { return; }
   if (!CUR || CUR.id !== id) return;
   const p = j.page;
-  TAKE = p; try { renderExt(); renderTabs(); renderDecide(); } catch {}
+  TAKE = p; try { renderExt(); renderTabs(); renderDecide(); if (ROOM_TAB === 'ext') renderExtTab(true); } catch {}
   el.innerHTML = p
     ? `<div class="fbox" style="display:flex;align-items:center;gap:10px;margin-top:10px">
         <span>🎬 <b>테이크 체크</b></span>
