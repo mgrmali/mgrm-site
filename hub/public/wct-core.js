@@ -647,19 +647,72 @@ function buildCalendarEvents(D) {
   return ev.filter((e) => e.date >= cut);
 }
 
+/* ══════════════ 왼쪽 메뉴 (모든 허브 화면 공통) ══════════════
+   카테고리를 왼쪽에 세로로, 오른쪽은 그 화면 내용. 좁은 화면(900px 아래)에서는 ☰ 로 여닫음.
+   알림(분홍 글자)은 홈에서 계산해 두고 다른 화면에서도 그대로 보여 줌 (sessionStorage) */
+const SIDE_MENU = [
+  { items: [{ h: 'admin.html', t: '홈' }] },
+  { g: '업무', items: [
+    { h: 'projects.html', t: '프로젝트', b: 'badgeProj' },
+    { h: 'board.html', t: '게시판', b: 'badgeBoard' },
+    { h: 'find.html', t: '자료 찾기' }] },
+  { g: '촬영 · 후반', items: [
+    { h: 'scripters.html', t: '테이크 체크', b: 'badgeScr', a: 1 },
+    { h: 'reviews.html', t: '리뷰 · 납품', b: 'badgeRev', a: 1 },
+    { h: 'https://diary.mgrm.kr/', t: '컬러 다이어리', ext: 1 }] },
+  { g: '경영 · 세무', a: 1, items: [
+    { h: 'invoices.html', t: '세금계산서', b: 'badgeInv' },
+    { h: 'withholding.html', t: '원천징수', b: 'badgeWht' },
+    { h: 'papers.html', t: '회사 서류', b: 'badgePap' },
+    { h: 'vault.html', t: '금고', b: 'badgeVault' }] },
+];
+function mountSide() {
+  if ($('__side')) return;
+  const here = (location.pathname.split('/').pop() || 'admin.html').replace(/^$/, 'admin.html');
+  const admin = WCT.isAdmin();
+  let saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem('wct.side') || '{}'); } catch {}
+  const nav = document.createElement('nav');
+  nav.className = 'side'; nav.id = '__side';
+  nav.innerHTML = `
+    <a class="sbrand" href="admin.html" title="허브 홈"><img src="logo.png" alt="맹그라미"><span>업무 허브</span></a>
+    <div class="sgroups">${SIDE_MENU.filter((g) => admin || !g.a).map((g) => `
+      <div class="sg">${g.g ? `<div class="sgh">${esc(g.g)}</div>` : ''}
+        ${g.items.filter((x) => admin || !x.a).map((x) => `<a class="si${x.h === here ? ' on' : ''}" href="${x.h}"${x.ext ? ' target="_blank" rel="noopener"' : ''}>
+          <b>${esc(x.t)}${x.ext ? ' <i class="ext">↗</i>' : ''}</b>${x.b ? `<em id="${x.b}">${saved[x.b] || ''}</em>` : ''}</a>`).join('')}
+      </div>`).join('')}
+    </div>
+    <div class="sfoot">
+      <span class="sme">${WCT.me && WCT.me.name ? esc(WCT.me.name) : ''}</span>
+      <button class="g sm" id="__lock">로그아웃</button>
+    </div>`;
+  document.body.insertBefore(nav, document.body.firstChild);
+  const dim = document.createElement('div'); dim.className = 'sdim'; dim.onclick = () => document.body.classList.remove('side-open');
+  document.body.insertBefore(dim, nav.nextSibling);
+  document.body.classList.add('has-side');
+  $('__lock').onclick = () => WCT.lock();
+}
+/** 홈에서 계산한 알림을 다른 화면에서도 보이게 저장 */
+function saveSideBadges() {
+  const o = {};
+  SIDE_MENU.forEach((g) => g.items.forEach((x) => { if (x.b && $(x.b)) o[x.b] = $(x.b).innerHTML; }));
+  try { sessionStorage.setItem('wct.side', JSON.stringify(o)); } catch {}
+}
+
 /* ══════════════ 공통 헤더 ══════════════ */
 
 function mountHeader(title, backTo = 'admin.html') {
+  mountSide();
   const el = document.createElement('div');
   el.className = 'appbar';
   el.innerHTML = `
-    <a class="brand" href="${backTo}" title="허브 홈"><img src="logo.png" alt="맹그라미"></a>
-    <a class="back" href="${backTo}">← 홈</a>
+    <button class="g sm sburger" id="__burger" aria-label="메뉴">☰</button>
     <span class="apptitle">${esc(title)}</span>
-    <button class="g sm" id="__reload">새로고침</button>
-    <button class="g sm" id="__lock">로그아웃</button>`;
-  document.body.insertBefore(el, document.body.firstChild);
-  $('__lock').onclick = () => WCT.lock();
+    <span class="appx" id="__appx"></span>
+    <button class="g sm" id="__reload">새로고침</button>`;
+  const side = $('__side');
+  document.body.insertBefore(el, side.nextSibling.nextSibling);
+  $('__burger').onclick = () => document.body.classList.toggle('side-open');
   $('__reload').onclick = async () => {
     const b = $('__reload');
     b.disabled = true; b.textContent = '갱신 중…';

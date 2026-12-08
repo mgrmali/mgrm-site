@@ -10,30 +10,6 @@
 <title>맹그라미 업무 허브</title>
 <link rel="stylesheet" href="wct-style.css">
 <style>
-  /* 머리 */
-  .top{display:flex;align-items:center;gap:12px;padding:4px 0 14px;border-bottom:1.5px solid var(--fg);margin-bottom:22px}
-  .top .sym img{height:15px;display:block}
-  .top .tt{font-weight:800;font-size:14px;letter-spacing:.01em;white-space:nowrap}
-  .top button{white-space:nowrap}
-  @media(max-width:520px){.top{gap:10px}.top .dt{font-size:11px}.top .dt .who{display:none}}
-  .top .dt{margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--dim)}
-  /* 메뉴 목차 */
-  .menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-bottom:34px}
-  @media(max-width:860px){.menu{grid-template-columns:1fr;gap:20px}}
-  .gh{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--dim)}
-  .gh b{color:var(--fg);font-size:12.5px;font-weight:800;letter-spacing:.02em}
-  .gh .gn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
-  .mrow{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #F0F0F3;color:var(--fg)}
-  .mrow:hover{background:var(--soft)}
-  .mrow:hover b{color:var(--ci-a)}
-  .mrow .mn{flex:1;min-width:0}
-  .mrow b{display:block;font-size:14.5px;font-weight:800;transition:color .12s}
-  .mrow i{display:block;font-style:normal;font-size:12px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mrow em{font-style:normal;flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--faint);text-align:right}
-  .mrow em:empty::after{content:"→";font-family:inherit;color:#C4C4CC}
-  .mrow em.ext:empty::after{content:"↗"}
-  .mrow em .badge{all:unset;color:var(--dim)}
-  .mrow em .badge.hot,.mrow em .badge.bad{color:var(--ci-a);font-weight:700}
   /* 아래 정보: 카드 대신 위 선만 */
   #app .card{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:14px 0 6px;background:none}
   .due{display:flex;gap:14px;align-items:baseline;padding:8px 0;
@@ -61,37 +37,6 @@
   <p class="dim" id="lockSub">확인 중…</p>
 </div>
 <div id="app" class="wrap hide">
-  <!-- 머리: 심볼 · 업무 허브 · 날짜/이름 -->
-  <div class="top">
-    <a class="sym" href="https://mgrm.kr" title="mgrm.kr"><img src="logo.png" alt="맹그라미"></a>
-    <span class="tt">업무 허브</span>
-    <span class="dt" id="todayLine"></span>
-    <button class="g sm" onclick="WCT.lock()">로그아웃</button>
-  </div>
-
-  <!-- 메뉴: 세 묶음 목차 (알림은 오른쪽 분홍 글자, 없으면 →) -->
-  <div class="menu">
-    <section>
-      <div class="gh"><b>업무</b><span class="gn"></span></div>
-      <a class="mrow" href="projects.html"><span class="mn"><b>프로젝트</b><i>진행 · 작업 · 회차</i></span><em id="badgeProj"></em></a>
-      <a class="mrow" href="board.html"><span class="mn"><b>게시판</b><i>메모 · 공지 · 체크리스트</i></span><em id="badgeBoard"></em></a>
-      <a class="mrow" href="find.html"><span class="mn"><b>자료 찾기</b><i>서버 파일 검색 · 미리보기 · 받기</i></span><em></em></a>
-    </section>
-    <section>
-      <div class="gh"><b>촬영 · 후반</b><span class="gn"></span></div>
-      <a class="mrow adminOnly" href="scripters.html"><span class="mn"><b>테이크 체크</b><i>OK/NG · 코멘트 · 키컷 리뷰</i></span><em id="badgeScr"></em></a>
-      <a class="mrow adminOnly" href="reviews.html"><span class="mn"><b>리뷰 · 납품</b><i>컬러리버브 리뷰 · 납품 · 문진 · 문의</i></span><em id="badgeRev"></em></a>
-      <a class="mrow" href="https://diary.mgrm.kr/"><span class="mn"><b>컬러 다이어리</b><i>레퍼런스 분석 · 라이브러리</i></span><em class="ext"></em></a>
-    </section>
-    <section class="adminOnly">
-      <div class="gh"><b>경영 · 세무</b><span class="gn"></span></div>
-      <a class="mrow" href="invoices.html"><span class="mn"><b>세금계산서</b><i>매출 · 매입 · 부가세 · 미수금</i></span><em id="badgeInv"></em></a>
-      <a class="mrow" href="withholding.html"><span class="mn"><b>원천징수</b><i>인력 · 지급 · 원천세 · 지급명세서</i></span><em id="badgeWht"></em></a>
-      <a class="mrow" href="papers.html"><span class="mn"><b>회사 서류</b><i>사업자등록증 · 통장사본 보내기</i></span><em id="badgePap"></em></a>
-      <a class="mrow" href="vault.html"><span class="mn"><b>금고</b><i>라이선스 키 · 계정 정보</i></span><em id="badgeVault"></em></a>
-    </section>
-  </div>
-
   <div class="grid g4">
     <div class="card" style="margin:0">
       <h2>다가오는 마감</h2>
@@ -134,15 +79,12 @@ function applyRole() {
   const admin = WCT.isAdmin();
   document.querySelectorAll('.adminOnly').forEach((el) =>
     el.classList.toggle('hide', !admin));
-  // 묶음마다 보이는 메뉴 개수
-  document.querySelectorAll('.menu section').forEach((sec) => {
-    sec.querySelector('.gn').textContent = sec.querySelectorAll('.mrow:not(.hide)').length;
-  });
 }
 
 
 async function showHub() {
   $('lock').classList.add('hide');
+  mountHeader('홈');            // 왼쪽 메뉴 + 위 제목줄
   $('app').classList.remove('hide');
   applyRole();
   if (new URLSearchParams(location.search).get('denied')) {
@@ -153,15 +95,16 @@ async function showHub() {
   const now = new Date();
   const days = ['일', '월', '화', '수', '목', '금', '토'];
   const p2 = (n) => String(n).padStart(2, '0');
-  $('todayLine').innerHTML = `${now.getFullYear()}.${p2(now.getMonth() + 1)}.${p2(now.getDate())} (${days[now.getDay()]})`
-    + (WCT.me && WCT.me.name ? `<span class="who"> · ${esc(WCT.me.name)}</span>` : '');
+  $('__appx').textContent = `${now.getFullYear()}.${p2(now.getMonth() + 1)}.${p2(now.getDate())} (${days[now.getDay()]})`;
 
   const draw = () => {
     applyRole();
     const D = WCT.data;
     renderDue(D); renderStat(D); renderProj(D); renderInv(D);
     renderVault(D); renderBoard(D); renderSub(D); renderRev(D); renderScr(D);
+    saveSideBadges();   // 다른 화면 왼쪽 메뉴에도 같은 알림
   };
+  window.__onReload = draw;
   try {
     await WCT.loadThenRefresh(draw);   // 캐시로 먼저 그리고 뒤에서 갱신
   } catch (e) {
