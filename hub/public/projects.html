@@ -204,7 +204,8 @@
   /* 외부 접속 한 덩어리 — 상자 대신 위 가는 선 (카드 속 카드 정리, 1.26.0) */
   .xcard{border-top:1px solid var(--line);padding:12px 0;font-size:12.5px}
   .xcard .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .xcard .h b{font-size:13px}
+  .xcard .h b{font-size:13px;min-width:0;word-break:keep-all}
+  .xcard .h .pill{flex:none;align-self:flex-start}
   .xcard .s{color:var(--dim);margin-top:3px}
   .xcard .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .prow{display:flex;gap:6px;align-items:center}
@@ -331,7 +332,7 @@
 
   <!-- 리뷰·납품 -->
   <div class="pane" data-pane="ext">
-    <div class="dim" style="font-size:12.5px;margin-bottom:10px">리뷰·납품은 링크 + 비밀번호, 테이크 체크는 명단에 넣은 사람만.</div>
+    <div class="dim" style="font-size:12.5px;margin-bottom:10px">리뷰·납품은 링크 + 비밀번호, 테이크 체크는 사람 탭에서 켠 사람만.</div>
     <div class="extgrid" id="rExtTop"></div>
     <div class="rseg" id="rSeg"></div>
     <div class="sub" data-sub="rev"><div id="rRev"></div><div id="dColor"></div></div>

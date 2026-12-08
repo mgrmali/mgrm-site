@@ -260,3 +260,5 @@ td.n,th.n{text-align:right}
 .plist label.pk{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;margin:0;color:var(--fg);cursor:pointer}
 .plist label.pk input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--ci-b)}
 .plist label.pk.in{opacity:.5;cursor:default}
+/* 상태 표시가 좁은 칸에서 세로로 쪼개지지 않게 (1.27.0) */
+.pill{white-space:nowrap;flex-shrink:0}
