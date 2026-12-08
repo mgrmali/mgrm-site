@@ -188,6 +188,7 @@
   .tsel2{width:auto;padding:4px 6px;font-size:12px}
   .tchk{display:inline-flex;gap:4px;align-items:center;margin:0;font-size:12px;color:var(--fg)}
   .tchk input{width:auto;margin:0}
+  .tpin{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;letter-spacing:.12em;padding:0 4px}
   /* 기록 탭 (1.26.0) */
   .hday{font-size:12px;font-weight:800;color:var(--dim);margin:16px 0 4px;padding-bottom:4px;border-bottom:1.5px solid var(--fg)}
   .hrow{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}
@@ -979,6 +980,8 @@ function renderPpl() {
         <select class="tsel2" onchange="takeRole(${m.id}, this.value)"><option value="viewer" ${m.role !== 'scripter' ? 'selected' : ''}>보기·코멘트</option><option value="scripter" ${m.role === 'scripter' ? 'selected' : ''}>스크립터</option></select>
         <select class="tsel2" onchange="takeKc(${m.id}, this.value)" title="키컷"><option value="" ${!m.kc ? 'selected' : ''}>키컷 —</option><option value="승인" ${m.kc === '승인' ? 'selected' : ''}>키컷 승인</option><option value="보기" ${m.kc === '보기' ? 'selected' : ''}>키컷 보기</option></select>
         <label class="tchk"><input type="checkbox" ${m.dl ? 'checked' : ''} onchange="takeDl(${m.id}, this.checked)"> 받기</label>
+        <span class="tpin" title="테이크 체크 비밀번호">${esc(m.pw || '')}</span>
+        <button class="g sm" onclick="takeCopy(${m.id})" title="링크·이름·비밀번호 안내 문구 복사">안내 복사</button>
         <button class="g sm" onclick="takeSet(${x.personId}, false)">끄기</button></div>`
       : `<button class="g sm" onclick="takeSet(${x.personId}, true)">켜기</button>`;
     return `<tr><td><a href="contacts.html#s${x.personId}"><b>${esc(p.name)}</b></a> <span class="dim" style="font-size:12px">${esc(p.org || '')}</span></td>
@@ -1020,6 +1023,19 @@ const tmem = (mid) => (takePage().members || []).find((m) => m.id === mid);
 window.takeRole = (mid, role) => { const m = tmem(mid); pplApi('scripter.member.save', { key: takePage().key, id: mid, name: m.name, org: m.org, role, active: true }); };
 window.takeKc = (mid, kc) => pplApi('keycut.member', { key: takePage().key, mid, kc });
 window.takeDl = (mid, on) => pplApi('scripter.member.dl', { key: takePage().key, mid, on });
+// 테이크 체크 안내 문구 (외부 접속 › 테이크 체크의 [안내 복사]와 같은 글)
+window.takeCopy = async (mid) => {
+  const tp = takePage(), m = tmem(mid); if (!tp || !m) return;
+  const link = location.origin + '/take.html?p=' + tp.key, kcUrl = location.origin + '/keycut.html?p=' + tp.key;
+  const how = m.role === 'scripter'
+    ? '회차마다 촬영 클립이 올라와요. 클립을 보면서 씬·컷·테이크를 적고 OK·NG·KEEP 을 눌러 주세요.\n키보드 1·2·3 으로도 누를 수 있고, 누르면 다음 클립으로 넘어가요.'
+    : '스크립터가 표시한 OK·NG 를 볼 수 있고, 클립마다 코멘트를 남길 수 있어요.';
+  const kc = m.kc ? `\n\n키컷 리뷰 (색보정 확인, 같은 이름·비밀번호)\n${kcUrl}\n` +
+    (m.kc === '승인' ? '키컷마다 원본·현장 LUT·그레이딩을 비교하고 [승인] 또는 [수정 요청]을 눌러 주세요.\n영상을 멈추고 [이 장면 키컷으로]를 누르면 그 장면이 키컷 리뷰로 가요.' : '키컷의 색보정 버전을 보고 코멘트를 남길 수 있어요.') : '';
+  const dl = m.dl ? '\n\n클립 받기: 영상 아래 [클립 받기]로 그 클립 파일을 받을 수 있어요 (받은 기록이 남아요).' : '';
+  await copyText(`${tp.title} 테이크 체크 페이지예요.\n그날 찍은 테이크를 보고 OK·NG 를 확인하는 곳이에요.\n\n${link}\n이름: ${m.name}\n비밀번호: ${m.pw}\n\n${how}${kc}${dl}\n화면에 이름이 표시되고 접속·재생 기록이 남아요. 링크와 비밀번호는 본인만 써 주세요.`);
+  toast(`${m.name} 님 안내 문구를 복사했어요.`);
+};
 // 연락처에서 연결 (오른쪽 옆 창)
 let PPLSEL = new Set();
 window.openPplDr = () => { PPLSEL = new Set(); $('pplQ').value = ''; $('pplRole').value = ''; $('pplTake').checked = false; $('pplNewBox').classList.add('hide'); renderPplList(); $('pplDr').classList.add('on'); $('pplQ').focus(); };

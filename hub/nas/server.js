@@ -2003,8 +2003,8 @@ const SCRIPTER = (() => {
       byProject: pages.filter((r) => Number(r['프로젝트ID']) > 0).map((r) => { const k = String(r['키']).trim();
         return { projectId: Number(r['프로젝트ID']), key: k, title: String(r['작품명'] || ''), active: isOn_(r['활성']),
           unread: cms.filter((c) => String(c['키']).trim() === k && !isTrue_(c['읽음'])).length,
-          // 1.27.0: 프로젝트 방 '사람' 탭의 테이크 체크 칸 (비밀번호는 빼고)
-          members: rows_('스크립터명단').filter((m) => String(m['키']).trim() === k).map((m) => ({ id: Number(m['ID']), personId: Number(m['사람ID']) || 0,
+          // 1.27.0: 프로젝트 방 '사람' 탭의 테이크 체크 칸 — 관리자 첫 화면에만 실리므로 비밀번호도 (안내 복사용)
+          members: rows_('스크립터명단').filter((m) => String(m['키']).trim() === k).map((m) => ({ id: Number(m['ID']), personId: Number(m['사람ID']) || 0, pw: String(m['비번'] || ''),
             name: String(m['이름'] || ''), org: String(m['소속'] || ''), role: String(m['역할'] || 'viewer'), active: isOn_(m['활성']),
             kc: String(m['키컷'] || ''), dl: isTrue_(m['다운로드']) })) }; }) };
   }
