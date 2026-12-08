@@ -262,6 +262,7 @@ function render() {
           <td class="n">${d.count}</td><td class="n">${d.marked}</td>
           <td><div class="bar2"><i style="width:${d.count ? Math.round(d.marked / d.count * 100) : 0}%"></i></div></td></tr>`).join('')}
       </tbody></table>` : '<div class="dim" style="font-size:12.5px;margin-top:8px">회차 폴더가 아직 없어요. 프로젝트에 촬영 회차를 넣고 [회차 폴더 만들기]를 누르세요.</div>'}
+      ${EMB ? `<div class="mem" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;font-size:13px">명단 <b>${(p.members || []).filter((m) => m.active).length}명</b> <span class="dim">· 사람·권한·비밀번호·안내 복사는 프로젝트 방 <b>명단</b> 탭에서</span></span><button class="g sm" onclick="openLog('${esc(p.key)}','')">접속·재생 기록</button></div>` : `
       <div class="mem">
         <h4>명단 <span class="dim" style="font-weight:400">${(p.members || []).filter((m) => m.active).length}명 · 이름 + 비밀번호로 들어와요</span></h4>
         ${(p.members || []).length ? `<table><thead><tr><th>이름</th><th>소속</th><th>역할</th><th title="키컷 리뷰: 승인 = 승인·수정 요청 가능, 보기 = 보기·코멘트">키컷</th><th title="테이크 체크에서 클립 파일(원본·색보정본)을 워터마크 없이 받을 수 있게">클립 받기</th><th>비밀번호</th><th>마지막 접속</th><th></th></tr></thead><tbody>
@@ -292,6 +293,7 @@ function render() {
           <button class="g sm" onclick="openLog('${esc(p.key)}','')">접속·재생 기록</button>
         </div>
       </div>
+      `}
       <div class="acts">
         <button class="g sm" onclick="copyLink('${esc(p.key)}')">링크 복사</button>
         <a class="g sm" style="text-decoration:none;display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px" href="${esc(p.link)}" target="_blank">열어보기 ↗</a>
