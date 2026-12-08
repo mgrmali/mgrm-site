@@ -807,7 +807,8 @@ function sideBadges(D) {
   o.badgeVault = (D.vault || []).length ? _bd(`${D.vault.length}개`) : '';
   const unpaid = (D.sales || []).filter((x) => x.status === '발행완료');
   const plan = (D.sales || []).filter((x) => x.status === '발행예정');
-  o.badgeInv = plan.length ? _bd(`미발행 ${plan.length}건`, 'bad')
+  const newMail = (D.taxMails || []).filter((m) => m.status === '새로').length;
+  o.badgeInv = newMail ? _bd(`새 계산서 메일 ${newMail}`, 'hot') : plan.length ? _bd(`미발행 ${plan.length}건`, 'bad')
     : unpaid.length ? _bd(`미수 ${won(unpaid.reduce((a, x) => a + x.total, 0))}원`, 'hot') : '';
   o.badgeCon = (D.persons || []).length || (D.vendors || []).length ? _bd(`사람 ${(D.persons || []).length} · 거래처 ${(D.vendors || []).length}`) : '';
   o.badgeInq = (u.intakes || u.inquiries) ? _bd(`새 ${[u.intakes ? `문진 ${u.intakes}` : '', u.inquiries ? `문의 ${u.inquiries}` : ''].filter(Boolean).join(' · ')}`, 'hot') : '';

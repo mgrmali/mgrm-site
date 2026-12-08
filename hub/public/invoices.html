@@ -28,6 +28,24 @@
   .st.late{color:var(--bad);border-color:var(--bad)}
   .st.nodeduct{color:var(--bad);border-color:var(--bad)}
   .st.check{color:var(--warn);border-color:var(--warn)}
+  .st.buy{color:var(--ci-b,#A63285);border-color:currentColor}
+  .st.sell{color:var(--info);border-color:var(--info)}
+  .mrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+  .mrow:last-child{border-bottom:0}
+  .mrow .nm{flex:1;min-width:160px}
+  .mrow .nm .s{font-size:11.5px;color:var(--dim);margin-top:2px}
+  .mrow .am{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:110px;text-align:right}
+  .msetup{font-size:12.5px;line-height:1.8;color:var(--dim)}
+  .msetup ol{margin:6px 0 0 18px;padding:0}
+  .msetup code{background:var(--soft);padding:1px 6px;border-radius:4px;font-size:11.5px;user-select:all}
+  #xDlg{max-width:1100px}
+  #xDlg table{font-size:12.5px}
+  #xDlg td{padding:6px 5px;vertical-align:middle}
+  #xDlg td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #xDlg select{padding:5px 6px;font-size:12px;min-width:110px}
+  #xDlg tr.skip td{opacity:.45}
+  .drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--dim);font-size:12.5px;cursor:pointer;margin-top:10px}
+  .drop.on{border-color:var(--ci-a);color:var(--fg);background:var(--soft)}
   tbody tr:hover{background:var(--soft)}
   .vatbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
   .vatline{display:flex;justify-content:space-between;padding:9px 0;
@@ -46,6 +64,18 @@
   <div class="tabs" id="tabs"></div>
 
   <div class="kpi" id="kpi"></div>
+
+  <!-- 자동 등록: 메일 알림 + 홈택스 엑셀 (hub-store 1.28.0) -->
+  <div class="card" id="autoCard">
+    <div class="bar">
+      <h2 style="margin:0;flex:1">메일로 온 계산서 <span class="dim" id="mCnt" style="font-weight:400;font-size:12.5px"></span></h2>
+      <button class="g sm" id="btnMailCheck">메일 지금 확인</button>
+      <button class="b sm" id="btnHometax">홈택스 엑셀 올리기</button>
+      <input type="file" id="xFile" accept=".xls,.xlsx,.csv" multiple class="hide">
+    </div>
+    <div id="mList"></div>
+    <div class="drop" id="xDrop">홈택스에서 내려받은 <b>전자(세금)계산서 목록 엑셀</b>을 여기에 끌어다 놓아도 돼요 · 매출·매입 둘 다, 여러 개 한 번에</div>
+  </div>
 
   <!-- 매출 -->
   <section data-tab="매출">
@@ -222,6 +252,22 @@
   <div class="msg hide" id="pMsg"></div>
 </dialog>
 
+<!-- 홈택스 엑셀 미리보기 -->
+<dialog id="xDlg">
+  <div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1"><h2 style="margin:0">홈택스 계산서 등록</h2>
+    <div class="dim" id="xSum" style="font-size:12.5px;margin-top:4px"></div></div>
+    <button class="b sm" id="xGo">등록</button>
+    <button class="g sm" onclick="$('xDlg').close()">닫기</button></div>
+  <div style="overflow-x:auto;margin-top:12px"><table><thead><tr>
+    <th style="width:24px"><input type="checkbox" id="xAll" checked></th><th>구분</th><th>작성일</th><th>거래처</th><th>품목</th>
+    <th class="n">공급가액</th><th class="n">세액</th><th>상태</th><th>프로젝트</th><th>분류</th></tr></thead><tbody id="xTb"></tbody></table></div>
+  <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin-top:12px"><input type="checkbox" id="xVend" checked style="width:auto">
+    처음 보는 거래처는 '연락처 › 거래처'에 사업자번호·대표자·주소·이메일과 함께 등록</label>
+  <div class="dim" style="font-size:11.5px;margin-top:6px;line-height:1.7">승인번호가 이미 있는 계산서는 건너뛰어요. 같은 파일을 다시 올려도 두 번 들어가지 않아요.<br>
+    '수기 기록과 맞춤' 은 미리 손으로 적어 둔 기록(거래처·금액이 같은 것)에 승인번호를 채우는 거예요. 매출은 발행완료로 바뀌어요.</div>
+  <div class="msg hide" id="xMsg"></div>
+</dialog>
+
 <script src="wct-core.js"></script>
 <script>
 const TABS = ['매출', '매입', '부가세', '미수금'];
@@ -252,6 +298,15 @@ let sEditId = null, pEditId = null;
   $('vPeriod').addEventListener('change', renderVat);
   $('btnNewSale').onclick = () => openSale(null);
   $('btnNewPur').onclick = () => openPur(null);
+  $('btnHometax').onclick = () => $('xFile').click();
+  $('xDrop').onclick = () => $('xFile').click();
+  $('xFile').onchange = () => { readHometax([...$('xFile').files]); $('xFile').value = ''; };
+  ['dragenter', 'dragover'].forEach((ev) => $('xDrop').addEventListener(ev, (e) => { e.preventDefault(); $('xDrop').classList.add('on'); }));
+  ['dragleave', 'drop'].forEach((ev) => $('xDrop').addEventListener(ev, () => $('xDrop').classList.remove('on')));
+  $('xDrop').addEventListener('drop', (e) => { e.preventDefault(); readHometax([...e.dataTransfer.files]); });
+  $('btnMailCheck').onclick = mailCheck;
+  $('xGo').onclick = importGo;
+  $('xAll').onchange = () => { document.querySelectorAll('#xTb .xc').forEach((c) => { if (!c.disabled) c.checked = $('xAll').checked; }); xCount(); };
 
   await WCT.loadThenRefresh(renderAll);
 })();
@@ -277,6 +332,7 @@ function periodLabel(p) {
 }
 
 function renderAll() {
+  renderMails();
   fillProjects();
   fillFilters();
   renderKpi();
@@ -364,9 +420,10 @@ function sCalc() {
   box.dataset.ok = JSON.stringify(r);
 }
 
-window.openSale = (id) => {
+let sMailId = null, pMailId = null;
+window.openSale = (id, pre) => {
   const x = id ? sales().find((v) => v.id === id) : null;
-  sEditId = id;
+  sEditId = id; sMailId = pre && pre.mailId || null;
   $('sTitle').textContent = x ? '매출 수정' : '매출 등록';
   $('sDelete').classList.toggle('hide', !x);
   $('sMsg').className = 'msg hide';
@@ -381,6 +438,8 @@ window.openSale = (id) => {
   $('sIssued').value = x ? x.issuedAt : '';
   $('sPaid').value = x ? x.paidAt : '';
   $('sMemo').value = x ? x.memo : '';
+  if (pre) { $('sDate').value = pre.date || today(); $('sClient').value = pre.name || ''; $('sStatus').value = '발행완료';
+    $('sIssued').value = pre.date || ''; if (pre.total) { $('sMode').value = 'total'; $('sAmount').value = moneyIn(pre.total); } }
   sCalc();
   $('sDlg').showModal();
 };
@@ -398,7 +457,8 @@ $('sSave').onclick = async () => {
       client: $('sClient').value.trim(), item: $('sItem').value.trim(),
       supply: v.supply, vat: v.vat, total: v.total,
       status: $('sStatus').value, issuedAt: $('sIssued').value, paidAt: $('sPaid').value,
-      proof: $('sProof').value, memo: $('sMemo').value,
+      proof: $('sProof').value, memo: $('sMemo').value, mailId: sEditId ? undefined : sMailId,
+      bizNo: sMailId ? ((WCT.data.taxMails || []).find((t) => t.id === sMailId) || {}).bizNo : undefined,
     });
     await WCT.load(true); renderAll();
     $('sDlg').close();
@@ -441,9 +501,9 @@ function pCalc() {
   box.dataset.ok = JSON.stringify(r);
 }
 
-window.openPur = (id) => {
+window.openPur = (id, pre) => {
   const x = id ? purchases().find((v) => v.id === id) : null;
-  pEditId = id;
+  pEditId = id; pMailId = pre && pre.mailId || null;
   $('pTitle').textContent = x ? '매입 수정' : '매입 등록';
   $('pDelete').classList.toggle('hide', !x);
   $('pMsg').className = 'msg hide';
@@ -457,6 +517,8 @@ window.openPur = (id) => {
   $('pProof').value = x ? x.proof : '세금계산서';
   $('pDeduct').value = x ? x.deduct : '공제';
   $('pMemo').value = x ? x.memo : '';
+  if (pre) { $('pDate').value = pre.date || today(); $('pVendor').value = pre.name || ''; $('pCat').value = catGuess(pre.name);
+    if (pre.total) $('pAmount').value = moneyIn(pre.total); }
   pCalc();
   $('pDlg').showModal();
 };
@@ -473,7 +535,8 @@ $('pSave').onclick = async () => {
       id: pEditId, date: $('pDate').value, project: $('pProject').value,
       vendor: $('pVendor').value.trim(), cat: $('pCat').value, item: $('pItem').value.trim(),
       supply: v.supply, vat: v.vat, total: v.total,
-      proof: $('pProof').value, deduct: $('pDeduct').value, memo: $('pMemo').value,
+      proof: $('pProof').value, deduct: $('pDeduct').value, memo: $('pMemo').value, mailId: pEditId ? undefined : pMailId,
+      bizNo: pMailId ? ((WCT.data.taxMails || []).find((t) => t.id === pMailId) || {}).bizNo : undefined,
     });
     await WCT.load(true); renderAll();
     $('pDlg').close();
@@ -587,6 +650,181 @@ function renderReceivable() {
     <td style="text-align:right"><button class="g sm">수정</button></td></tr>`).join('')
     || '<tr><td colspan="5" class="dim">모두 발행되었습니다.</td></tr>';
 }
+
+/* ═══════════════ 메일로 온 계산서 (hub-store 1.28.0) — 30분마다 NAS 가 Gmail 을 읽어 둠 */
+const nkey = (v) => String(v || '').replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|\(사\)|사단법인|\s+/g, '').toLowerCase();
+const digits = (v) => String(v || '').replace(/[^0-9]/g, '');
+const bizFmt = (v) => { const d = digits(v); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : v; };
+function catGuess(name) {
+  const k = nkey(name);
+  const prev = purchases().filter((x) => nkey(x.vendor) === k).sort((a, b) => b.date.localeCompare(a.date))[0];
+  return prev ? prev.cat : '기타';
+}
+function renderMails() {
+  const D = WCT.data, st = D.taxMail || {}, all = D.taxMails || [];
+  const fresh = all.filter((m) => m.status === '새로');
+  $('mCnt').textContent = st.on ? (fresh.length ? `새로 ${fresh.length}건` : '새로 온 것 없음') + (st.last ? ` · 마지막 확인 ${st.last.slice(5, 16)}` : '') : '';
+  if (!st.on && st.error) {
+    $('mList').innerHTML = `<div class="msetup"><b style="color:var(--warn)">메일 읽기가 아직 꺼져 있어요.</b> ${esc(st.error)}<br>
+      한 번만 설정하면 30분마다 <b>${esc(st.user || '')}</b> 메일함에서 세금계산서 메일만 찾아 여기에 띄워요. (읽기만, 다른 메일은 저장하지 않음)
+      <ol><li>구글 클라우드 콘솔 › 프로젝트 <b>mgrm-hub</b> › API 및 서비스 › 라이브러리 › <b>Gmail API</b> › 사용</li>
+      <li>관리 콘솔(admin.google.com) › 보안 › 액세스 및 데이터 관리 › API 제어 › <b>도메인 전체 위임 관리</b> › 새로 추가</li>
+      <li>클라이언트 ID: <code>${esc(st.saId || '(서비스 계정 열쇠에서 못 읽음)')}</code><br>OAuth 범위: <code>https://www.googleapis.com/auth/gmail.readonly</code> › 승인</li>
+      <li>몇 분 뒤 위 <b>메일 지금 확인</b>을 누르세요.</li></ol></div>`;
+    return;
+  }
+  $('mList').innerHTML = fresh.map((m) => `<div class="mrow">
+      <span class="st ${m.dir === '매출' ? 'sell' : 'buy'}">${esc(m.dir)}</span>
+      <span class="dim" style="font-size:12px;white-space:nowrap">${esc(m.date || m.at.slice(0, 10))}</span>
+      <div class="nm"><b>${esc(m.name || '(거래처 못 읽음)')}</b>${m.bizNo ? ` <span class="dim" style="font-size:11.5px">${esc(bizFmt(m.bizNo))}</span>` : ''}
+        <div class="s">${esc(m.subject)}</div></div>
+      <span class="am">${m.total ? won(m.total) + '원' : '<span class="dim" style="font-size:11.5px">금액은 계산서에서</span>'}</span>
+      ${m.link ? `<a class="g sm btnlike" href="${esc(m.link)}" target="_blank" rel="noopener">계산서 보기 ↗</a>` : ''}
+      <button class="b sm" onclick="mailReg(${m.id})">${m.dir === '매출' ? '매출' : '매입'} 등록</button>
+      <button class="g sm" onclick="mailSet(${m.id},'무시')" title="등록하지 않을 메일 (예: 취소·중복 알림)">무시</button></div>`).join('')
+    || `<div class="dim" style="font-size:12.5px;padding:6px 0">${st.on ? '새로 온 계산서 메일이 없어요. 월말에 홈택스 엑셀로 한 번에 맞추면 메일 알림도 같이 정리돼요.' : '메일 확인 전이에요.'}</div>`;
+}
+window.mailReg = (id) => {
+  const m = (WCT.data.taxMails || []).find((x) => x.id === id); if (!m) return;
+  const pre = { mailId: id, name: m.name, date: m.date || m.at.slice(0, 10), total: m.total };
+  m.dir === '매출' ? openSale(null, pre) : openPur(null, pre);
+};
+window.mailSet = async (id, status) => {
+  try { await WCT.api('taxmail.set', { id, status }); await WCT.load(true); renderAll(); } catch (e) { toast(e.message, true); }
+};
+async function mailCheck() {
+  const b = $('btnMailCheck'); b.disabled = true; b.textContent = '확인 중…';
+  try {
+    const j = await WCT.api('taxmail.check', {}).catch((e) => ({ ok: false, error: e.message }));
+    await WCT.load(true); renderAll();
+    toast(j.ok ? (j.added ? `새 계산서 메일 ${j.added}건` : '새 계산서 메일이 없어요.') : (j.error || '메일을 읽지 못했어요.'), !j.ok);
+  } finally { b.disabled = false; b.textContent = '메일 지금 확인'; }
+}
+
+/* ═══════════════ 홈택스 전자(세금)계산서 목록 엑셀 → 미리보기 → 등록 */
+let XR = [];
+async function readHometax(files) {
+  if (!files.length) return;
+  const ours = digits((WCT.data.companyInfo || {})['사업자번호'] || '652-88-01977');
+  const out = [], bad = [];
+  for (const f of files) {
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: false });
+      let got = 0;
+      wb.SheetNames.forEach((sn) => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' });
+        const hi = rows.findIndex((r) => r.some((c) => String(c).replace(/\s/g, '') === '승인번호') && r.some((c) => String(c).replace(/\s/g, '') === '공급가액'));
+        if (hi < 0) return;
+        const title = rows.slice(0, hi).map((r) => r.join(' ')).join(' ');
+        const free = /계산서/.test(title) && !/세금\s*계산서/.test(title);
+        const col = {}; let ctx = '';
+        rows[hi].forEach((h0, i) => {
+          const h = String(h0).replace(/\s/g, '');
+          if (h.includes('공급받는자')) ctx = 'b'; else if (h.includes('공급자')) ctx = 's';
+          const put = (k) => { if (col[k] === undefined) col[k] = i; };
+          if (h === '작성일자') put('date'); else if (h === '승인번호') put('nts'); else if (h === '발급일자') put('issued');
+          else if (h.includes('등록번호')) put(ctx + 'Biz'); else if (h.includes('상호')) put(ctx + 'Name');
+          else if (h.includes('대표자')) put(ctx + 'Ceo'); else if (h === '주소') put(ctx + 'Addr');
+          else if (h.includes('이메일')) put(ctx + 'Mail');
+          else if (h === '합계금액') put('total'); else if (h === '공급가액') put('supply'); else if (h === '세액') put('vat');
+          else if (h === '품목명') put('item'); else if (h === '비고') put('memo'); else if (h.includes('종류')) put('kind');
+        });
+        const g = (r, k) => (col[k] === undefined ? '' : r[col[k]]);
+        const num = (v) => typeof v === 'number' ? v : Number(String(v).replace(/[^0-9.-]/g, '')) || 0;
+        const day = (v) => {
+          if (typeof v === 'number' && v > 30000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 86400e3)); return d.toISOString().slice(0, 10); }
+          const m = String(v).match(/(20\d{2})[-./]?(\d{2})[-./]?(\d{2})/); return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+        };
+        rows.slice(hi + 1).forEach((r) => {
+          const nts = String(g(r, 'nts')).trim(), date = day(g(r, 'date'));
+          if (!nts || !date) return;
+          const sb = digits(g(r, 'sBiz')), bb = digits(g(r, 'bBiz'));
+          const dir = sb === ours ? '매출' : bb === ours ? '매입' : '';
+          const c = dir === '매출' ? 'b' : 's';
+          const supply = num(g(r, 'supply')), vat = num(g(r, 'vat'));
+          out.push({ dir, nts, date, issued: day(g(r, 'issued')) || date, name: String(g(r, c + 'Name')).trim(), bizNo: String(g(r, c + 'Biz')).trim(),
+            ceo: String(g(r, c + 'Ceo')).trim(), addr: String(g(r, c + 'Addr')).trim(), email: String(g(r, c + 'Mail')).trim(),
+            item: String(g(r, 'item')).trim(), memo: String(g(r, 'memo')).trim(), kind: String(g(r, 'kind')).trim(),
+            supply, vat, total: num(g(r, 'total')) || supply + vat, free: free || col.vat === undefined });
+          got++;
+        });
+      });
+      if (!got) bad.push(f.name);
+    } catch (e) { bad.push(f.name); }
+  }
+  if (!out.length) { toast(`홈택스 계산서 목록을 찾지 못했어요${bad.length ? ': ' + bad.join(', ') : ''}. 홈택스 › 전자(세금)계산서 › 목록조회에서 내려받은 엑셀인지 확인해 주세요.`, true); return; }
+  // 같은 승인번호 두 번 (매출·매입 파일 겹침) 정리
+  const seen = new Set();
+  XR = out.filter((x) => (seen.has(x.nts) ? false : seen.add(x.nts)));
+  const used = new Set();
+  const projs = (WCT.data.projects || []);
+  XR.forEach((x) => {
+    const list = x.dir === '매출' ? sales() : x.dir === '매입' ? purchases() : [];
+    const nm = nkey(x.name), bz = digits(x.bizNo);
+    if (!x.dir) { x.state = 'other'; return; }
+    if (list.some((y) => y.nts && y.nts === x.nts)) { x.state = 'dup'; return; }
+    const cand = list.filter((y) => !y.nts && !used.has(x.dir + y.id) && (nkey(x.dir === '매출' ? y.client : y.vendor) === nm || (bz && digits(y.bizNo) === bz))
+      && (y.supply === x.supply || y.total === x.total) && Math.abs(new Date(y.date) - new Date(x.date)) <= 60 * 86400e3)
+      .sort((a, b) => Math.abs(new Date(a.date) - new Date(x.date)) - Math.abs(new Date(b.date) - new Date(x.date)));
+    if (cand[0]) { x.state = 'match'; x.matchId = cand[0].id; used.add(x.dir + cand[0].id); x.projectId = cand[0].projectId > 0 ? cand[0].projectId : ''; }
+    else x.state = 'new';
+    if (!x.projectId && x.dir === '매출') {
+      const ps = projs.filter((p) => nkey(p.client) === nm && p.active !== false && p.stage !== '완료');
+      if (ps.length === 1) x.projectId = ps[0].id;
+    }
+    if (x.dir === '매입') x.cat = x.matchId ? (purchases().find((y) => y.id === x.matchId) || {}).cat : catGuess(x.name);
+  });
+  drawX();
+  $('xMsg').className = 'msg hide';
+  $('xDlg').showModal();
+}
+function drawX() {
+  const popts = '<option value="">(없음)</option>' + (WCT.data.projects || []).filter((p) => p.active !== false || XR.some((x) => +x.projectId === p.id))
+    .map((p) => `<option value="${p.id}">${p.code ? `[${esc(p.code)}] ` : ''}${esc(p.name)}</option>`).join('');
+  const cats = ['외주', '장비·렌탈', '소품·미술', '교통·숙박', '식대', '사무·통신', '광고·홍보', '기타'];
+  const label = { new: '<span class="st paid">새로</span>', match: '<span class="st issued">수기 기록과 맞춤</span>', dup: '<span class="st">이미 있음</span>', other: '<span class="st late">우리 회사 아님</span>' };
+  $('xTb').innerHTML = XR.map((x, i) => {
+    const off = x.state === 'dup' || x.state === 'other';
+    return `<tr class="${off ? 'skip' : ''}">
+      <td><input type="checkbox" class="xc" data-i="${i}" ${off ? 'disabled' : 'checked'}></td>
+      <td><span class="st ${x.dir === '매출' ? 'sell' : 'buy'}">${esc(x.dir || '?')}</span>${x.free ? ' <span class="dim" style="font-size:10.5px">면세</span>' : ''}</td>
+      <td style="white-space:nowrap">${esc(x.date)}</td>
+      <td><b>${esc(x.name)}</b><div class="dim" style="font-size:11px">${esc(bizFmt(x.bizNo))}</div></td>
+      <td>${esc(x.item || '')}</td>
+      <td class="n">${won(x.supply)}</td><td class="n">${won(x.vat)}</td>
+      <td>${label[x.state]}</td>
+      <td>${off ? '' : `<select data-p="${i}">${popts}</select>`}</td>
+      <td>${off || x.dir !== '매입' ? '' : `<select data-c="${i}">${cats.map((c) => `<option${c === x.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>`}</td></tr>`;
+  }).join('');
+  XR.forEach((x, i) => { const s = document.querySelector(`[data-p="${i}"]`); if (s) s.value = x.projectId || ''; });
+  $('xTb').onchange = (e) => {
+    const t = e.target;
+    if (t.dataset.p !== undefined) XR[+t.dataset.p].projectId = t.value;
+    if (t.dataset.c !== undefined) XR[+t.dataset.c].cat = t.value;
+    xCount();
+  };
+  xCount();
+}
+function xCount() {
+  const pick = [...document.querySelectorAll('#xTb .xc:checked')].map((c) => XR[+c.dataset.i]);
+  const n = (st) => XR.filter((x) => x.state === st).length;
+  const sum = (d) => pick.filter((x) => x.dir === d).reduce((a, x) => a + x.supply, 0);
+  $('xSum').innerHTML = `읽은 계산서 ${XR.length}건 · 새로 ${n('new')} · 수기 기록과 맞춤 ${n('match')} · 이미 있음 ${n('dup')}${n('other') ? ` · 우리 회사 아님 ${n('other')}` : ''}<br>
+    고른 것: 매출 ${pick.filter((x) => x.dir === '매출').length}건 ${won(sum('매출'))}원 · 매입 ${pick.filter((x) => x.dir === '매입').length}건 ${won(sum('매입'))}원 (공급가액)`;
+  $('xGo').textContent = `${pick.length}건 등록`; $('xGo').disabled = !pick.length;
+}
+async function importGo() {
+  const pick = [...document.querySelectorAll('#xTb .xc:checked')].map((c) => XR[+c.dataset.i]);
+  if (!pick.length) return;
+  $('xGo').disabled = true; $('xGo').textContent = '등록 중…';
+  try {
+    const j = await WCT.api('tax.import', { rows: pick, addVendors: $('xVend').checked });
+    await WCT.load(true); renderAll();
+    $('xDlg').close();
+    toast(`새로 ${j.added}건 · 맞춤 ${j.matched}건${j.skipped ? ` · 건너뜀 ${j.skipped}` : ''}${j.vendors ? ` · 거래처 ${j.vendors}곳 추가` : ''}${j.mails ? ` · 메일 알림 ${j.mails}건 정리` : ''}`);
+  } catch (e) { $('xMsg').className = 'msg bad'; $('xMsg').textContent = e.message; xCount(); }
+}
+
 </script>
 </body>
 </html>

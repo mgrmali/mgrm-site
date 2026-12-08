@@ -13,6 +13,8 @@
      9. 납품 폴더 (1.23.0)                    Web/delivery/<프로젝트키>/ 파일 → 납품 페이지에서 비밀번호 확인 뒤 1회용 주소로 받기
     10. 업무 도우미 (1.24.0)                  견적서 PDF → 의뢰 폴더 00_ADMIN/01_CONTRACT_견적계약, 거래처 연락처(전화·메모),
                                               촬영 회차 장비 체크, 홈 '오늘·내일'(calendar.agenda — MGRM 캘린더 전부 읽기)
+    11. 세금계산서 자동 등록 (1.28.0)         홈택스 목록 엑셀 → 매출·매입(승인번호로 중복 막음, 거래처 자동 등록)
+                                              메일 알림 → '계산서메일' (Gmail 읽기 전용, 워크스페이스 도메인 전체 위임 필요, 30분마다)
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -105,9 +107,12 @@ const SHEETS = {
   '금고':   ['ID', '분류', '이름', '봉투ID', '메모', '수정일', '등록일'],
   '캘린더': ['키', '제목', '날짜', '캘린더', '이벤트ID', '동기시각', '지문'],
   '매출':   ['ID', '일자', '프로젝트', '거래처', '항목', '공급가액', '부가세', '합계',
-             '발행상태', '발행일', '입금일', '증빙', '메모', '등록일', '프로젝트ID'],
+             '발행상태', '발행일', '입금일', '증빙', '메모', '등록일', '프로젝트ID', '승인번호', '사업자번호'],
   '매입':   ['ID', '일자', '프로젝트', '거래처', '분류', '항목', '공급가액', '부가세', '합계',
-             '증빙', '공제여부', '메모', '등록일', '프로젝트ID'],
+             '증빙', '공제여부', '메모', '등록일', '프로젝트ID', '승인번호', '사업자번호'],
+  // 메일로 온 세금계산서 알림 (1.28.0) — 금액은 메일에 없을 때가 많아 비어 있을 수 있음
+  '계산서메일': ['ID', '메일ID', '받은때', '제목', '보낸곳', '방향', '거래처', '사업자번호', '작성일',
+             '공급가액', '세액', '합계', '링크', '상태', '연결ID', '등록일'],
   '급여자': ['ID', '성명', '구분', '기본급여', '기본소득세', '메모', '활성', '등록일',
              '국민연금', '건강보험', '고용보험'],
   '급여':   ['ID', '지급연월', '급여자ID', '성명', '지급액', '소득세', '지방소득세', '메모', '등록일',
@@ -1201,7 +1206,30 @@ const GCAL = (() => {
 
   // 켤 때 한 번, 그 뒤 하루 한 번 (해가 바뀌면 부가세·법인세 일정이 새로 생기고, 1년 지난 것은 빠짐)
   setTimeout(later, 30e3); setInterval(later, 24 * 3600e3);
-  return { ready, syncAll, later, check, guess, hubEvents, taxEvents, importShoots, agenda };
+  /** 다른 구글 API 용 열쇠 — sub 를 주면 그 사람 대신 (워크스페이스 '도메인 전체 위임'이 있어야 함) */
+  const other = {};
+  async function tokenFor(scope, sub) {
+    const k = scope + '|' + (sub || '');
+    const c = other[k];
+    if (c && Date.now() < c.exp - 60e3) return c.t;
+    let j0;
+    try { j0 = sa || JSON.parse(fs.readFileSync(SA_FILE, 'utf8')); } catch { throw new Error('구글 서비스 계정 열쇠(google-sa.json)가 없어요.'); }
+    const now = Math.floor(Date.now() / 1000);
+    const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
+    const head = b64({ alg: 'RS256', typ: 'JWT' });
+    const claim = b64(Object.assign({ iss: j0.client_email, scope, aud: j0.token_uri || 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }, sub ? { sub } : {}));
+    const sig = crypto.createSign('RSA-SHA256').update(head + '.' + claim).sign(j0.private_key).toString('base64url');
+    const res = await fetch(j0.token_uri || 'https://oauth2.googleapis.com/token', { method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }) });
+    const j = await res.json();
+    if (!j.access_token) { const e = new Error(j.error_description || j.error || ('HTTP ' + res.status)); e.code = j.error; throw e; }
+    other[k] = { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+    return j.access_token;
+  }
+  const saId = () => { try { return JSON.parse(fs.readFileSync(SA_FILE, 'utf8')).client_id || ''; } catch { return ''; } };
+
+  return { ready, syncAll, later, check, guess, hubEvents, taxEvents, importShoots, agenda, tokenFor, saId };
 })();
 
 // ══════════════════════════════════════════ 테이크 체크 (구 스크립터 클립 확인, hub-store 1.5.0~)
@@ -2563,6 +2591,206 @@ function realPath_(root, rel) {
   const r = path.resolve(cur);
   return r === path.resolve(root) || r.startsWith(path.resolve(root) + path.sep) ? r : null;
 }
+/* ══════════════════════════════════════════ 세금계산서 자동 등록 (1.28.0)
+   ① 홈택스 목록 엑셀 → tax.import   ② 메일 알림 → TAXMAIL (Gmail 읽기 전용, 워크스페이스 도메인 전체 위임) */
+const bizDigits_ = (v) => String(v || '').replace(/[^0-9]/g, '');
+const nameKey_ = (v) => String(v || '').normalize('NFC').replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|\(사\)|사단법인|\s+/g, '').toLowerCase();
+const OUR_BIZ_ = () => bizDigits_(cfgGet_('사업자번호') || COMPANY_DEFAULT['사업자번호']);
+const ymdIn_ = (v) => String(v || '').replace(/^(\d{4})[-.]?(\d{2})[-.]?(\d{2}).*$/, '$1-$2-$3');
+function vendorUpsert_(x, kind) {
+  const biz = bizDigits_(x.bizNo), key = nameKey_(x.name);
+  if (!key && !biz) return 0;
+  const rows = rows_('거래처');
+  const hit = rows.find((r) => biz && bizDigits_(r['사업자번호']) === biz) || rows.find((r) => key && nameKey_(r['상호']) === key);
+  const fmtBiz = biz.length === 10 ? `${biz.slice(0, 3)}-${biz.slice(3, 5)}-${biz.slice(5)}` : String(x.bizNo || '');
+  if (hit) {
+    const set = {};
+    if (!hit['사업자번호'] && fmtBiz) set['사업자번호'] = fmtBiz;
+    if (!hit['대표자'] && x.ceo) set['대표자'] = x.ceo;
+    if (!hit['주소'] && x.addr) set['주소'] = x.addr;
+    if (!hit['이메일'] && x.email) set['이메일'] = x.email;
+    if (Object.keys(set).length) patch_(hit, set);
+    return 0;
+  }
+  append_('거래처', { 'ID': nextId_('거래처'), '상호': x.name || fmtBiz, '사업자번호': fmtBiz, '대표자': x.ceo || '',
+    '주소': x.addr || '', '이메일': x.email || '', '구분': kind, '봉투ID': '', '등록일': nowStr_(), '메모': '홈택스 엑셀에서 자동 등록' });
+  return 1;
+}
+function taxImport_(b) {
+  const list = Array.isArray(b.rows) ? b.rows.slice(0, 3000) : [];
+  const out = { ok: true, added: 0, matched: 0, skipped: 0, vendors: 0, mails: 0 };
+  const has = { '매출': new Set(rows_('매출').map((r) => String(r['승인번호'] || '')).filter(Boolean)),
+    '매입': new Set(rows_('매입').map((r) => String(r['승인번호'] || '')).filter(Boolean)) };
+  for (const x of list) {
+    const dir = x.dir === '매출' ? '매출' : x.dir === '매입' ? '매입' : '';
+    const nts = String(x.nts || '').trim();
+    if (!dir || !/^\d{4}-?\d{2}-?\d{2}/.test(String(x.date || ''))) { out.skipped++; continue; }
+    if (nts && has[dir].has(nts)) { out.skipped++; continue; }
+    const date = ymdIn_(x.date), issued = ymdIn_(x.issued || x.date);
+    const supply = Math.round(Number(x.supply) || 0), vat = Math.round(Number(x.vat) || 0);
+    const total = Math.round(Number(x.total) || (supply + vat));
+    const biz = bizDigits_(x.bizNo);
+    const proof = x.free ? '계산서(면세)' : '세금계산서';
+    const pid = Number(x.projectId) > 0 ? Number(x.projectId) : '';
+    const pname = pid ? String((byId_('프로젝트', pid) || {})['이름'] || '') : '';
+    const m = x.matchId ? byId_(dir, x.matchId) : null;
+    if (m && !m['승인번호']) {
+      const set = { '승인번호': nts, '사업자번호': biz, '공급가액': supply, '부가세': vat, '합계': total, '증빙': proof };
+      if (dir === '매출') { if (m['발행상태'] !== '입금완료') set['발행상태'] = '발행완료'; set['발행일'] = issued; }
+      if (pid && !m['프로젝트ID']) { set['프로젝트ID'] = pid; set['프로젝트'] = pname; }
+      patch_(m, set); out.matched++;
+    } else if (dir === '매출') {
+      append_('매출', { 'ID': nextId_('매출'), '일자': date, '프로젝트': pname, '거래처': String(x.name || ''), '항목': String(x.item || '').slice(0, 200),
+        '공급가액': supply, '부가세': vat, '합계': total, '발행상태': '발행완료', '발행일': issued, '입금일': '', '증빙': proof,
+        '메모': String(x.memo || '').slice(0, 300), '등록일': nowStr_(), '프로젝트ID': pid, '승인번호': nts, '사업자번호': biz });
+      out.added++;
+    } else {
+      append_('매입', { 'ID': nextId_('매입'), '일자': date, '프로젝트': pname, '거래처': String(x.name || ''), '분류': String(x.cat || '기타'),
+        '항목': String(x.item || '').slice(0, 200), '공급가액': supply, '부가세': vat, '합계': total, '증빙': proof,
+        '공제여부': x.deduct || '공제', '메모': String(x.memo || '').slice(0, 300), '등록일': nowStr_(), '프로젝트ID': pid, '승인번호': nts, '사업자번호': biz });
+      out.added++;
+    }
+    if (nts) has[dir].add(nts);
+    if (b.addVendors !== false) out.vendors += vendorUpsert_({ name: x.name, bizNo: x.bizNo, ceo: x.ceo, addr: x.addr, email: x.email }, dir === '매출' ? '클라이언트' : '매입처');
+    out.mails += TAXMAIL.settle(dir, biz, date);
+  }
+  return out;
+}
+
+const TAXMAIL = (() => {
+  const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+  const st = { on: false, user: '', last: '', error: '', code: '', busy: null };
+  const user_ = () => String(cfgGet_('계산서이메일') || COMPANY_DEFAULT['계산서이메일'] || '').trim();
+  const list = () => {
+    const lim = kst_(Date.now() - 120 * 86400e3).slice(0, 10);
+    return rows_('계산서메일').filter((r) => r['상태'] === '새로' || String(r['받은때']).slice(0, 10) >= lim)
+      .map((r) => ({ id: Number(r['ID']), at: String(r['받은때'] || ''), subject: String(r['제목'] || ''), from: String(r['보낸곳'] || ''),
+        dir: String(r['방향'] || '매입'), name: String(r['거래처'] || ''), bizNo: String(r['사업자번호'] || ''), date: String(r['작성일'] || ''),
+        supply: Number(r['공급가액']) || 0, vat: Number(r['세액']) || 0, total: Number(r['합계']) || 0, link: String(r['링크'] || ''),
+        status: String(r['상태'] || '새로'), linkId: String(r['연결ID'] || '') }))
+      .sort((a, b) => b.at.localeCompare(a.at)).slice(0, 200);
+  };
+  const status = () => ({ on: st.on, user: st.user || user_(), last: st.last, error: st.error, code: st.code, saId: GCAL.saId() });
+  function link(mailId, dir, id) {
+    const r = byId_('계산서메일', mailId);
+    if (r) patch_(r, { '상태': '등록됨', '연결ID': `${dir}#${id}` });
+  }
+  /** 엑셀로 들어온 계산서와 같은 거래처(사업자번호)·작성일 알림은 '등록됨' 으로 */
+  function settle(dir, biz, date) {
+    if (!biz) return 0;
+    let n = 0;
+    rows_('계산서메일').forEach((r) => {
+      if (r['상태'] !== '새로' || bizDigits_(r['사업자번호']) !== biz) return;
+      const d = String(r['작성일'] || '');
+      if (d && d !== date) return;
+      patch_(r, { '상태': '등록됨', '연결ID': `${dir}#엑셀` }); n++;
+    });
+    return n;
+  }
+  const dec = (d) => Buffer.from(String(d || '').replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+  function parts(p, acc) {
+    if (!p) return acc;
+    if (p.mimeType === 'text/plain' && p.body && p.body.data) acc.text += dec(p.body.data) + '\n';
+    else if (p.mimeType === 'text/html' && p.body && p.body.data) acc.html += dec(p.body.data) + '\n';
+    (p.parts || []).forEach((q) => parts(q, acc));
+    return acc;
+  }
+  const strip = (h) => h.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(td|th)>/gi, ' | ').replace(/<\/(tr|p|div|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (m, c) => String.fromCharCode(+c))
+    .replace(/[ \t]+/g, ' ');
+  const num = (v) => Number(String(v || '').replace(/[^0-9-]/g, '')) || 0;
+  /** 메일 한 통 → 계산서 알림 (계산서 메일이 아니면 null) */
+  function parse(msg) {
+    const H = {}; ((msg.payload && msg.payload.headers) || []).forEach((h) => { H[h.name.toLowerCase()] = h.value; });
+    const subject = String(H.subject || ''), from = String(H.from || '');
+    if (!/계산서/.test(subject) || !/(발행|발급|도착|수신|전송|보내|확인|취소)/.test(subject)) return null;
+    const acc = parts(msg.payload, { text: '', html: '' });
+    const body = (acc.text.trim() ? acc.text : strip(acc.html)).replace(/\r/g, '');
+    const all = subject + '\n' + body;
+    const ours = OUR_BIZ_();
+    const bizs = [...all.matchAll(/(?<![0-9])(\d{3})-?(\d{2})-?(\d{5})(?![0-9])/g)].map((m) => m[1] + m[2] + m[3]).filter((x) => x !== ours);
+    const ymd = (re) => { const m = all.match(re); return m ? `${m[1]}-${m[2]}-${m[3]}` : ''; };
+    const date = ymd(/작성\s*일자?[^0-9]{0,20}(20\d{2})[-.\s/]?(\d{2})[-.\s/]?(\d{2})/)
+      || ymd(/(?:발급|발행)\s*일자?[^0-9]{0,20}(20\d{2})[-.\s/]?(\d{2})[-.\s/]?(\d{2})/);
+    let name = '';
+    const sm = subject.replace(/^(\s*\[[^\]]*\]\s*)+/, '');
+    const m1 = sm.match(/^(.+?)\s*(?:\(으\)로\s*부터|으로\s*부터|로\s*부터|에서\s+발)/);
+    if (m1) name = m1[1].replace(/^.*님\s+/, '');
+    if (!name) { const m2 = body.match(/(?:발급업체[^|\n]*|공급자\s*\|\s*회사명)\s*\|\s*([^|\n(]+)/); if (m2) name = m2[1]; }
+    if (!name) { const m3 = from.match(/^"?([^"<]+?)"?\s*</); if (m3) name = m3[1].replace(/\(전자세금계산서\)|전자세금계산서|세금계산서/g, ''); }
+    name = name.replace(/\s+/g, ' ').trim().slice(0, 60);
+    const ourName = nameKey_(cfgGet_('회사명') || COMPANY_DEFAULT['회사명']);
+    let dir = /\[?매출\]?/.test(subject) && !/매입/.test(subject) ? '매출' : '매입';
+    if (nameKey_(name) === ourName) { dir = '매출'; name = ''; }
+    const amt = (re) => { const m = body.match(re); return m ? num(m[1]) : 0; };
+    const total = amt(/합계\s*금액[^0-9\n]{0,15}([0-9][0-9,]{2,})/);
+    const supply = amt(/공급\s*가액[^0-9\n]{0,15}([0-9][0-9,]{2,})/);
+    const vat = amt(/(?:^|[^가])세\s*액[^0-9\n]{0,15}([0-9][0-9,]*)/m);
+    const hrefs = [...String(acc.html).matchAll(/href=["']([^"']+)["']/gi)].map((m) => m[1].replace(/&amp;/g, '&'))
+      .concat([...body.matchAll(/https?:\/\/[^\s)|\]]+/g)].map((m) => m[0]));
+    const link = hrefs.find((u) => /^https?:/.test(u) && /(tax|view|pass|bill|doc|inv|recv|receive|confirm|nts|hometax)/i.test(u)
+      && !/(utm_|banner|portal\/mkt|unsubscribe|question|customer|mailto)/i.test(u)) || '';
+    return { subject: subject.slice(0, 200), from: from.slice(0, 120), dir, name, bizNo: bizs[0] || '', date, supply, vat, total,
+      link: link.slice(0, 1000), at: kst_(Number(msg.internalDate) || Date.now()) };
+  }
+  async function gmail(p, user) {
+    const t = await GCAL.tokenFor(SCOPE, user);
+    const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/' + encodeURIComponent(user) + p, { headers: { Authorization: 'Bearer ' + t } });
+    const j = await res.json().catch(() => ({}));
+    if (res.status >= 300) { const e = new Error((j.error && j.error.message) || ('HTTP ' + res.status)); e.code = (j.error && j.error.status) || res.status; throw e; }
+    return j;
+  }
+  async function run(force) {
+    const user = user_();
+    st.user = user;
+    if (!user || !GCAL.ready()) { st.on = false; st.error = '구글 연동(서비스 계정)이 없어요.'; return { ok: false, error: st.error }; }
+    try {
+      const seen = new Set(rows_('계산서메일').map((r) => String(r['메일ID'])));
+      const first = !seen.size;
+      const q = `(세금계산서 OR 계산서) newer_than:${first ? 60 : force ? 30 : 7}d -in:sent -in:chats`;
+      let added = 0, page = '', n = 0;
+      do {
+        const j = await gmail(`/messages?maxResults=100&q=${encodeURIComponent(q)}${page ? '&pageToken=' + page : ''}`, user);
+        for (const m of (j.messages || [])) {
+          if (seen.has(m.id)) continue;
+          seen.add(m.id);
+          const x = parse(await gmail(`/messages/${m.id}?format=full`, user));
+          if (!x) { tx_(() => { append_('계산서메일', { 'ID': nextId_('계산서메일'), '메일ID': m.id, '받은때': '', '상태': '아님', '등록일': nowStr_() }); return { ok: true }; }); continue; }
+          tx_(() => {
+            const biz = bizDigits_(x.bizNo);
+            const done = biz && x.date && rows_(x.dir).some((r) => bizDigits_(r['사업자번호']) === biz && ymd_(r['일자']) === x.date && r['승인번호']);
+            append_('계산서메일', { 'ID': nextId_('계산서메일'), '메일ID': m.id, '받은때': x.at, '제목': x.subject, '보낸곳': x.from, '방향': x.dir,
+              '거래처': x.name, '사업자번호': x.bizNo, '작성일': x.date, '공급가액': x.supply || '', '세액': x.vat || '', '합계': x.total || '',
+              '링크': x.link, '상태': done ? '등록됨' : '새로', '연결ID': done ? `${x.dir}#엑셀` : '', '등록일': nowStr_() });
+            return { ok: true };
+          });
+          added++;
+        }
+        page = j.nextPageToken || ''; n++;
+      } while (page && n < 5);
+      st.on = true; st.error = ''; st.code = ''; st.last = nowStr_();
+      return { ok: true, added };
+    } catch (e) {
+      st.on = false; st.code = String(e.code || ''); st.last = nowStr_();
+      const t = String(e.code) + ' ' + e.message;
+      st.error = /unauthorized_client|access_denied|invalid_grant/i.test(t)
+        ? '구글 워크스페이스 관리 콘솔에서 이 서비스 계정에 Gmail 읽기 권한(도메인 전체 위임)을 아직 주지 않았어요.'
+        : /has not been used|is disabled|SERVICE_DISABLED|accessNotConfigured/i.test(t)
+          ? '구글 클라우드에서 Gmail API 를 아직 켜지 않았어요.' : String(e.message || e);
+      return { ok: false, error: st.error, code: st.code };
+    }
+  }
+  function tick(force) {
+    if (st.busy) return st.busy;
+    st.busy = run(force).finally(() => { st.busy = null; });
+    return st.busy;
+  }
+  setTimeout(() => tick(false).catch(() => {}), 60e3);
+  setInterval(() => tick(false).catch(() => {}), 30 * 60e3);
+  return { list, status, link, settle, tick, parse };
+})();
+
 function QUOTE_save_(b, who) {
   const N = (x) => String(x || '').normalize('NFC');
   const p = byId_('프로젝트', b.projectId);
@@ -3872,6 +4100,9 @@ async function rpc_(b) {
     if (a !== 'taxdoc.status') log_(who.user, role, a, b._ip, r && r.ok);
     return r;
   }
+  if (a === 'taxmail.check') {
+    try { return await TAXMAIL.tick(true); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  }
   if (a === 'calendar.agenda') {
     try { return await GCAL.agenda(b); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   }
@@ -4630,12 +4861,14 @@ function admin_(a, b, who) {
         b.issuedAt || '', b.paidAt || '', b.proof || '세금계산서', b.memo || '', nowStr_()];
       const r = b.id ? byId_('매출', b.id) : null;
       row[14] = pidIn_(b, r);
+      row[15] = r ? (r['승인번호'] || '') : ''; row[16] = r ? (r['사업자번호'] || '') : String(b.bizNo || '');
       if (r) {
         row[0] = Number(b.id); row[13] = r['등록일'];
         Object.assign(r, obj_('매출', row)); save_(r);
         return { ok: true, id: Number(b.id) };
       }
       row[0] = nextId_('매출'); append_('매출', row);
+      if (b.mailId) TAXMAIL.link(b.mailId, '매출', row[0]);
       return { ok: true, id: row[0] };
     }
 
@@ -4651,13 +4884,25 @@ function admin_(a, b, who) {
         b.proof || '세금계산서', b.deduct || '공제', b.memo || '', nowStr_()];
       const r = b.id ? byId_('매입', b.id) : null;
       row[13] = pidIn_(b, r);
+      row[14] = r ? (r['승인번호'] || '') : ''; row[15] = r ? (r['사업자번호'] || '') : String(b.bizNo || '');
       if (r) {
         row[0] = Number(b.id); row[12] = r['등록일'];
         Object.assign(r, obj_('매입', row)); save_(r);
         return { ok: true, id: Number(b.id) };
       }
       row[0] = nextId_('매입'); append_('매입', row);
+      if (b.mailId) TAXMAIL.link(b.mailId, '매입', row[0]);
       return { ok: true, id: row[0] };
+    }
+
+    /* 홈택스 전자(세금)계산서 목록 엑셀 → 매출·매입 (1.28.0)
+       화면이 엑셀을 읽어 줄 단위로 보냄. 승인번호가 이미 있으면 건너뜀, 수기 기록과 맞춘 줄(matchId)은 그 기록에 승인번호·금액을 채움 */
+    case 'tax.import': return taxImport_(b);
+    case 'taxmail.set': {
+      const r = byId_('계산서메일', b.id);
+      if (!r) return { ok: false, error: '알림을 찾지 못했어요.' };
+      if (['새로', '무시', '등록됨'].includes(b.status)) patch_(r, { '상태': b.status, '연결ID': b.status === '새로' ? '' : r['연결ID'] });
+      return { ok: true };
     }
 
     case 'purchase.delete': {
@@ -4885,12 +5130,15 @@ function bootstrapAdmin_(who) {
       project: String(r['프로젝트'] || ''), client: String(r['거래처'] || ''), item: String(r['항목'] || ''),
       supply: Number(r['공급가액']) || 0, vat: Number(r['부가세']) || 0, total: Number(r['합계']) || 0,
       status: String(r['발행상태'] || '발행예정'), issuedAt: ymd_(r['발행일']), paidAt: ymd_(r['입금일']),
-      proof: String(r['증빙'] || '세금계산서'), memo: String(r['메모'] || '') })),
+      proof: String(r['증빙'] || '세금계산서'), memo: String(r['메모'] || ''),
+      nts: String(r['승인번호'] || ''), bizNo: String(r['사업자번호'] || '') })),
     purchases: rows_('매입').map((r) => ({ id: Number(r['ID']), date: ymd_(r['일자']), projectId: pidOf(r),
       project: String(r['프로젝트'] || ''), vendor: String(r['거래처'] || ''), cat: String(r['분류'] || '기타'),
       item: String(r['항목'] || ''), supply: Number(r['공급가액']) || 0, vat: Number(r['부가세']) || 0,
       total: Number(r['합계']) || 0, proof: String(r['증빙'] || '세금계산서'),
-      deduct: String(r['공제여부'] || '공제'), memo: String(r['메모'] || '') })),
+      deduct: String(r['공제여부'] || '공제'), memo: String(r['메모'] || ''),
+      nts: String(r['승인번호'] || ''), bizNo: String(r['사업자번호'] || '') })),
+    taxMails: TAXMAIL.list(), taxMail: TAXMAIL.status(),
     vault: rows_('금고').map((r) => ({ id: Number(r['ID']), cat: String(r['분류'] || '기타'),
       name: String(r['이름'] || ''), envFileId: String(r['봉투ID'] || ''), memo: String(r['메모'] || ''),
       updatedAt: fmt_(r['수정일']) })),
