@@ -137,6 +137,8 @@
     <div><label>작품명</label><input id="pName" placeholder="예: 럭키세븐 TVC"></div>
     <div><label>버전</label><input id="pVer" placeholder="예: v2"></div>
   </div>
+  <label>허브 프로젝트 (프로젝트 방의 리뷰·납품 탭에 보여요)</label>
+  <select id="pHub"><option value="">연결 안 함</option></select>
   <label>리뷰 영상</label>
   <div class="up" id="upBox">
     <input type="file" id="upFile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" class="hide">
@@ -234,10 +236,19 @@
   mountHeader('리뷰 · 납품');
   await WCT.loadThenRefresh(renderAll);
   window.__onReload = renderAll;
+  // 프로젝트 방에서 온 경우: ?open=키 (편집) · ?files=키 (납품 파일) · ?new=프로젝트ID (그 프로젝트로 새 리뷰)
+  const u = new URLSearchParams(location.search);
+  if (u.get('open') && proj(u.get('open'))) openProj(u.get('open'));
+  else if (u.get('files') && proj(u.get('files'))) openFiles(u.get('files'));
+  else if (u.get('new')) {
+    const hp = (WCT.data.projects || []).find((x) => x.id === Number(u.get('new')));
+    NEW_PID = hp ? hp.id : 0; openProj(''); NEW_PID = 0; if (hp) $('pName').value = hp.name;
+  }
+  if ([...u.keys()].length) history.replaceState(null, '', 'reviews.html');
 })();
 
 const R = () => (WCT.data && WCT.data.reviews) || { projects: [], comments: [], files: [], records: [], intakes: [], inquiries: [], unread: {} };
-let TAB = 'projects', EDIT_KEY = '', FILE_KEY = '', INTAKE_NO = '', INTAKE_KIND = 'intake';
+let TAB = 'projects', EDIT_KEY = '', FILE_KEY = '', INTAKE_NO = '', INTAKE_KIND = 'intake', NEW_PID = 0;
 
 document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
   TAB = b.dataset.tab;
@@ -269,7 +280,9 @@ function renderProjects() {
         <span class="key">${esc(p.key)}</span>
         ${p.active ? (exp ? '<span class="pill bad">만료</span>' : '<span class="pill done">열림</span>') : '<span class="pill">닫힘</span>'}
         ${p.deliver ? '<span class="pill wait">납품 허용</span>' : ''}
-        ${p.pw ? '' : '<span class="pill">비밀번호 없음</span>'}</div>
+        ${p.pw ? '' : '<span class="pill">비밀번호 없음</span>'}
+        ${(() => { const hp = p.projectId && (WCT.data.projects || []).find((x) => x.id === p.projectId);
+          return hp ? `<a class="pill" style="text-decoration:none" href="projects.html#p${hp.id}/rev" title="프로젝트 방 열기">${esc(hp.code || hp.name)} ↗</a>` : ''; })()}</div>
       <div class="meta">영상: ${esc(p.src || '-')}${p.until ? ' · 만료 ' + esc(p.until) : ''} · ${p.fps}fps
         · 코멘트 ${nc}${nu ? ` <b style="color:var(--warn)">(새 ${nu})</b>` : ''} · 납품 파일 ${nf} · 수령 ${nr}건
         ${p.color ? '<br>🎨 컬러 레퍼런스 링크 연결됨' : ''}${p.memo ? '<br>메모: ' + esc(p.memo) : ''}</div>
@@ -319,6 +332,9 @@ function openProj(key) {
   $('pUntil').value = p.until || ''; $('pFps').value = p.fps || 24; $('pActive').checked = !!p.active;
   $('pDeliver').checked = !!p.deliver; $('pDuntil').value = p.duntil || ''; $('pDnote').value = p.dnote; $('pMemo').value = p.memo;
   $('pColor').value = p.color || ''; loadColorLinks();
+  const hp = (WCT.data.projects || []).slice().sort((a, b) => (a.stage === '완료') - (b.stage === '완료') || b.id - a.id);
+  $('pHub').innerHTML = '<option value="">연결 안 함</option>' + hp.map((x) => `<option value="${x.id}">${esc((x.code ? x.code + ' · ' : '') + x.name)}${x.stage === '완료' ? ' (완료)' : ''}</option>`).join('');
+  $('pHub').value = String(p.projectId || NEW_PID || '');
   $('pDelete').classList.toggle('hide', !key);
   $('pMsg').className = 'msg hide';
   upReset();
@@ -442,7 +458,7 @@ $('pSave').onclick = async () => {
     const r = await WCT.api('review.project.save', { key: EDIT_KEY || undefined, title: $('pName').value.trim(), ver: $('pVer').value.trim(),
       src: $('pSrc').value.trim(), pw: $('pPw').value.trim(), until: $('pUntil').value, fps: Number($('pFps').value) || 24,
       active: $('pActive').checked, deliver: $('pDeliver').checked, duntil: $('pDuntil').value, dnote: $('pDnote').value.trim(),
-      memo: $('pMemo').value.trim(), color: $('pColor').value.trim() });
+      memo: $('pMemo').value.trim(), color: $('pColor').value.trim(), projectId: Number($('pHub').value) || 0 });
     await WCT.load(true); renderAll();
     m.className = 'msg ok';
     m.innerHTML = `저장했습니다. 리뷰 링크: <a href="${esc(r.link)}" target="_blank" style="text-decoration:underline">${esc(r.link)}</a>

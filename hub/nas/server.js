@@ -28,7 +28,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.24.0';
+const VERSION = 'hub-store 1.25.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -111,7 +111,7 @@ const SHEETS = {
              '기타소득인원', '기타소득지급액', '기타소득세'],
   // ── 컬러리버브 리뷰·납품·문진·문의 (예전 앱스스크립트 v2.4 와 같은 열)
   '리뷰프로젝트': ['키', '작품명', '버전', '영상주소', '비밀번호', '만료일', 'FPS', '활성',
-             '납품허용', '납품안내', '납품만료', '메모', '등록일', '컬러링크'],   // 컬러링크: 컬러 다이어리 공유 링크 (1.18.0)
+             '납품허용', '납품안내', '납품만료', '메모', '등록일', '컬러링크', '허브프로젝트'],   // 컬러링크: 컬러 다이어리 공유 링크 (1.18.0) · 허브프로젝트: 허브 프로젝트 ID (1.25.0 프로젝트 방)
   '리뷰코멘트': ['접수시각', '프로젝트키', '작품명', '버전', '타임코드', '초', '작성자', '내용', '처리', '코멘트ID', '읽음'],
   '납품파일': ['ID', '프로젝트키', '파일명', '구분', '규격', '용량', '체크섬', '링크', '활성'],
   '납품기록': ['최근수령', '프로젝트키', '작품명', '이름', '소속', '받은파일', '횟수', '최초수령', '읽음'],
@@ -1828,7 +1828,9 @@ const SCRIPTER = (() => {
       return { ok: true, page: { key: p.key, title: p.title, active: p.active, expired: isExpired_(p.until),
         clips: scan_(p.folder).clips.length, marked: my.filter((m) => m['상태']).length,
         unread: rows_('스크립터코멘트').filter((c) => String(c['키']) === p.key && !isTrue_(c['읽음'])).length,
-        members: membersOf_(p.key).filter((x) => isOn_(x['활성'])).length } };
+        members: membersOf_(p.key).filter((x) => isOn_(x['활성'])).length, link: LINK + p.key,
+        // 프로젝트 방 '외부 접속' 칸 (1.25.0): 명단 — 비밀번호는 빼고
+        people: membersOf_(p.key).map(member_).map(({ pw, ...m }) => m) } };
     }
     if (a === 'scripter.save') {
       const set = { '작품명': txt_(b.title, 80), '만료일': b.until || '', '활성': b.active !== false, '메모': txt_(b.memo, 500) };
@@ -4343,14 +4345,15 @@ function admin_(a, b, who) {
       const r = key ? rows_('리뷰프로젝트').find((x) => String(x['키']).trim() === key) : null;
       const set = { '작품명': b.title, '버전': b.ver, '영상주소': b.src, '비밀번호': b.pw, '만료일': b.until,
         'FPS': b.fps, '활성': b.active, '납품허용': b.deliver, '납품안내': b.dnote, '납품만료': b.duntil, '메모': b.memo,
-        '컬러링크': b.color === undefined ? undefined : colorLink_(b.color) };
+        '컬러링크': b.color === undefined ? undefined : colorLink_(b.color),
+        '허브프로젝트': b.projectId === undefined ? undefined : (Number(b.projectId) || '') };
       if (r) { patch_(r, set); return { ok: true, key, link: REVIEW_BASE + key, dlink: DELIVERY_BASE + key }; }
       if (!key) {
         do { key = crypto.randomBytes(4).toString('base64url').replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase(); }
         while (key.length < 5 || rows_('리뷰프로젝트').some((x) => String(x['키']).trim() === key));
       }
       append_('리뷰프로젝트', [key, b.title || '', b.ver || '', b.src || '', b.pw || '', b.until || '',
-        Number(b.fps) || 24, b.active !== false, !!b.deliver, b.dnote || '', b.duntil || '', b.memo || '', nowStr_(), colorLink_(b.color)]);
+        Number(b.fps) || 24, b.active !== false, !!b.deliver, b.dnote || '', b.duntil || '', b.memo || '', nowStr_(), colorLink_(b.color), Number(b.projectId) || '']);
       return { ok: true, key, link: REVIEW_BASE + key, dlink: DELIVERY_BASE + key };
     }
     case 'review.project.delete': {
@@ -4545,6 +4548,7 @@ function reviewsBundle_() {
     pw: String(r['비밀번호'] || ''), until: ymd_(r['만료일']), fps: Number(r['FPS']) || 24, active: isOn_(r['활성']),
     deliver: isOn_(r['납품허용']), dnote: String(r['납품안내'] || ''), duntil: ymd_(r['납품만료']),
     memo: String(r['메모'] || ''), createdAt: fmt_(r['등록일']), color: colorLink_(r['컬러링크']),
+    projectId: Number(r['허브프로젝트']) || null,
     link: REVIEW_BASE + String(r['키']).trim(), dlink: DELIVERY_BASE + String(r['키']).trim() }));
   const comments = rows_('리뷰코멘트').map((r) => ({ id: String(r['코멘트ID'] || ''), at: fmt_(r['접수시각']),
     key: String(r['프로젝트키'] || '').trim(), title: String(r['작품명'] || ''), ver: String(r['버전'] || ''),

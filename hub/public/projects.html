@@ -110,6 +110,72 @@
   .kpi{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px}
   .kpi div span{display:block;color:var(--dim);font-size:11.5px}
   .kpi div b{font-size:19px}
+  /* ── 프로젝트 방 (1.25.0): 프로젝트를 열면 화면 전체가 그 프로젝트 */
+  body.room-open .wrap{display:none}
+  dialog#dlg.room{position:static;display:block;max-width:1160px;width:auto;margin:0 auto;border:0;border-radius:0;box-shadow:none;
+    padding:0 22px 90px;max-height:none;overflow:visible;background:transparent}
+  dialog#dlg.room .dhead{position:sticky;top:0;margin:0 -22px;padding:18px 22px 0;background:var(--bg)}
+  dialog#dlg.room #dTitle{font-size:22px}
+  dialog#dlg .pane{display:none}
+  dialog#dlg .pane.on{display:block;padding-top:18px}
+  .rstage{display:flex;align-items:center;margin:14px 0 2px;flex-wrap:wrap;row-gap:8px;font-size:12.5px}
+  .rstage .st{color:var(--dim);white-space:nowrap}
+  .rstage .st.done{color:var(--ok);font-weight:700}
+  .rstage .st.cur{color:#fff;background:var(--accent);border-radius:12px;padding:3px 11px;font-weight:700}
+  .rstage .ln{flex:1;min-width:18px;height:2px;background:var(--line);margin:0 8px}
+  .rstage .ln.done{background:var(--ok)}
+  .rstage .dd{margin-left:18px;font-weight:700;white-space:nowrap}
+  .rtabs{display:flex;gap:2px;flex-wrap:wrap;margin-top:8px}
+  .rtabs button{border:0;background:none;font:inherit;font-size:13.5px;padding:10px 13px;color:var(--dim);cursor:pointer;border-bottom:3px solid transparent;border-radius:0}
+  .rtabs button:hover{color:var(--fg)}
+  .rtabs button.on{color:var(--fg);font-weight:800;border-bottom-color:var(--accent)}
+  .rtabs button em{font-style:normal;color:var(--ci-a);font-size:11px;font-weight:700;margin-left:4px}
+  .rgrid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+  .rmain{flex:2 1 460px;min-width:0;display:flex;flex-direction:column;gap:16px}
+  .rside{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px}
+  .rcard{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px 18px}
+  .rcard h3{margin:0 0 10px;font-size:14.5px;font-weight:800}
+  .ditem{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--note-bg);margin-bottom:8px;flex-wrap:wrap}
+  .ditem .k{font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px;background:var(--soft);color:var(--dim);white-space:nowrap}
+  .ditem .k.rev{background:#ECE6F5;color:var(--ci-c)} .ditem .k.dlv{background:var(--tint);color:var(--ci-b)}
+  .ditem .k.task{background:var(--warn-bg);color:var(--warn)} .ditem .k.take{background:var(--ok-bg);color:var(--ok)}
+  .ditem .t{flex:1;min-width:180px;font-size:13px}
+  .nrow{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);margin:0;font-size:13px;color:var(--fg);cursor:pointer}
+  .nrow:last-of-type{border-bottom:0}
+  .nrow input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--accent)}
+  .nrow .tx{flex:1}
+  .ext{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px}
+  .ext .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .ext .h b{font-size:13px}
+  .ext .s{color:var(--dim);margin-top:3px}
+  .ext .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .prow{display:flex;gap:6px;align-items:center}
+  .prow>span:first-child{flex:1}
+  .ptag{font-size:10.5px;border-radius:5px;padding:1px 6px;background:var(--soft);color:var(--dim);white-space:nowrap}
+  .ptag.sc{background:var(--tint);color:var(--ci-b)} .ptag.kc{background:#ECE6F5;color:var(--ci-c)} .ptag.dl{background:var(--ok-bg);color:var(--ok)}
+  a.lbtn{text-decoration:none;display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px;color:var(--fg)}
+  a.lbtn.b{color:#fff;border:0;background:var(--accent);font-weight:700}
+  .fbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .fcrumb{flex:1;min-width:200px;font-size:13px;display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+  .fcrumb a{color:var(--ci-b);text-decoration:none;padding:2px 4px;border-radius:5px} .fcrumb a:hover{background:var(--tint)}
+  .fcrumb .x{color:var(--faint)}
+  .frow{display:flex;gap:12px;align-items:center;padding:9px 2px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .fic{width:36px;height:36px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;
+    text-transform:uppercase;background:var(--soft);border:1px solid var(--line);color:var(--dim)}
+  .fic.video{background:#F1ECFA;color:var(--ci-c)} .fic.image{background:var(--tint);color:var(--ci-a)} .fic.doc{background:var(--warn-bg);color:var(--warn)}
+  .fic.audio{background:var(--ok-bg);color:var(--ok)} .fic.folder{background:#fff;font-size:16px}
+  .fbd{flex:1;min-width:180px} .fbd b{font-size:13.5px;word-break:break-all} .fbd b.fdir{cursor:pointer} .fbd b.fdir:hover{color:var(--ci-a)}
+  .facts{display:flex;gap:5px}
+  .crow{display:flex;gap:10px;align-items:baseline;padding:7px 4px;border-bottom:1px solid var(--line);font-size:12.5px}
+  .crow.new{background:var(--note-bg)}
+  .crow .tc{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--ci-c);white-space:nowrap}
+  .crow .tx{flex:1;word-break:break-all} .crow .dn{font-size:11.5px;color:var(--ok);white-space:nowrap}
+  .rpv{position:fixed;inset:0;z-index:90;background:rgba(15,15,20,.86);display:flex;flex-direction:column}
+  .rpv .top{display:flex;gap:10px;align-items:center;padding:12px 16px;color:#fff} .rpv .top b{flex:1;word-break:break-all}
+  .rpv .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 16px 16px}
+  .rpv video,.rpv img{max-width:100%;max-height:100%;border-radius:6px;background:#000}
+  .rpv iframe{width:min(1000px,100%);height:100%;border:0;border-radius:6px;background:#fff}
+  .rpv .err{color:#eee;text-align:center;line-height:1.8}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -146,47 +212,74 @@
         <div class="ctc" id="dContact"></div>
       </div>
       <button class="b sm" id="dSave">저장</button>
-      <button class="g sm" onclick="closeDlg($('dlg'))">닫기</button>
+      <button class="g sm" onclick="closeDlg($('dlg'))">← 목록</button>
     </div>
     <div class="msg hide" id="dMsg"></div>
+    <div class="rstage" id="rStage"></div>
+    <nav class="rtabs" id="rTabs" aria-label="프로젝트 탭"></nav>
   </div>
 
-  <div class="row r3" style="margin-top:16px">
-    <div><label>단계</label><select id="dStage" data-track></select></div>
-    <div><label>마감일</label><input type="date" id="dDue" data-track></div>
-    <div><label>계약금액</label><input id="dAmount" inputmode="numeric" data-track></div>
-  </div>
-  <div class="row r3">
-    <div><label>코드</label><input id="dCode" maxlength="6" placeholder="예: KSP" style="text-transform:uppercase" data-track></div>
-    <div><label>클라이언트</label><input id="dClient" data-track></div>
-    <div><label>담당</label><input id="dOwner" data-track></div>
-  </div>
-  <div class="fbox" id="dFolder"></div>
-  <label>메모</label>
-  <textarea id="dMemo" style="min-height:70px" data-track></textarea>
-
-  <div id="dCost" class="note" style="margin-top:14px"></div>
-  <div id="dQuote"></div>
-
-  <div id="dShoots"></div>
-  <div id="dTake"></div>
-  <div id="dColor"></div>
-
-  <div id="dTasks"></div>
-
-  <div class="dim" style="font-size:11.5px;margin-top:10px">
-    📅 를 켜고 마감일을 정하면 작업 종류에 맞는 MGRM 캘린더(촬영·구성·편집·D.I·스케줄)에 들어갑니다.
-    여러 날에 걸친 일은 <b>시작일</b>도 적으면 구간으로 들어가요. 본 촬영·납품처럼 꼭 챙길 것만 켜세요.
-  </div>
-
-  <div class="bar" style="margin-top:12px">
-    <input id="newTask" placeholder="작업 추가 후 Enter" style="flex:1;min-width:180px">
-    <select id="newTaskStage" style="width:120px"></select>
+  <!-- 개요 -->
+  <div class="pane" data-pane="ov">
+    <div class="rgrid">
+      <div class="rmain">
+        <section class="rcard" id="rDecide"></section>
+        <section class="rcard" id="rNext"></section>
+      </div>
+      <aside class="rside"><section class="rcard" id="rExt"></section></aside>
+    </div>
+    <div class="stagehd">프로젝트 정보 <span class="ln"></span></div>
+    <div class="row r3">
+      <div><label>단계</label><select id="dStage" data-track></select></div>
+      <div><label>마감일</label><input type="date" id="dDue" data-track></div>
+      <div><label>계약금액</label><input id="dAmount" inputmode="numeric" data-track></div>
+    </div>
+    <div class="row r3">
+      <div><label>코드</label><input id="dCode" maxlength="6" placeholder="예: KSP" style="text-transform:uppercase" data-track></div>
+      <div><label>클라이언트</label><input id="dClient" data-track></div>
+      <div><label>담당</label><input id="dOwner" data-track></div>
+    </div>
+    <div class="fbox" id="dFolder"></div>
+    <label>메모</label>
+    <textarea id="dMemo" style="min-height:70px" data-track></textarea>
+    <div class="bar" style="margin-top:18px">
+      <span style="flex:1"></span>
+      <button class="g" id="dDelete">프로젝트 삭제</button>
+    </div>
   </div>
 
-  <div class="bar" style="margin-top:18px">
-    <span style="flex:1"></span>
-    <button class="g" id="dDelete">프로젝트 삭제</button>
+  <!-- 일정·회차 -->
+  <div class="pane" data-pane="sch">
+    <div id="dShoots"></div>
+    <div id="dTake"></div>
+  </div>
+
+  <!-- 작업 -->
+  <div class="pane" data-pane="task">
+    <div id="dTasks"></div>
+    <div class="dim" style="font-size:11.5px;margin-top:10px">
+      📅 를 켜고 마감일을 정하면 작업 종류에 맞는 MGRM 캘린더(촬영·구성·편집·D.I·스케줄)에 들어갑니다.
+      여러 날에 걸친 일은 <b>시작일</b>도 적으면 구간으로 들어가요. 본 촬영·납품처럼 꼭 챙길 것만 켜세요.
+    </div>
+    <div class="bar" style="margin-top:12px">
+      <input id="newTask" placeholder="작업 추가 후 Enter" style="flex:1;min-width:180px">
+      <select id="newTaskStage" style="width:120px"></select>
+    </div>
+  </div>
+
+  <!-- 파일 -->
+  <div class="pane" data-pane="files"><div id="rFiles"></div></div>
+
+  <!-- 리뷰·납품 -->
+  <div class="pane" data-pane="rev">
+    <div id="rRev"></div>
+    <div id="dColor"></div>
+  </div>
+
+  <!-- 예산 (관리자) -->
+  <div class="pane" data-pane="bud">
+    <div id="dCost" class="note" style="margin-top:4px"></div>
+    <div id="dQuote"></div>
   </div>
 </dialog>
 
@@ -425,10 +518,19 @@ function codeTaken(code, exceptId) {
     render();
   };
   $('dlg').addEventListener('close', () => {
+    $('dlg').classList.remove('room'); document.body.classList.remove('room-open'); delete $('dlg').dataset.pid;
+    render();
     if (/^#p\d+/.test(location.hash)) history.replaceState(null, '', location.pathname);
     try { sideUpdate(WCT.data); } catch {}
   });
-  const hashOpen = () => { const m = location.hash.match(/^#p(\d+)/); if (m && (!CUR || CUR.id !== +m[1] || !$('dlg').open)) openProject(+m[1]); };
+  const hashOpen = () => {
+    const m = location.hash.match(/^#p(\d+)(?:\/(\w+))?/);
+    if (!m) { if ($('dlg').open) closeDlg($('dlg')); return; }
+    if (!CUR || CUR.id !== +m[1] || !$('dlg').open) {
+      if ($('dlg').open && $('dlg').dataset.dirty && !confirm(DIRTY_ASK)) { history.replaceState(null, '', '#p' + CUR.id); return; }
+      delete $('dlg').dataset.dirty; openProject(+m[1]);
+    } else if (m[2] && m[2] !== ROOM_TAB) setTab(m[2]);
+  };
   window.addEventListener('hashchange', hashOpen);
 
   await WCT.loadThenRefresh(render);
@@ -465,6 +567,7 @@ function dueChip(due) {
 }
 
 function render() {
+  if (typeof roomOpen === 'function' && roomOpen()) { try { renderRoom(); } catch (e) { console.error(e); } }
   const q = $('q').value.trim().toLowerCase();
   let list = (WCT.data.projects || []).filter((p) => p.active !== false);
   if (!$('showDone').checked) list = list.filter((p) => p.stage !== '완료');
@@ -633,9 +736,262 @@ window.openProject = (id) => {
   renderTake();
   renderColor();
   renderTasks();
-  if (!$('dlg').open) { $('dlg').showModal(); if (document.activeElement && document.activeElement.closest('#dContact')) document.activeElement.blur(); }
-  if (location.hash !== '#p' + p.id) history.replaceState(null, '', '#p' + p.id);
+  const fresh = !$('dlg').open || $('dlg').dataset.pid !== String(p.id);
+  $('dlg').dataset.pid = String(p.id);
+  if (fresh) { TAKE = null; FDIR = ''; }
+  roomShow();
+  if (document.activeElement && document.activeElement.closest('#dlg')) document.activeElement.blur();
+  renderRoom();
+  const ht = (location.hash.match(/^#p\d+\/(\w+)/) || [])[1];
+  setTab(ht || (fresh ? 'ov' : ROOM_TAB), !fresh);
   try { sideUpdate(WCT.data); } catch {}
+};
+
+
+/* ══════════════ 프로젝트 방 (1.25.0) ══════════════
+   프로젝트를 누르면 팝업 대신 이 화면 전체가 그 프로젝트의 '방'이 되고, 탭으로 나눠 봅니다.
+   개요(확인할 것 · 다음 할 일 · 외부 접속 · 프로젝트 정보) / 일정·회차 / 작업 / 파일 / 리뷰·납품 / 예산
+   주소: projects.html#p12 (개요) · #p12/files · #p12/rev … — 홈이나 다른 화면에서 바로 그 탭으로 올 수 있어요 */
+const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['task', '작업'], ['files', '파일'], ['rev', '리뷰·납품', 1], ['bud', '예산', 1]];
+let ROOM_TAB = 'ov', TAKE = null, FDIR = '', FSTAT = null;
+const roomOpen = () => $('dlg').classList.contains('room') && $('dlg').open && CUR;
+const revsOf = (pid) => ((WCT.data.reviews || {}).projects || []).filter((r) => r.projectId === pid);
+const normT = (x) => String(x || '').replace(/[\s_·\-()（）]/g, '').toLowerCase();
+
+function roomShow() {
+  const d = $('dlg');
+  if (!d.open) { d.classList.add('room'); document.body.classList.add('room-open'); d.show(); window.scrollTo(0, 0); }
+}
+function setTab(t, keepScroll) {
+  if (!ROOM_TABS.some((x) => x[0] === t && (!x[2] || WCT.isAdmin()))) t = 'ov';
+  ROOM_TAB = t;
+  document.querySelectorAll('#dlg .pane').forEach((p) => p.classList.toggle('on', p.dataset.pane === t));
+  renderTabs();
+  if (CUR) history.replaceState(null, '', '#p' + CUR.id + (t === 'ov' ? '' : '/' + t));
+  if (t === 'files') renderFiles();
+  if (t === 'rev') renderRev();
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+function renderTabs() {
+  if (!CUR) return;
+  const t0 = today();
+  const late = tasksOf(CUR.id).filter((t) => !t.done && t.due && t.due < t0).length;
+  const keys = revsOf(CUR.id).map((r) => r.key);
+  const R = WCT.data.reviews || {};
+  const nRev = (R.comments || []).filter((c) => keys.includes(c.key) && !c.read).length + (R.records || []).filter((c) => keys.includes(c.key) && !c.read).length;
+  const em = { task: late ? `<em>${late}</em>` : '', rev: nRev ? `<em>${nRev}</em>` : '', sch: TAKE && TAKE.unread ? `<em>${TAKE.unread}</em>` : '' };
+  $('rTabs').innerHTML = ROOM_TABS.filter((x) => !x[2] || WCT.isAdmin())
+    .map(([k, n]) => `<button type="button" class="${k === ROOM_TAB ? 'on' : ''}" onclick="setTab('${k}')">${n}${em[k] || ''}</button>`).join('');
+}
+function renderStage() {
+  const p = CUR, i = STAGES.findIndex((s) => s.key === p.stage);
+  const d = p.due && p.stage !== '완료' ? _dd(p.due) : null;
+  $('rStage').innerHTML = STAGES.map((s, k) => `${k ? `<span class="ln${k <= i ? ' done' : ''}"></span>` : ''}<span class="st${k < i ? ' done' : k === i ? ' cur' : ''}">${k < i ? '✓ ' : ''}${esc(s.key)}${k === i ? ` · ${esc(s.desc)}` : ''}</span>`).join('')
+    + (p.due ? `<span class="dd">마감 ${esc(p.due.slice(5).replace('-', '/'))}${d ? ` <span style="color:${d.color}">${d.text}</span>` : ''}</span>` : '');
+}
+function renderRoom() {
+  if (!roomOpen()) return;
+  renderStage(); renderTabs(); renderDecide(); renderNext(); renderExt();
+  if (ROOM_TAB === 'rev') renderRev();
+}
+
+/* ── 개요: 확인할 것 */
+function decideItems() {
+  const p = CUR, out = [], t0 = today(), admin = WCT.isAdmin();
+  const ts = tasksOf(p.id).filter((t) => !t.done);
+  const late = ts.filter((t) => t.due && t.due < t0).sort((a, b) => a.due.localeCompare(b.due));
+  if (late.length) out.push({ k: 'task', kn: '작업', t: `마감이 지난 작업 ${late.length}개`, s: `가장 오래된 것: ${late[0].title} (${late[0].due})`, go: ['작업 보기', "setTab('task')"] });
+  const soon = ts.filter((t) => t.due && t.due >= t0 && _dd(t.due).left <= 3);
+  if (soon.length) out.push({ k: 'task', kn: '작업', t: `3일 안에 마감인 작업 ${soon.length}개`, s: soon.slice(0, 3).map((t) => t.title).join(' · '), go: ['작업 보기', "setTab('task')"] });
+  if (p.due && p.stage !== '완료' && _dd(p.due).left <= 3) out.push({ k: 'task', kn: '마감', t: `프로젝트 마감 ${_dd(p.due).text}`, s: p.due });
+  if (!p.folder) out.push({ k: '', kn: '폴더', t: '의뢰 폴더가 연결되지 않았어요', s: '파일 탭과 자료 찾기에 쓰여요', go: ['폴더 연결', "document.getElementById('dFolder').scrollIntoView({behavior:'smooth',block:'center'})"] });
+  if (admin) {
+    const R = WCT.data.reviews || {}, revs = revsOf(p.id), keys = revs.map((r) => r.key);
+    const nc = (R.comments || []).filter((c) => keys.includes(c.key) && !c.read);
+    if (nc.length) out.push({ k: 'rev', kn: '리뷰', t: `새 리뷰 코멘트 ${nc.length}개`, s: nc.slice(0, 2).map((c) => `${c.who || '익명'}: ${c.txt}`).join(' / ').slice(0, 90), go: ['코멘트 보기', "setTab('rev')"] });
+    (R.records || []).filter((c) => keys.includes(c.key) && !c.read).forEach((c) =>
+      out.push({ k: 'dlv', kn: '납품', t: `${c.who}${c.org ? ` (${c.org})` : ''} 님이 납품 파일을 받았어요`, s: `${c.at} · ${c.files}`, go: ['기록 보기', "setTab('rev')"] }));
+    revs.forEach((r) => {
+      if (r.deliver && !(R.files || []).some((f) => f.key === r.key && f.active))
+        out.push({ k: 'dlv', kn: '납품', t: `'${r.title}' 납품이 열려 있는데 연결한 파일이 없어요`, s: `납품 폴더 Web/delivery/${r.key}`, go: ['파일 연결', `location.href='reviews.html?files=${encodeURIComponent(r.key)}'`] });
+      if (r.active && r.until && r.until < t0) out.push({ k: 'rev', kn: '리뷰', t: `'${r.title}' 리뷰 링크가 만료됐어요 (${r.until})`, s: '연장하거나 닫아 주세요', go: ['편집', `location.href='reviews.html?open=${encodeURIComponent(r.key)}'`] });
+    });
+    if (!revs.length && p.stage !== '프리') {
+      const n1 = normT(p.name), c1 = normT(p.code);
+      const cand = (R.projects || []).filter((r) => !r.projectId && r.active && (normT(r.title).includes(n1) || n1.includes(normT(r.title)) || (c1 && normT(r.title).includes(c1))));
+      cand.slice(0, 2).forEach((r) => out.push({ k: 'rev', kn: '리뷰', t: `리뷰 '${r.title} ${r.ver}' 을 이 프로젝트에 연결할까요?`, s: `리뷰 키 ${r.key}`, go: ['연결', `linkReview('${esc(r.key)}')`] }));
+    }
+    if (TAKE && TAKE.unread) out.push({ k: 'take', kn: '테이크', t: `테이크 체크 새 코멘트 ${TAKE.unread}개`, s: TAKE.title, go: ['열기', `location.href='scripters.html?open=${encodeURIComponent(TAKE.key)}'`] });
+  }
+  return out;
+}
+function renderDecide() {
+  const it = decideItems();
+  $('rDecide').innerHTML = `<h3>확인할 것 ${it.length ? `<span style="color:var(--ci-a)">${it.length}</span>` : ''}</h3>` + (it.length
+    ? it.map((x) => `<div class="ditem"><span class="k ${x.k}">${esc(x.kn)}</span><div class="t"><b>${esc(x.t)}</b>${x.s ? `<div class="dim" style="font-size:12px;margin-top:2px;word-break:break-all">${esc(x.s)}</div>` : ''}</div>${x.go ? `<button class="g sm" type="button" onclick="${x.go[1]}">${esc(x.go[0])}</button>` : ''}</div>`).join('')
+    : '<div class="dim" style="font-size:13px">지금 확인할 게 없어요. ✓</div>');
+}
+window.linkReview = async (key) => {
+  try { await WCT.api('review.project.save', { key, projectId: CUR.id }); await WCT.load(true); toast('리뷰를 이 프로젝트에 연결했어요.'); renderRoom(); }
+  catch (e) { toast(e.message, true); }
+};
+
+/* ── 개요: 다음 할 일 */
+function renderNext() {
+  const ts = tasksOf(CUR.id).filter((t) => !t.done)
+    .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || STAGES.findIndex((s) => s.key === a.stage) - STAGES.findIndex((s) => s.key === b.stage) || a.order - b.order);
+  const all = tasksOf(CUR.id), done = all.filter((t) => t.done).length;
+  $('rNext').innerHTML = `<h3>다음 할 일 <span class="dim" style="font-weight:400;font-size:12px">${done}/${all.length} 완료</span></h3>` + (ts.length
+    ? ts.slice(0, 6).map((t) => { const d = t.due ? _dd(t.due) : null;
+      return `<label class="nrow"><input type="checkbox" onchange="toggleTask(${t.id}, this.checked)"><span class="tx">${esc(t.title)} <span class="dim" style="font-size:11px">${esc(t.stage)}</span></span>${t.due ? `<span style="font-size:12px;color:${d.color};font-weight:${d.left <= 3 ? 700 : 400}">${esc(t.due.slice(5).replace('-', '/'))}</span>` : ''}</label>`; }).join('')
+      + (ts.length > 6 ? `<a href="#" onclick="setTab('task');return false" style="font-size:12.5px">남은 작업 ${ts.length - 6}개 더 →</a>` : '')
+    : '<div class="dim" style="font-size:13px">남은 작업이 없어요.</div>');
+}
+
+/* ── 개요: 외부 접속 (관리자) — 리뷰·납품은 공유 링크 + 비밀번호, 테이크 체크는 지정한 사람 */
+function renderExt() {
+  const box = $('rExt'), side = box.closest('.rside');
+  if (!WCT.isAdmin()) { side.style.display = 'none'; return; }
+  side.style.display = '';
+  const R = WCT.data.reviews || {}, revs = revsOf(CUR.id), t0 = today();
+  const revHtml = revs.map((r) => {
+    const exp = r.until && r.until < t0;
+    const nc = (R.comments || []).filter((c) => c.key === r.key);
+    const fs = (R.files || []).filter((f) => f.key === r.key && f.active);
+    const rc = (R.records || []).filter((c) => c.key === r.key);
+    return `<div class="ext">
+      <div class="h"><b>리뷰 · ${esc(r.title)} ${esc(r.ver)}</b>${r.active ? (exp ? '<span class="pill bad">만료</span>' : '<span class="pill done">열림</span>') : '<span class="pill">닫힘</span>'}</div>
+      <div class="s">${r.pw ? '비밀번호 있음' : '<b style="color:var(--warn)">비밀번호 없음</b>'}${r.until ? ` · ${esc(r.until.slice(5).replace('-', '/'))} 까지` : ''} · 코멘트 ${nc.length}</div>
+      <div class="acts"><button class="g sm" type="button" onclick="copyText('${esc(r.link)}').then(()=>toast('리뷰 링크를 복사했어요.'))">링크 복사</button>
+        ${r.pw ? `<button class="g sm" type="button" onclick="copyText('${esc(r.pw)}').then(()=>toast('비밀번호를 복사했어요.'))">비밀번호 복사</button>` : ''}
+        <a class="g sm lbtn" href="reviews.html?open=${encodeURIComponent(r.key)}">편집</a></div>
+      <div class="h" style="margin-top:10px"><b>납품</b>${r.deliver ? (fs.length ? '<span class="pill done">열림</span>' : '<span class="pill wait">파일 없음</span>') : '<span class="pill">닫힘</span>'}</div>
+      <div class="s">파일 ${fs.length}개 · 수령 ${rc.length ? `${rc.length}건 (마지막 ${esc(rc.sort((a, b) => b.at.localeCompare(a.at))[0].who)})` : '아직 없음'}</div>
+      <div class="acts">${r.deliver ? `<button class="g sm" type="button" onclick="copyText('${esc(r.dlink)}').then(()=>toast('납품 링크를 복사했어요.'))">납품 링크 복사</button>` : ''}
+        <a class="g sm lbtn" href="reviews.html?files=${encodeURIComponent(r.key)}">납품 파일</a></div></div>`;
+  }).join('');
+  const TAG = { scripter: ['스크립터', 'sc'], viewer: ['보기·코멘트', ''] };
+  const takeHtml = TAKE ? `<div class="ext">
+      <div class="h"><b>테이크 체크</b>${!TAKE.active ? '<span class="pill">닫힘</span>' : TAKE.expired ? '<span class="pill bad">만료</span>' : '<span class="pill done">열림</span>'}</div>
+      <div class="s">${TAKE.marked}/${TAKE.clips} 표시${TAKE.unread ? ` · <b style="color:var(--ci-a)">새 코멘트 ${TAKE.unread}</b>` : ''}</div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px">${(TAKE.people || []).filter((m) => m.active).map((m) => `<div class="prow"><span>${esc(m.name)} <span class="dim">${m.org ? '· ' + esc(m.org) : ''}</span></span>
+        <span class="ptag ${TAG[m.role][1]}">${TAG[m.role][0]}</span>${m.kc === '승인' ? '<span class="ptag kc">키컷 승인</span>' : ''}${m.dl ? '<span class="ptag dl">받기</span>' : ''}</div>`).join('') || '<span class="dim">지정한 사람이 없어요</span>'}</div>
+      <div class="acts"><button class="g sm" type="button" onclick="copyText('${esc(TAKE.link || '')}').then(()=>toast('테이크 체크 링크를 복사했어요.'))">링크 복사</button>
+        <a class="g sm lbtn" href="scripters.html?open=${encodeURIComponent(TAKE.key)}">사람 관리</a></div></div>`
+    : `<div class="ext"><div class="h"><b>테이크 체크</b><span class="pill">없음</span></div>
+      <div class="acts"><a class="g sm lbtn" href="scripters.html?new=${CUR.id}">테이크 체크 만들기</a></div></div>`;
+  box.innerHTML = `<h3>외부 접속</h3>${revHtml || `<div class="ext"><div class="h"><b>리뷰 · 납품</b><span class="pill">연결 안 됨</span></div>
+      <div class="acts"><a class="g sm lbtn" href="reviews.html?new=${CUR.id}">새 리뷰 만들기</a><button class="g sm" type="button" onclick="setTab('rev')">기존 리뷰 연결</button></div></div>`}${takeHtml}`;
+}
+
+/* ── 파일: 의뢰 폴더 둘러보기 (자료 찾기 목록 사용) */
+const FIND_VIEW = ['mp4', 'm4v', 'mov', 'webm', 'mp3', 'wav', 'm4a', 'aac', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'txt', 'md', 'csv', 'srt', 'edl', 'cube'];
+const fsz = (n) => n == null ? '' : n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+const froot = () => CUR && CUR.folder ? 'MGRM-Qnap/1. 의뢰/' + CUR.folder.replace(/^\/+|\/+$/g, '') : '';
+async function renderFiles(dir, q) {
+  const box = $('rFiles'), root = froot();
+  if (!root) {
+    box.innerHTML = `<div class="rcard"><b>연결된 의뢰 폴더가 없어요.</b><div class="dim" style="font-size:12.5px;margin-top:4px">폴더를 만들거나 기존 폴더를 연결하면 여기서 바로 둘러볼 수 있어요.</div>
+      <div class="bar" style="margin-top:10px"><button class="b sm" onclick="makeFolder()">폴더 만들기</button><button class="g sm" onclick="openLink()">기존 폴더 연결</button></div></div>`;
+    return;
+  }
+  if (dir !== undefined) FDIR = dir;
+  if (!FDIR || !(FDIR === root || FDIR.startsWith(root + '/'))) FDIR = root;
+  const pid = CUR.id;
+  if (!box.querySelector('.fwrap')) box.innerHTML = '<div class="dim" style="padding:10px 0">불러오는 중…</div>';
+  let j;
+  try {
+    [j, FSTAT] = await Promise.all([WCT.api('find.search', q ? { q, dir: root } : { dir: FDIR, sort: 'name' }), FSTAT ? Promise.resolve(FSTAT) : WCT.api('find.status', {})]);
+  } catch (e) { box.innerHTML = `<div class="rcard" style="color:var(--bad)">${esc(e.message)}</div>`; return; }
+  if (!CUR || CUR.id !== pid) return;
+  const rel = FDIR.slice(root.length).split('/').filter(Boolean);
+  const crumb = `<a href="#" data-d="${esc(root)}" onclick="renderFiles(this.dataset.d);return false">${esc(root.split('/').pop())}</a>` + rel.map((s, i) => {
+    const d = root + '/' + rel.slice(0, i + 1).join('/');
+    return `<span class="x">›</span><a href="#" data-d="${esc(d)}" onclick="renderFiles(this.dataset.d);return false">${esc(s)}</a>`; }).join('');
+  const items = j.items || [];
+  box.innerHTML = `<div class="fwrap rcard">
+    <div class="fbar"><div class="fcrumb">${q ? `<b>'${esc(q)}'</b> 찾은 결과 · <a href="#" onclick="renderFiles();return false">폴더로 돌아가기</a>` : crumb}</div>
+      <input id="fq" type="search" placeholder="이 프로젝트 안에서 찾기" value="${esc(q || '')}" style="width:200px">
+      <a class="g sm lbtn" href="find.html?dir=${encodeURIComponent(FDIR)}" title="자료 찾기 화면에서 열기">자료 찾기 ↗</a></div>
+    ${items.length ? items.map((it, i) => {
+      const canV = !it.isdir && FIND_VIEW.includes((it.ext || '').toLowerCase());
+      return `<div class="frow">
+        <span class="fic ${it.isdir ? 'folder' : it.kind}">${it.isdir ? '📁' : esc((it.ext || '').slice(0, 4))}</span>
+        <div class="fbd"><b class="${it.isdir ? 'fdir' : ''}" ${it.isdir ? `data-d="${esc(it.path)}" onclick="renderFiles(this.dataset.d)"` : ''}>${esc(it.name)}</b>
+          <div class="dim" style="font-size:11.5px">${q ? esc(it.dir.slice(root.length + 1) || '(맨 위)') + ' · ' : ''}${it.isdir ? '폴더' : fsz(it.size)} · ${esc(it.modified)}</div></div>
+        <div class="facts">${it.isdir ? '' : `${canV ? `<button class="g sm" data-i="${i}" data-m="view">미리보기</button>` : ''}<button class="g sm" data-i="${i}" data-m="down">받기</button>`}
+          <button class="g sm" data-i="${i}" data-m="path">경로</button></div></div>`; }).join('')
+      : `<div class="dim" style="padding:14px 2px;font-size:13px">${q ? '찾은 게 없어요.' : '비어 있어요.'}</div>`}
+    <div class="dim" style="font-size:11.5px;margin-top:10px">${FSTAT && FSTAT.built ? `서버 목록 기준 ${esc(FSTAT.built)} — 방금 넣은 파일은 다음 목록 갱신 때 보여요.` : '서버 목록을 아직 읽지 않았어요.'}</div></div>`;
+  const qi = $('fq'); let tm;
+  qi.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => renderFiles(undefined, qi.value.trim()), 400); });
+  if (q) { qi.focus(); qi.setSelectionRange(q.length, q.length); }
+  box.querySelectorAll('.facts button').forEach((b) => { b.onclick = () => fileAct(items[Number(b.dataset.i)], b.dataset.m); });
+}
+async function fileAct(it, m) {
+  if (m === 'path') { await copyText(it.path); toast('서버 경로를 복사했어요.'); return; }
+  if (m === 'down' && it.size > 2e9 && !confirm(`${it.name}\n${fsz(it.size)} — 인터넷으로 받으면 오래 걸릴 수 있어요. 받을까요?`)) return;
+  let j; try { j = await WCT.api('find.link', { path: it.path, mode: m === 'view' ? 'view' : 'down' }); } catch (e) { toast(e.message, true); return; }
+  const url = '/f/' + j.token;
+  if (m === 'down') { const a = document.createElement('a'); a.href = url; a.download = it.name; document.body.appendChild(a); a.click(); a.remove(); toast('받기를 시작했어요.'); return; }
+  const t = j.type || '', d = document.createElement('div'); d.className = 'rpv';
+  d.innerHTML = `<div class="top"><b>${esc(it.name)}</b><button class="g sm" type="button">닫기 ✕</button></div><div class="stage"></div>`;
+  const st = d.querySelector('.stage');
+  const fail = () => { st.innerHTML = '<div class="err">브라우저에서 재생할 수 없는 형식이에요 (ProRes·RAW 등). [받기]로 내려받아 열어 주세요.</div>'; };
+  if (t.startsWith('video/')) { st.innerHTML = `<video controls autoplay playsinline src="${url}"></video>`; st.firstChild.onerror = fail; }
+  else if (t.startsWith('audio/')) { st.innerHTML = `<audio controls autoplay src="${url}"></audio>`; st.firstChild.onerror = fail; }
+  else if (t.startsWith('image/')) st.innerHTML = `<img src="${url}" alt="">`;
+  else st.innerHTML = t === 'application/pdf' ? `<iframe src="${url}"></iframe>` : `<iframe src="${url}" sandbox></iframe>`;
+  const close = () => { d.querySelectorAll('video,audio').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); d.remove(); document.removeEventListener('keydown', esc1); };
+  const esc1 = (e) => { if (e.key === 'Escape') close(); };
+  d.querySelector('.top button').onclick = close;
+  d.onclick = (e) => { if (e.target === d || e.target === st) close(); };
+  document.addEventListener('keydown', esc1);
+  document.body.appendChild(d);
+}
+
+/* ── 리뷰·납품 (관리자) */
+function renderRev() {
+  if (!WCT.isAdmin() || !CUR) return;
+  const R = WCT.data.reviews || {}, revs = revsOf(CUR.id).slice().reverse(), t0 = today();
+  const free = (R.projects || []).filter((r) => !r.projectId).slice().reverse();
+  const cards = revs.map((r) => {
+    const exp = r.until && r.until < t0;
+    const cms = (R.comments || []).filter((c) => c.key === r.key).sort((a, b) => String(b.ver).localeCompare(String(a.ver), 'ko', { numeric: true }) || (a.sec || 0) - (b.sec || 0));
+    const fs = (R.files || []).filter((f) => f.key === r.key);
+    const rc = (R.records || []).filter((c) => c.key === r.key).sort((a, b) => b.at.localeCompare(a.at));
+    return `<div class="rcard" style="margin-bottom:16px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;flex:1">${esc(r.title)} <span class="dim" style="font-weight:400">${esc(r.ver)} · ${esc(r.key)}</span></h3>
+        ${r.active ? (exp ? '<span class="pill bad">리뷰 만료</span>' : '<span class="pill done">리뷰 열림</span>') : '<span class="pill">리뷰 닫힘</span>'}
+        ${r.deliver ? '<span class="pill wait">납품 열림</span>' : ''}</div>
+      <div class="dim" style="font-size:12.5px;margin-top:6px">영상 ${esc(r.src || '-')}${r.until ? ' · 만료 ' + esc(r.until) : ''} · ${r.pw ? '비밀번호 있음' : '비밀번호 없음'}</div>
+      <div class="bar" style="margin-top:10px">
+        <button class="g sm" onclick="copyText('${esc(r.link)}').then(()=>toast('리뷰 링크를 복사했어요.'))">리뷰 링크 복사</button>
+        <button class="g sm" onclick="copyText('${esc(r.dlink)}').then(()=>toast('납품 링크를 복사했어요.'))">납품 링크 복사</button>
+        <a class="g sm lbtn" href="${esc(r.link)}" target="_blank" rel="noopener">열어보기 ↗</a>
+        <a class="g sm lbtn" href="reviews.html?open=${encodeURIComponent(r.key)}">편집</a>
+        <button class="g sm" onclick="unlinkReview('${esc(r.key)}')" title="리뷰는 그대로 두고 연결만 끊어요">연결 끊기</button></div>
+      <div class="stagehd">코멘트 <span class="dim" style="font-weight:400">${cms.length}</span> <span class="ln"></span></div>
+      ${cms.length ? cms.map((c) => `<div class="crow${c.read ? '' : ' new'}"><span class="tc">${esc(c.ver)} ${esc(c.tc)}</span><span class="tx">${esc(c.txt)} <span class="dim">— ${esc(c.who || '익명')}</span></span><span class="dn">${c.done ? '✓ ' + esc(c.done) : ''}</span></div>`).join('')
+        : '<div class="dim" style="font-size:12.5px">아직 코멘트가 없어요.</div>'}
+      <div class="stagehd">납품 파일 <span class="dim" style="font-weight:400">${fs.filter((f) => f.active).length}</span> <span class="ln"></span>
+        <a class="g sm lbtn" href="reviews.html?files=${encodeURIComponent(r.key)}">납품 폴더에서 연결</a></div>
+      ${fs.length ? fs.map((f) => `<div class="crow"><span class="tx"><b>${esc(f.name)}</b> <span class="dim">${esc([f.kind, f.spec, f.size].filter(Boolean).join(' · '))}</span>${f.hash ? `<div class="dim" style="font-size:11px;word-break:break-all">${esc(f.hash)}</div>` : ''}</span><span class="dn">${f.active ? (String(f.url).startsWith('nas:') ? '납품 폴더' : '링크') : '<span class="dim">숨김</span>'}</span></div>`).join('')
+        : `<div class="dim" style="font-size:12.5px">연결한 파일이 없어요. Web/delivery/${esc(r.key)} 에 넣고 연결하세요.</div>`}
+      <div class="stagehd">수령 기록 <span class="ln"></span></div>
+      ${rc.length ? rc.map((c) => `<div class="crow${c.read ? '' : ' new'}"><span class="tc">${esc(c.at)}</span><span class="tx"><b>${esc(c.who)}</b>${c.org ? ` <span class="dim">(${esc(c.org)})</span>` : ''} · ${esc(c.files)}</span><span class="dn">${c.count}회</span></div>`).join('')
+        : '<div class="dim" style="font-size:12.5px">아직 받은 사람이 없어요.</div>'}
+    </div>`;
+  }).join('');
+  $('rRev').innerHTML = (cards || '<div class="rcard dim" style="margin-bottom:16px">이 프로젝트에 연결된 리뷰가 없어요.</div>') + `
+    <div class="rcard" style="margin-bottom:16px"><h3>리뷰 연결</h3>
+      <div class="bar"><select id="rLinkSel" style="flex:1;min-width:220px"><option value="">다른 프로젝트에 안 묶인 리뷰 고르기…</option>${free.map((r) => `<option value="${esc(r.key)}">${esc(r.title)} ${esc(r.ver)} (${esc(r.key)})${r.active ? '' : ' · 닫힘'}</option>`).join('')}</select>
+        <button class="g sm" onclick="if($('rLinkSel').value) linkReview($('rLinkSel').value)">연결</button>
+        <a class="b sm lbtn" href="reviews.html?new=${CUR.id}">＋ 새 리뷰 만들기</a></div></div>`;
+}
+window.unlinkReview = async (key) => {
+  if (!confirm('이 리뷰를 프로젝트에서 떼어낼까요? (리뷰·코멘트·납품은 그대로예요)')) return;
+  try { await WCT.api('review.project.save', { key, projectId: 0 }); await WCT.load(true); renderRoom(); renderRev(); } catch (e) { toast(e.message, true); }
 };
 
 // 클라이언트 연락처 (거래처 · 연락처에 같은 이름이 있으면)
@@ -679,6 +1035,7 @@ async function renderTake() {
   let j; try { j = await WCT.api('scripter.summary', { projectId: id }); } catch { return; }
   if (!CUR || CUR.id !== id) return;
   const p = j.page;
+  TAKE = p; try { renderExt(); renderTabs(); renderDecide(); } catch {}
   el.innerHTML = p
     ? `<div class="fbox" style="display:flex;align-items:center;gap:10px;margin-top:10px">
         <span>🎬 <b>테이크 체크</b></span>
