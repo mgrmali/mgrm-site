@@ -131,7 +131,7 @@
           </select></div>
       </div>
       <div class="row r2" style="margin-top:4px">
-        <div><label>금액</label><input id="payAmt" inputmode="numeric" placeholder="예) 1000000"></div>
+        <div><label>금액</label><input id="payAmt" inputmode="numeric" data-money placeholder="예) 1000000"></div>
         <div><label>메모</label><input id="payMemo"></div>
       </div>
       <div id="payCalc" class="note" style="margin-top:14px">금액을 입력하세요.</div>
@@ -479,8 +479,8 @@
       <select id="prKind"><option>대표</option><option>직원</option></select></div>
   </div>
   <div class="row r2">
-    <div><label>기본 급여 (월)</label><input id="prGross" inputmode="numeric" placeholder="2500000"></div>
-    <div><label>기본 소득세</label><input id="prTax" inputmode="numeric" placeholder="0"></div>
+    <div><label>기본 급여 (월)</label><input id="prGross" inputmode="numeric" data-money placeholder="2500000"></div>
+    <div><label>기본 소득세</label><input id="prTax" inputmode="numeric" data-money placeholder="0"></div>
   </div>
   <label>4대보험 가입</label>
   <div style="display:flex;gap:16px;flex-wrap:wrap;padding:6px 0">
@@ -1965,17 +1965,17 @@ function renderPayroll() {
 
   $('payrollTb').innerHTML = rows.map((r, i) => `<tr>
     <td>${esc(r.name)}</td>
-    <td><input class="n prGrossIn" data-i="${i}" inputmode="numeric" value="${r.gross || ''}"></td>
-    <td><input class="n prTaxIn" data-i="${i}" inputmode="numeric" value="${r.tax || ''}"></td>
+    <td><input class="n prGrossIn" data-i="${i}" inputmode="numeric" data-money value="${moneyIn(r.gross)}"></td>
+    <td><input class="n prTaxIn" data-i="${i}" inputmode="numeric" data-money value="${moneyIn(r.tax)}"></td>
     <td class="n" id="prLocal${i}">-</td>
     <td>${r.np === false ? '<span class="dim">-</span>'
-      : `<input class="n prNpIn" data-i="${i}" inputmode="numeric" value="${r.npAmt || ''}">`}</td>
+      : `<input class="n prNpIn" data-i="${i}" inputmode="numeric" data-money value="${moneyIn(r.npAmt)}">`}</td>
     <td>${r.hi === false ? '<span class="dim">-</span>'
-      : `<input class="n prHiIn" data-i="${i}" inputmode="numeric" value="${r.hiAmt || ''}">`}</td>
+      : `<input class="n prHiIn" data-i="${i}" inputmode="numeric" data-money value="${moneyIn(r.hiAmt)}">`}</td>
     <td>${r.hi === false ? '<span class="dim">-</span>'
-      : `<input class="n prLtcIn" data-i="${i}" inputmode="numeric" value="${r.ltcAmt || ''}">`}</td>
+      : `<input class="n prLtcIn" data-i="${i}" inputmode="numeric" data-money value="${moneyIn(r.ltcAmt)}">`}</td>
     ${useEi ? `<td>${r.ei !== true ? '<span class="dim">-</span>'
-      : `<input class="n prEiIn" data-i="${i}" inputmode="numeric" value="${r.eiAmt || ''}">`}</td>`
+      : `<input class="n prEiIn" data-i="${i}" inputmode="numeric" data-money value="${moneyIn(r.eiAmt)}">`}</td>`
       : ''}
     <td class="n" id="prNet${i}">-</td>
   </tr>`).join('');
@@ -1996,7 +1996,7 @@ function autoInsurance(i) {
   const ins = calcInsurance(g, { np: base.np, hi: base.hi, ei: base.ei });
   const set = (sel, v) => {
     const el = document.querySelector(`${sel}[data-i="${i}"]`);
-    if (el) el.value = v || '';
+    if (el) el.value = moneyIn(v);
   };
   set('.prNpIn', ins.np);
   set('.prHiIn', ins.hi);
@@ -2098,8 +2098,8 @@ window.prEdit = (id) => {
   $('prFormTitle').textContent = `수정 — ${p.name}`;
   $('prName').value = p.name;
   $('prKind').value = p.kind;
-  $('prGross').value = p.baseGross || '';
-  $('prTax').value = p.baseTax || '';
+  $('prGross').value = moneyIn(p.baseGross);
+  $('prTax').value = moneyIn(p.baseTax);
   $('prNp').checked = p.np !== false;
   $('prHi').checked = p.hi !== false;
   $('prEi').checked = p.ei === true;

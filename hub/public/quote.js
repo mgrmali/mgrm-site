@@ -261,7 +261,7 @@
       <td><input data-k="spec" value="${esc(x.spec || '')}" data-track></td>
       <td><input data-k="qty" inputmode="decimal" value="${esc(x.qty === 0 ? '0' : x.qty || '')}" data-track></td>
       <td><input data-k="unit" value="${esc(x.unit || '')}" data-track></td>
-      <td><input data-k="price" inputmode="numeric" value="${x.price ? won(x.price) : ''}" data-track></td>
+      <td><input data-k="price" inputmode="numeric" data-money value="${x.price ? won(x.price) : ''}" data-track></td>
       <td class="amt"></td><td><button class="x" data-i="${i}" title="이 줄 지우기">✕</button></td></tr>`).join('');
     sum_();
   }

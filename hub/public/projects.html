@@ -293,7 +293,7 @@
     <div class="row r3">
       <div><label>단계</label><select id="dStage" data-track></select></div>
       <div><label>마감일</label><input type="date" id="dDue" data-track></div>
-      <div><label>계약금액</label><input id="dAmount" inputmode="numeric" data-track></div>
+      <div><label>계약금액</label><input id="dAmount" inputmode="numeric" data-money data-track></div>
     </div>
     <div class="row r3">
       <div><label>코드</label><input id="dCode" maxlength="6" placeholder="예: KSP" style="text-transform:uppercase" data-track></div>
@@ -393,7 +393,7 @@
   <div class="row r3">
     <div><label>시작일</label><input type="date" id="nStart"></div>
     <div><label>마감일</label><input type="date" id="nDue"></div>
-    <div><label>계약금액</label><input id="nAmount" inputmode="numeric" placeholder="0"></div>
+    <div><label>계약금액</label><input id="nAmount" inputmode="numeric" data-money placeholder="0"></div>
   </div>
   <div class="fbox" style="display:block">
     <label style="display:flex;align-items:center;gap:8px;color:var(--fg);margin:0">
@@ -794,7 +794,7 @@ window.openProject = (id) => {
   $('dSub').textContent = `${p.client || '클라이언트 미지정'}${p.start ? ' · 시작 ' + p.start : ''}`;
   $('dStage').value = p.stage || '프리';
   $('dDue').value = p.due || '';
-  $('dAmount').value = p.amount || '';
+  $('dAmount').value = moneyIn(p.amount);
   $('dClient').value = p.client || '';
   $('dOwner').value = p.owner || '';
   $('dCode').value = p.code || '';
@@ -1160,7 +1160,7 @@ function renderBudget() {
   const saleForm = BUDF === 'sale' ? `<div class="bform" id="fSale">
       <div><label>발행 예정일</label><input type="date" id="bsDate" value="${t0}"></div>
       <div style="flex:1;min-width:160px"><label>항목</label><input id="bsItem" value="${esc(sales.length ? '잔금' : '선금')}"></div>
-      <div><label>공급가액</label><input id="bsAmt" inputmode="numeric" style="width:130px" value="${restBill ? won(restBill) : ''}"></div>
+      <div><label>공급가액</label><input id="bsAmt" inputmode="numeric" data-money style="width:130px" value="${restBill ? won(restBill) : ''}"></div>
       <div><label>증빙</label><select id="bsProof"><option>세금계산서</option><option>계산서(면세)</option><option>카드</option><option>현금영수증</option><option>증빙없음</option></select></div>
       <div><label>상태</label><select id="bsSt"><option>발행예정</option><option>발행완료</option><option>입금완료</option></select></div>
       <button class="b sm" onclick="addSale()">추가</button><button class="g sm" onclick="BUDF='';renderBudget()">닫기</button>
@@ -1181,7 +1181,7 @@ function renderBudget() {
       <div><label>거래처</label><input id="bpVendor" placeholder="○○렌탈" style="width:130px"></div>
       <div><label>분류</label><select id="bpCat"><option>장비·렌탈</option><option>외주</option><option>소품·미술</option><option>교통·숙박</option><option>식대</option><option>사무·통신</option><option>광고·홍보</option><option>기타</option></select></div>
       <div style="flex:1;min-width:140px"><label>항목</label><input id="bpItem" placeholder="카메라·렌즈 렌탈"></div>
-      <div><label>공급가액</label><input id="bpAmt" inputmode="numeric" style="width:120px"></div>
+      <div><label>공급가액</label><input id="bpAmt" inputmode="numeric" data-money style="width:120px"></div>
       <div><label>증빙</label><select id="bpProof"><option>세금계산서</option><option>계산서(면세)</option><option>카드</option><option>현금영수증</option><option>간이영수증</option><option>증빙없음</option></select></div>
       <button class="b sm" onclick="addPur()">추가</button><button class="g sm" onclick="BUDF='';renderBudget()">닫기</button></div>` : '';
   const outCard = `<section class="rcard"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;flex:1">나간 돈 <span class="dim" style="font-weight:400;font-size:12px">지급 · 매입</span></h3>
@@ -1202,7 +1202,7 @@ function renderBudget() {
     ${plan.map((x) => { const a = act[x.cat] || 0, pc = x.amount ? Math.round(a / x.amount * 100) : (a ? 100 : 0);
       return `<div class="prow2"><span>${x.cat}</span><div><div style="font-size:12px;display:flex;justify-content:space-between"><span>${won(a)}</span><span class="dim">${x.amount ? pc + '%' : '계획 없음'}</span></div>
         <div class="bbar"><i class="${x.amount && a > x.amount ? 'over' : ''}" style="width:${Math.min(100, pc)}%"></i></div></div>
-        <input data-cat="${x.cat}" class="planIn" inputmode="numeric" value="${x.amount ? won(x.amount) : ''}" placeholder="계획 금액"></div>`; }).join('')}
+        <input data-cat="${x.cat}" class="planIn" inputmode="numeric" data-money value="${x.amount ? won(x.amount) : ''}" placeholder="계획 금액"></div>`; }).join('')}
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px">
       <span>계획한 지출 <b>${won(planSum)}</b></span><span>예상 남는 돈 <b style="color:${expect < 0 ? 'var(--bad)' : 'var(--ok)'}">${won(expect)}</b></span>
       <span style="flex:1"></span><button class="g sm" onclick="savePlan()">계획 저장</button></div>

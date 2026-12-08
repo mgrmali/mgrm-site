@@ -155,7 +155,7 @@
         <option value="supply">공급가액 (부가세 별도)</option>
         <option value="total">합계금액 (부가세 포함)</option>
       </select></div>
-    <div><label>금액 *</label><input id="sAmount" inputmode="numeric"></div>
+    <div><label>금액 *</label><input id="sAmount" inputmode="numeric" data-money></div>
     <div><label>증빙</label>
       <select id="sProof"><option>세금계산서</option><option>계산서(면세)</option>
         <option>카드</option><option>현금영수증</option><option>증빙없음</option></select></div>
@@ -199,7 +199,7 @@
         <option value="total">합계금액 (부가세 포함)</option>
         <option value="supply">공급가액 (부가세 별도)</option>
       </select></div>
-    <div><label>금액 *</label><input id="pAmount" inputmode="numeric"></div>
+    <div><label>금액 *</label><input id="pAmount" inputmode="numeric" data-money></div>
     <div><label>증빙</label>
       <select id="pProof"><option>세금계산서</option><option>계산서(면세)</option>
         <option>카드</option><option>현금영수증</option><option>간이영수증</option>
@@ -375,7 +375,7 @@ window.openSale = (id) => {
   $('sClient').value = x ? x.client : '';
   $('sItem').value = x ? x.item : '';
   $('sMode').value = 'supply';
-  $('sAmount').value = x ? x.supply : '';
+  $('sAmount').value = x ? moneyIn(x.supply) : '';
   $('sProof').value = x ? x.proof : '세금계산서';
   $('sStatus').value = x ? x.status : '발행예정';
   $('sIssued').value = x ? x.issuedAt : '';
@@ -453,7 +453,7 @@ window.openPur = (id) => {
   $('pCat').value = x ? x.cat : '외주';
   $('pItem').value = x ? x.item : '';
   $('pMode').value = 'total';
-  $('pAmount').value = x ? x.total : '';
+  $('pAmount').value = x ? moneyIn(x.total) : '';
   $('pProof').value = x ? x.proof : '세금계산서';
   $('pDeduct').value = x ? x.deduct : '공제';
   $('pMemo').value = x ? x.memo : '';

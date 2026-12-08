@@ -374,6 +374,23 @@ async function copyText(text) {
 }
 
 /** 화면 하단에 잠깐 뜨는 알림 */
+/* 금액 칸: 치는 동안 1,000,000 처럼 쉼표를 넣어 보여 줌 (input[data-money], 1.27.0)
+   읽는 쪽은 모두 숫자만 뽑아 쓰므로 쉼표가 있어도 됨 */
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!el || !el.matches || !el.matches('input[data-money]')) return;
+  const v = el.value, pos = el.selectionStart == null ? v.length : el.selectionStart;
+  const before = v.slice(0, pos).replace(/[^\d]/g, '').length;
+  const d = v.replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+  const f = d ? Number(d).toLocaleString('ko-KR') : '';
+  if (f === v) return;
+  el.value = f;
+  let i = 0, n = 0;
+  while (i < f.length && n < before) { if (/\d/.test(f[i])) n++; i++; }
+  try { el.setSelectionRange(i, i); } catch {}
+}, true);
+const moneyIn = (n) => (Number(n) ? Number(n).toLocaleString('ko-KR') : '');
+
 function toast(text, bad = false) {
   // 프로젝트 방 안에 띄운 화면(embed)이면 알림은 바깥 화면에 (안쪽 화면 맨 아래는 안 보일 수 있어서)
   if (document.body && document.body.classList.contains('embed') && window.parent !== window) {
