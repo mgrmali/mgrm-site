@@ -122,7 +122,7 @@ function render() {
     <div class="item ${p.pinned ? 'pin' : ''}" id="p${p.id}">
       <div class="hd">
         <span class="tag ${esc(p.cat)}">${esc(p.cat)}</span>
-        <span class="tt">${p.pinned ? '📌 ' : ''}${esc(p.title)}</span>
+        <span class="tt">${p.pinned ? '<span class="pinmark">고정</span>' : ''}${esc(p.title)}</span>
       </div>
       <div class="meta">${esc(p.author || '-')} · ${esc(p.createdAt)}</div>
       ${p.body ? `<div class="bd">${esc(p.body)}</div>` : ''}

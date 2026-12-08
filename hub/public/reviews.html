@@ -16,7 +16,7 @@
   .tabs button.on{border-color:var(--ci-b);color:var(--ci-c);background:var(--tint);font-weight:700}
   .tabs .n{display:inline-block;min-width:16px;padding:0 5px;margin-left:6px;border-radius:10px;
     background:var(--bad);color:#fff;font-size:10.5px;line-height:16px;text-align:center}
-  .proj{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  .proj{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0;margin:0}   /* 카드 속 카드 정리 (1.26.0) */
   .proj.off{opacity:.55}
   .proj .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
   .proj .tt{font-weight:700;font-size:15px}
@@ -45,6 +45,9 @@
   .upbar i{display:block;height:100%;width:0;background:var(--ci);transition:width .2s}
   /* 프로젝트 방 위에 창으로 (1.26.0) */
   body.embed>.wrap{display:none}
+  /* 오른쪽 옆 창 안에서는 창이 그 칸을 가득 채움 */
+  body.embed dialog{position:fixed;inset:0;margin:0;width:100%!important;max-width:none!important;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none}
+  body.embed dialog::backdrop{background:transparent}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -245,7 +248,7 @@ if (EMB) {
 }
 (async function boot() {
   if (!await WCT.requireAuth(true)) return;
-  if (!EMB) mountHeader('리뷰 · 납품');
+  if (!EMB) mountHeader('외부 접속');
   await WCT.loadThenRefresh(renderAll);
   window.__onReload = renderAll;
   // 프로젝트 방에서 온 경우: ?open=키 (편집) · ?files=키 (납품 파일) · ?new=프로젝트ID (그 프로젝트로 새 리뷰)
@@ -298,7 +301,7 @@ function renderProjects() {
           return hp ? `<a class="pill" style="text-decoration:none" href="projects.html#p${hp.id}/rev" title="프로젝트 방 열기">${esc(hp.code || hp.name)} ↗</a>` : ''; })()}</div>
       <div class="meta">영상: ${esc(p.src || '-')}${p.until ? ' · 만료 ' + esc(p.until) : ''} · ${p.fps}fps
         · 코멘트 ${nc}${nu ? ` <b style="color:var(--warn)">(새 ${nu})</b>` : ''} · 납품 파일 ${nf} · 수령 ${nr}건
-        ${p.color ? '<br>🎨 컬러 레퍼런스 링크 연결됨' : ''}${p.memo ? '<br>메모: ' + esc(p.memo) : ''}</div>
+        ${p.color ? '<br>컬러 레퍼런스 링크 연결됨' : ''}${p.memo ? '<br>메모: ' + esc(p.memo) : ''}</div>
       <div class="acts">
         <button class="g sm" onclick="copyLink('${esc(p.key)}','review')">리뷰 링크 복사</button>
         <button class="g sm" onclick="copyLink('${esc(p.key)}','delivery')">납품 링크 복사</button>

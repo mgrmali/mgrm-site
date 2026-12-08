@@ -211,7 +211,7 @@ function render() {
   }
   $('res').innerHTML = S.items.map((it, i) => {
     const k = it.isdir ? 'folder' : it.kind;
-    const ic = it.isdir ? '📁' : esc((it.ext || LABEL[k] || '').slice(0, 5));
+    const ic = it.isdir ? '폴더' : esc((it.ext || LABEL[k] || '').slice(0, 5));
     const canView = !it.isdir && VIEW.includes((it.ext || '').toLowerCase());
     const dirShow = S.dir && it.dir === S.dir ? '' : it.dir;
     return `<div class="it">

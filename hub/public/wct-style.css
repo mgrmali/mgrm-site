@@ -45,7 +45,7 @@ h3{font-size:14px;margin:0 0 10px;font-weight:700}
 .appbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;
   padding:12px 18px;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);
   border-bottom:1px solid var(--line)}
-.appbar{border-bottom:1.5px solid var(--fg);background:rgba(255,255,255,.96);backdrop-filter:none}
+.appbar{border-bottom:1.5px solid var(--fg);background:#FFFFFF;backdrop-filter:none}   /* 비치지 않게 (1.26.0) */
 .appbar .brand img{height:15px}
 .appbar .back{color:var(--dim);font-size:13px}
 .appbar .back:hover{color:var(--accent)}
@@ -188,8 +188,9 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none}
 .dim{color:var(--dim)}
 .hide{display:none}
 .dl{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-.note{background:var(--note-bg);border:1px solid var(--line);border-left:3px solid var(--ci-b);
-  border-radius:8px;padding:12px;font-size:12.5px;color:var(--dim);line-height:1.65;margin-bottom:14px}
+/* 안내 문구 (1.26.0 정리): 색 상자·왼쪽 막대 없이 회색 글자만 */
+.note{background:none;border:0;border-radius:0;padding:0;font-size:12.5px;color:var(--dim);line-height:1.65;margin-bottom:14px}
+details.note>summary{color:var(--fg)}
 .msg{padding:12px;border-radius:9px;margin-top:12px;font-size:13px}
 .msg.bad{background:var(--bad-bg);border:1px solid #F1B5B5;color:#B42318}
 .msg.ok{background:var(--ok-bg);border:1px solid #B7E0C5;color:#1E6B3C}
@@ -218,3 +219,33 @@ pre.out{white-space:pre-wrap;font-size:12.5px;line-height:1.8;background:var(--s
 .ditem .k.task{background:var(--warn-bg);color:var(--warn)} .ditem .k.take{background:var(--ok-bg);color:var(--ok)}
 .ditem .k.bud{background:#FDE7EF;color:#C2185B}
 .ditem .t{flex:1;min-width:180px;font-size:13px}
+
+/* ── 화면 정리 (1.26.0) ── */
+/* 숫자: 숫자 글꼴 + 자릿수 맞춤 */
+.n,td.n,th.n,.num,.kpi b,.dl{font-family:var(--display);font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right}
+.pinmark{font-size:11px;font-weight:700;color:var(--ci-a);margin-right:6px}
+/* 왼쪽 메뉴 바깥 링크 표시: 글자만 (다른 화면의 .ext 상자 모양이 묻지 않게) */
+.side .si b i.ext{all:unset;font-weight:400;color:var(--faint);font-size:12px;margin-left:2px}
+/* 결정할 일·확인할 것: 색 상자 대신 가는 선 목록 */
+.ditem{background:none;border-radius:0;border-top:1px solid var(--line);padding:11px 0;margin:0}
+.ditem .k{background:none!important;color:var(--dim)!important;padding:0;width:40px;font-size:12px}
+.ditem .k.task{color:var(--ci-a)!important}
+/* 휴대폰: 표가 좁아져 글자가 세로로 쪼개지지 않게 — 옆으로 밀어 보기 */
+@media(max-width:640px){
+  .wrap table:not(.stk){display:block;overflow-x:auto;white-space:nowrap}
+  .wrap td,.wrap th{word-break:keep-all}
+  /* 줄 목록으로 바꾸는 표 (.stk): 머리 숨기고 한 건을 두세 줄로 */
+  table.stk{display:block}
+  table.stk thead{display:none}
+  table.stk tbody,table.stk tfoot{display:block}
+  table.stk tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  table.stk td{display:block;border:0!important;padding:0!important;text-align:left}
+  table.stk td.n{margin-left:auto}
+  table.stk .hm{display:none}
+  #__toast{left:12px!important;right:12px!important;bottom:12px!important;max-width:none!important}
+}
+.subnav{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:0 0 18px}
+.subnav a{padding:8px 0;font-size:14px;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}
+.subnav a.on{color:var(--fg);font-weight:800;border-bottom-color:var(--fg)}
+.stat b,.due .ym,.bstat b,.btab td.n,.btab tfoot td{font-family:var(--display);font-variant-numeric:tabular-nums}

@@ -169,7 +169,7 @@ async function get(id, btn) {
     const ext = type === 'application/pdf' ? '.pdf' : type === 'image/png' ? '.png' : '.jpg';
     const co = ((S.company || {}).name || '맹그라미').replace(/\s+/g, '');
     save(new Blob([bytes], { type }), `${j.name}_${co}${ext}`);
-    lab.textContent = '받음 ✓';
+    lab.textContent = '받음';
     setTimeout(() => { lab.textContent = old; }, 2500);
   } catch (e) {
     lab.textContent = old;

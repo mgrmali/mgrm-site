@@ -59,9 +59,9 @@
         발행 전 단계부터 기록해 두면 빠뜨리지 않습니다.
         <b>발행예정 → 발행완료 → 입금완료</b> 순으로 상태를 바꾸세요.
       </div>
-      <table><thead><tr>
+      <table class="stk"><thead><tr>
         <th>일자</th><th>프로젝트</th><th>거래처</th><th>항목</th>
-        <th class="n">공급가액</th><th class="n">부가세</th><th class="n">합계</th>
+        <th class="n hm">공급가액</th><th class="n hm">부가세</th><th class="n">합계</th>
         <th>상태</th><th></th></tr></thead><tbody id="sTb"></tbody></table>
       <div class="dim" id="sSum" style="text-align:right;margin-top:10px"></div>
     </div>
@@ -79,9 +79,9 @@
         매입을 빠뜨리면 <b>부가세를 더 냅니다.</b> 받은 계산서·카드 내역을 꼭 넣으세요.<br>
         인건비(프리랜서 지급)는 원천징수에서 자동으로 잡히므로 여기에 또 넣지 마세요.
       </div>
-      <table><thead><tr>
+      <table class="stk"><thead><tr>
         <th>일자</th><th>프로젝트</th><th>거래처</th><th>분류</th><th>항목</th>
-        <th class="n">공급가액</th><th class="n">부가세</th><th>증빙</th><th></th>
+        <th class="n">공급가액</th><th class="n hm">부가세</th><th>증빙</th><th></th>
         </tr></thead><tbody id="pTb"></tbody></table>
       <div class="dim" id="pSum" style="text-align:right;margin-top:10px"></div>
     </div>
@@ -344,7 +344,7 @@ function renderSales() {
   $('sTb').innerHTML = list.map((x) => `<tr onclick="openSale(${x.id})">
     <td>${esc(x.date)}</td><td>${esc(x.project || '-')}</td><td>${esc(x.client)}</td>
     <td>${esc(x.item || '-')}</td>
-    <td class="n">${won(x.supply)}</td><td class="n">${won(x.vat)}</td>
+    <td class="n hm">${won(x.supply)}</td><td class="n hm">${won(x.vat)}</td>
     <td class="n">${won(x.total)}</td><td>${statusPill(x.status)}</td>
     <td style="text-align:right"><button class="g sm">수정</button></td></tr>`).join('')
     || '<tr><td colspan="9" class="dim">매출 기록이 없습니다.</td></tr>';
@@ -422,7 +422,7 @@ function renderPurchases() {
   $('pTb').innerHTML = list.map((x) => `<tr onclick="openPur(${x.id})">
     <td>${esc(x.date)}</td><td>${esc(x.project || '-')}</td><td>${esc(x.vendor)}</td>
     <td><span class="st">${esc(x.cat)}</span></td><td>${esc(x.item || '-')}</td>
-    <td class="n">${won(x.supply)}</td><td class="n">${won(x.vat)}</td>
+    <td class="n">${won(x.supply)}</td><td class="n hm">${won(x.vat)}</td>
     <td>${esc(x.proof)}${x.deduct === '불공제' ? ' <span class="st nodeduct">불공제</span>' : ''}${
       x.deduct === '확인필요' ? ' <span class="st check">확인필요</span>' : ''}</td>
     <td style="text-align:right"><button class="g sm">수정</button></td></tr>`).join('')

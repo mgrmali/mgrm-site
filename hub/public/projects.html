@@ -114,7 +114,7 @@
   body.room-open .wrap{display:none}
   dialog#dlg.room{position:static;display:block;max-width:1160px;width:auto;margin:0 auto;border:0;border-radius:0;box-shadow:none;
     padding:0 22px 90px;max-height:none;overflow:visible;background:transparent}
-  dialog#dlg.room .dhead{position:sticky;top:0;margin:0 -22px;padding:18px 22px 0;background:var(--bg)}
+  dialog#dlg.room .dhead{position:sticky;top:var(--dtop,0px);z-index:40;margin:0 -22px;padding:18px 22px 0;background:#FFFFFF;border-bottom:1px solid var(--line)}
   dialog#dlg.room #dTitle{font-size:22px}
   dialog#dlg .pane{display:none}
   dialog#dlg .pane.on{display:block;padding-top:18px}
@@ -125,7 +125,14 @@
   .rstage .ln{flex:1;min-width:18px;height:2px;background:var(--line);margin:0 8px}
   .rstage .ln.done{background:var(--ok)}
   .rstage .dd{margin-left:18px;font-weight:700;white-space:nowrap}
-  .rtabs{display:flex;gap:2px;flex-wrap:wrap;margin-top:8px}
+  .rtabs{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px}
+  .rtabs::-webkit-scrollbar{display:none}
+  .rtabs button{flex:none}
+  @media(max-width:640px){
+    .rstage .st:not(.cur),.rstage .ln{display:none}
+    .rstage .dd{margin-left:auto}
+    .rtabs button{padding:10px 10px}
+  }
   .rtabs button{border:0;background:none;font:inherit;font-size:13.5px;padding:10px 13px;color:var(--dim);cursor:pointer;border-bottom:3px solid transparent;border-radius:0}
   .rtabs button:hover{color:var(--fg)}
   .rtabs button.on{color:var(--fg);font-weight:800;border-bottom-color:var(--accent)}
@@ -160,17 +167,19 @@
   .prow2{display:grid;grid-template-columns:92px 1fr 110px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
   .prow2 input{padding:5px 8px;font-size:12.5px;text-align:right}
   /* 테이크 체크 탭 · 리뷰·납품 편집 창 (1.26.0) — 같은 허브 화면을 embed 로 띄움 */
-  .tframe{display:block;width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
-  @media(max-width:640px){.tframe{border:0;border-radius:0;margin:0 -22px;width:calc(100% + 44px)}}
+  /* 테이크 체크: 안쪽 화면 높이만큼 늘려 스크롤은 하나만 (1.26.0) */
+  .tframe{display:block;width:100%;height:480px;border:0;background:var(--bg)}
+  @media(max-width:640px){.tframe{margin:0 -22px;width:calc(100% + 44px)}}
   .extgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;align-items:start}
-  .extgrid .ext{margin:0;background:var(--card)}
+  .extgrid .xcard{margin:0}
   .rseg{display:flex;gap:4px;margin:20px 0 12px;border-bottom:1px solid var(--line)}
   .rseg button{border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;padding:9px 14px;color:var(--dim);cursor:pointer;border-bottom:2.5px solid transparent;border-radius:0;margin-bottom:-1px}
   .rseg button.on{color:var(--fg);border-bottom-color:var(--ci-a)}
   .rseg button em{font-style:normal;color:var(--ci-a);font-size:11px;margin-left:4px}
   #dlg .sub{display:none} #dlg .sub.on{display:block}
-  .hframe{position:fixed;inset:0;z-index:95;background:transparent}
-  .hframe iframe{width:100%;height:100%;border:0;background:transparent}
+  /* 리뷰 편집·납품 파일: 화면을 덮는 창 대신 오른쪽 옆 창 (1.26.0) */
+  .hframe{position:fixed;top:0;right:0;bottom:0;width:min(500px,100vw);z-index:95;background:#FFFFFF;border-left:1.5px solid var(--fg);box-shadow:-10px 0 30px rgba(16,16,20,.08)}
+  .hframe iframe{width:100%;height:100%;border:0;background:#FFFFFF}
   /* 기록 탭 (1.26.0) */
   .hday{font-size:12px;font-weight:800;color:var(--dim);margin:16px 0 4px;padding-bottom:4px;border-bottom:1.5px solid var(--fg)}
   .hrow{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}
@@ -184,11 +193,12 @@
   .nrow:last-of-type{border-bottom:0}
   .nrow input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--accent)}
   .nrow .tx{flex:1}
-  .ext{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px}
-  .ext .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .ext .h b{font-size:13px}
-  .ext .s{color:var(--dim);margin-top:3px}
-  .ext .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  /* 외부 접속 한 덩어리 — 상자 대신 위 가는 선 (카드 속 카드 정리, 1.26.0) */
+  .xcard{border-top:1px solid var(--line);padding:12px 0;font-size:12.5px}
+  .xcard .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .xcard .h b{font-size:13px}
+  .xcard .s{color:var(--dim);margin-top:3px}
+  .xcard .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .prow{display:flex;gap:6px;align-items:center}
   .prow>span:first-child{flex:1}
   .ptag{font-size:10.5px;border-radius:5px;padding:1px 6px;background:var(--soft);color:var(--dim);white-space:nowrap}
@@ -235,7 +245,7 @@
     </label>
     <span style="flex:1"></span>
     <span class="dim" id="dndTip" style="font-size:12px">카드를 끌어서 단계를 옮길 수 있습니다</span>
-    <button class="g sm adminOnlyField" id="profitBtn">💰 수익 보기</button>
+    <button class="g sm adminOnlyField" id="profitBtn">수익 보기</button>
   </div>
 
   <div class="board" id="board"></div>
@@ -299,7 +309,7 @@
   <div class="pane" data-pane="task">
     <div id="dTasks"></div>
     <div class="dim" style="font-size:11.5px;margin-top:10px">
-      📅 를 켜고 마감일을 정하면 작업 종류에 맞는 MGRM 캘린더(촬영·구성·편집·D.I·스케줄)에 들어갑니다.
+      [캘린더]를 켜고 마감일을 정하면 작업 종류에 맞는 MGRM 캘린더(촬영·구성·편집·D.I·스케줄)에 들어갑니다.
       여러 날에 걸친 일은 <b>시작일</b>도 적으면 구간으로 들어가요. 본 촬영·납품처럼 꼭 챙길 것만 켜세요.
     </div>
     <div class="bar" style="margin-top:12px">
@@ -313,7 +323,7 @@
 
   <!-- 리뷰·납품 -->
   <div class="pane" data-pane="ext">
-    <div class="dim" style="font-size:12.5px;margin-bottom:10px">이 프로젝트에 바깥 사람이 들어오는 곳을 한 번에 관리해요. 리뷰·납품은 공유 링크 + 비밀번호, 테이크 체크는 명단에 넣은 사람만 들어와요.</div>
+    <div class="dim" style="font-size:12.5px;margin-bottom:10px">리뷰·납품은 링크 + 비밀번호, 테이크 체크는 명단에 넣은 사람만.</div>
     <div class="extgrid" id="rExtTop"></div>
     <div class="rseg" id="rSeg"></div>
     <div class="sub" data-sub="rev"><div id="rRev"></div><div id="dColor"></div></div>
@@ -324,7 +334,7 @@
   <div class="pane" data-pane="bud">
     <div id="rBud"></div>
     <div id="dQuote"></div>
-    <div class="dim" style="font-size:11.5px;margin-top:16px">이 탭은 관리자만 보여요. 인건비는 원천징수, 계산서·매입은 세금계산서 화면에 그대로 기록되고 여기서는 이 프로젝트 것만 모아 보여 줘요. 금액은 공급가액(부가세 빼고) 기준이에요.</div>
+    <div class="dim" style="font-size:11.5px;margin-top:16px">관리자만 보임 · 공급가액(부가세 빼고) 기준 · 원본 기록은 원천징수·세금계산서 화면</div>
   </div>
 
   <!-- 기록 -->
@@ -536,7 +546,7 @@ function codeTaken(code, exceptId) {
   $('nTplPreview').innerHTML = Object.entries(TEMPLATE)
     .map(([k, v]) => `<b>${k}</b> ${v.length}개 — ` +
       esc(v.slice(0, 3).map((t) => parseTask(t).title).join(', ')) + ' …').join('<br>') +
-    '<br><br>📅 표시가 붙는 작업: ' +
+    '<br><br>캘린더에 넣는 작업: ' +
     esc(Object.values(TEMPLATE).flat().filter((t) => t.startsWith('★'))
       .map((t) => t.slice(1)).join(', ')) +
     '<br><span style="font-size:11px">마감일을 정하면 캘린더에 들어갑니다. 언제든 끄고 켤 수 있습니다.</span>';
@@ -565,7 +575,7 @@ function codeTaken(code, exceptId) {
 
   $('profitBtn').onclick = () => {
     PROFIT = !PROFIT;
-    $('profitBtn').textContent = PROFIT ? '📋 보드 보기' : '💰 수익 보기';
+    $('profitBtn').textContent = PROFIT ? '보드 보기' : '수익 보기';
     $('board').style.display = PROFIT ? 'none' : ''; $('profit').classList.toggle('hide', !PROFIT);
     $('dndTip').classList.toggle('hide', PROFIT);
     render();
@@ -825,6 +835,8 @@ function renderTabs() {
   EXT_N = { rev: nRev, take: TAKE && TAKE.unread ? TAKE.unread : 0 };
   $('rTabs').innerHTML = ROOM_TABS.filter((x) => !x[2] || WCT.isAdmin())
     .map(([k, n]) => `<button type="button" class="${k === ROOM_TAB ? 'on' : ''}" onclick="setTab('${k}')">${n}${em[k] || ''}</button>`).join('');
+  const on = $('rTabs').querySelector('.on');   // 휴대폰에서 지금 탭이 옆으로 밀려 안 보이지 않게
+  if (on && on.offsetLeft + on.offsetWidth > $('rTabs').scrollLeft + $('rTabs').clientWidth) $('rTabs').scrollLeft = on.offsetLeft - 16;
 }
 function renderStage() {
   const p = CUR, i = STAGES.findIndex((s) => s.key === p.stage);
@@ -838,6 +850,7 @@ function renderRoom() {
   if (ROOM_TAB === 'ext') renderExtTab(true);
   if (ROOM_TAB === 'bud') renderBudget();
   loadHist();
+  stickTop();
 }
 
 /* ── 개요: 확인할 것 — 계산은 wct-core 의 projectDecide (홈 '결정할 일 모음'과 같음) */
@@ -855,7 +868,7 @@ function renderDecide() {
   const it = decideItems();
   $('rDecide').innerHTML = `<h3>확인할 것 ${it.length ? `<span style="color:var(--ci-a)">${it.length}</span>` : ''}</h3>` + (it.length
     ? it.map((x) => `<div class="ditem"><span class="k ${x.k}">${esc(x.kn)}</span><div class="t"><b>${esc(x.t)}</b>${x.s ? `<div class="dim" style="font-size:12px;margin-top:2px;word-break:break-all">${esc(x.s)}</div>` : ''}</div>${goAttr(x.go)}</div>`).join('')
-    : '<div class="dim" style="font-size:13px">지금 확인할 게 없어요. ✓</div>');
+    : '<div class="dim" style="font-size:13px">확인할 것 없음</div>');
 }
 window.linkReview = async (key) => {
   try { await WCT.api('review.project.save', { key, projectId: CUR.id }); await WCT.load(true); toast('리뷰를 이 프로젝트에 연결했어요.'); renderRoom(); }
@@ -886,7 +899,7 @@ function renderExt() {
     const nc = (R.comments || []).filter((c) => c.key === r.key);
     const fs = (R.files || []).filter((f) => f.key === r.key && f.active);
     const rc = (R.records || []).filter((c) => c.key === r.key);
-    return `<div class="ext">
+    return `<div class="xcard">
       <div class="h"><b>리뷰 · ${esc(r.title)} ${esc(r.ver)}</b>${r.active ? (exp ? '<span class="pill bad">만료</span>' : '<span class="pill done">열림</span>') : '<span class="pill">닫힘</span>'}</div>
       <div class="s">${r.pw ? '비밀번호 있음' : '<b style="color:var(--warn)">비밀번호 없음</b>'}${r.until ? ` · ${esc(r.until.slice(5).replace('-', '/'))} 까지` : ''} · 코멘트 ${nc.length}</div>
       <div class="acts"><button class="g sm" type="button" onclick="copyText('${esc(r.link)}').then(()=>toast('리뷰 링크를 복사했어요.'))">링크 복사</button>
@@ -898,16 +911,16 @@ function renderExt() {
         <a class="g sm lbtn" href="reviews.html?files=${encodeURIComponent(r.key)}">납품 파일</a></div></div>`;
   }).join('');
   const TAG = { scripter: ['스크립터', 'sc'], viewer: ['보기·코멘트', ''] };
-  const takeHtml = TAKE ? `<div class="ext">
+  const takeHtml = TAKE ? `<div class="xcard">
       <div class="h"><b>테이크 체크</b>${!TAKE.active ? '<span class="pill">닫힘</span>' : TAKE.expired ? '<span class="pill bad">만료</span>' : '<span class="pill done">열림</span>'}</div>
       <div class="s">${TAKE.marked}/${TAKE.clips} 표시${TAKE.unread ? ` · <b style="color:var(--ci-a)">새 코멘트 ${TAKE.unread}</b>` : ''}</div>
       <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px">${(TAKE.people || []).filter((m) => m.active).map((m) => `<div class="prow"><span>${esc(m.name)} <span class="dim">${m.org ? '· ' + esc(m.org) : ''}</span></span>
         <span class="ptag ${TAG[m.role][1]}">${TAG[m.role][0]}</span>${m.kc === '승인' ? '<span class="ptag kc">키컷 승인</span>' : ''}${m.dl ? '<span class="ptag dl">받기</span>' : ''}</div>`).join('') || '<span class="dim">지정한 사람이 없어요</span>'}</div>
       <div class="acts"><button class="g sm" type="button" onclick="copyText('${esc(TAKE.link || '')}').then(()=>toast('테이크 체크 링크를 복사했어요.'))">링크 복사</button>
         <a class="g sm lbtn" href="scripters.html?open=${encodeURIComponent(TAKE.key)}">사람 관리</a></div></div>`
-    : `<div class="ext"><div class="h"><b>테이크 체크</b><span class="pill">없음</span></div>
+    : `<div class="xcard"><div class="h"><b>테이크 체크</b><span class="pill">없음</span></div>
       <div class="acts"><a class="g sm lbtn" href="scripters.html?new=${CUR.id}">테이크 체크 만들기</a></div></div>`;
-  const cards = (revHtml || `<div class="ext"><div class="h"><b>리뷰 · 납품</b><span class="pill">연결 안 됨</span></div>
+  const cards = (revHtml || `<div class="xcard"><div class="h"><b>리뷰 · 납품</b><span class="pill">연결 안 됨</span></div>
       <div class="acts"><a class="g sm lbtn" href="reviews.html?new=${CUR.id}">새 리뷰 만들기</a><button class="g sm" type="button" onclick="setTab('rev')">기존 리뷰 연결</button></div></div>`) + takeHtml;
   box.innerHTML = `<h3>외부 접속</h3>${cards}<button class="g sm" type="button" onclick="setTab('ext')" style="margin-top:2px">외부 접속 관리 →</button>`;
   $('rExtTop').innerHTML = cards;
@@ -926,6 +939,20 @@ function renderExtTab(soft) {
 /* ══════════════ 테이크 체크 · 리뷰·납품을 프로젝트 방 안에서 (1.26.0) ══════════════
    권한은 그대로 (관리자만). 테이크 체크는 탭 안에, 리뷰 편집·납품 파일·새 리뷰는 방 위에 창으로 띄움.
    방 안의 scripters.html·reviews.html 링크는 모두 여기로 돌림 */
+/* 테이크 체크 안쪽 화면에 '지금 보이는 부분'을 알려 줌 → 안쪽 창(사람 편집·기록 등)이 보이는 곳에 뜸 */
+function takeVp() {
+  const f = $('rTakeF'); if (!f || !f.contentWindow || !f.offsetParent) return;
+  const r = f.getBoundingClientRect(), top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--apph')) + ($('rTabs') ? $('rTabs').offsetHeight + 10 : 0);
+  try { f.contentWindow.postMessage({ mgrm: 'vp', top: Math.max(0, top - r.top), h: window.innerHeight - Math.max(top, r.top) }, location.origin); } catch {}
+}
+window.addEventListener('scroll', () => { if (ROOM_TAB === 'ext' && EXT_SUB === 'take') takeVp(); }, { passive: true });
+/* 프로젝트 방 머리: 내리면 제목·단계는 위로 사라지고 탭 줄만 위 제목줄 바로 아래에 남음 (겹침 정리) */
+function stickTop() {
+  const h = document.querySelector('#dlg .dhead'); if (!h || !roomOpen()) return;
+  const ap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--apph')) || 0;
+  document.documentElement.style.setProperty('--dtop', Math.round(ap - (h.offsetHeight - $('rTabs').offsetHeight - 1)) + 'px');
+}
+window.addEventListener('resize', () => { stickTop(); takeVp(); });
 function loadTakeFrame() {
   const f = $('rTakeF');
   if (!CUR || f.dataset.pid === String(CUR.id)) return;
@@ -958,6 +985,8 @@ window.addEventListener('message', (e) => {
     closeHubFrame();
     WCT.load(true).then(() => { if (CUR) CUR = WCT.data.projects.find((x) => x.id === CUR.id) || CUR; renderRoom(); }).catch(() => {});
   }
+  if (e.data.mgrm === 'toast') toast(e.data.t, e.data.bad);
+  if (e.data.mgrm === 'take-h') { const f = $('rTakeF'); if (f) f.style.height = Math.max(300, Number(e.data.h) || 0) + 'px'; takeVp(); }
   if (e.data.mgrm === 'take-changed') { clearTimeout(takeT); takeT = setTimeout(() => { if (roomOpen()) { renderTake(); loadHist(); } }, 300); }
 });
 
@@ -1015,8 +1044,8 @@ function renderBudget() {
       <div style="flex-basis:100%;font-size:11.5px" class="dim">받는 곳은 클라이언트(${esc(p.client || '미지정')})로 들어가요. 거래처·메모는 세금계산서 화면에서 고칠 수 있어요.</div></div>` : '';
   const inCard = `<section class="rcard"><div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">들어올 돈 <span class="dim" style="font-weight:400;font-size:12px">세금계산서</span></h3>
       ${BUDF === 'sale' ? '' : `<button class="g sm" onclick="BUDF='sale';renderBudget()">＋ 계산서 추가</button>`}<a class="g sm lbtn" href="invoices.html">세금계산서 ↗</a></div>
-    ${sales.length ? `<table class="btab" style="margin-top:8px"><thead><tr><th>항목</th><th class="n">공급가액</th><th>상태</th><th></th></tr></thead><tbody>${saleRows}</tbody>
-      <tfoot><tr><td>합계</td><td class="n">${won(M.billed)}</td><td colspan="2" class="dim" style="font-weight:400;font-size:12px">${M.budget ? (restBill ? `계약 중 ${won(restBill)}원 아직 계산서 없음` : '계약금액만큼 다 잡혔어요 ✓') : ''}</td></tr></tfoot></table>`
+    ${sales.length ? `<table class="btab stk" style="margin-top:8px"><thead><tr><th>항목</th><th class="n">공급가액</th><th>상태</th><th></th></tr></thead><tbody>${saleRows}</tbody>
+      <tfoot><tr><td>합계</td><td class="n">${won(M.billed)}</td><td colspan="2" class="dim" style="font-weight:400;font-size:12px">${M.budget ? (restBill ? `계약 중 ${won(restBill)}원 아직 계산서 없음` : '계약금액만큼 잡힘') : ''}</td></tr></tfoot></table>`
       : '<div class="dim" style="font-size:12.5px;margin-top:8px">이 프로젝트에 묶인 세금계산서가 없어요.</div>'}${saleForm}</section>`;
 
   // 나간 돈 (지급 + 매입)
@@ -1034,7 +1063,7 @@ function renderBudget() {
       <button class="b sm" onclick="addPur()">추가</button><button class="g sm" onclick="BUDF='';renderBudget()">닫기</button></div>` : '';
   const outCard = `<section class="rcard"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;flex:1">나간 돈 <span class="dim" style="font-weight:400;font-size:12px">지급 · 매입</span></h3>
       ${BUDF === 'pur' ? '' : `<button class="g sm" onclick="BUDF='pur';renderBudget()">＋ 매입 추가</button>`}<a class="g sm lbtn" href="withholding.html" title="프리랜서 지급은 원천징수 화면에서 (프로젝트를 이 프로젝트로 고르면 여기 보여요)">＋ 인건비 지급 ↗</a></div>
-    ${outs.length ? `<table class="btab" style="margin-top:8px"><thead><tr><th>항목</th><th class="hm">구분</th><th class="n">금액</th><th>상태</th><th></th></tr></thead><tbody>${outs.map((o) => `<tr>
+    ${outs.length ? `<table class="btab stk" style="margin-top:8px"><thead><tr><th>항목</th><th class="hm">구분</th><th class="n">금액</th><th>상태</th><th></th></tr></thead><tbody>${outs.map((o) => `<tr>
         <td>${esc(o.nm)}<div class="dim" style="font-size:11.5px">${esc(o.d || '')}<span class="mo">${esc(o.kind)}</span></div></td><td class="hm" style="font-size:12px">${esc(o.kind)}</td><td class="n">${won(o.amt)}</td>
         <td><span class="pill ${o.st === '예정' ? 'wait' : 'done'}">${esc(o.st)}</span></td>
         <td style="text-align:right"><button class="x" title="이 프로젝트에서 떼기" onclick="unlinkMoney('${o.k}',${o.id})">떼기</button></td></tr>`).join('')}</tbody>
@@ -1054,7 +1083,7 @@ function renderBudget() {
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px">
       <span>계획한 지출 <b>${won(planSum)}</b></span><span>예상 남는 돈 <b style="color:${expect < 0 ? 'var(--bad)' : 'var(--ok)'}">${won(expect)}</b></span>
       <span style="flex:1"></span><button class="g sm" onclick="savePlan()">계획 저장</button></div>
-    <div class="dim" style="font-size:11.5px;margin-top:6px">예상 남는 돈 = 예산 − (분류마다 계획과 쓴 돈 중 큰 쪽). 인건비는 사업소득 지급, 외주·기타는 기타소득 지급과 장비 아닌 매입이에요.</div></section>`;
+    <div class="dim" style="font-size:11.5px;margin-top:6px">예상 남는 돈 = 예산 − 분류마다 계획·쓴 돈 중 큰 쪽</div></section>`;
 
   // 묶이지 않은 기록 — 이름이 비슷한 것 먼저
   const n1 = normT(p.name), c1 = normT(p.client);
@@ -1135,7 +1164,7 @@ function renderLog() {
     + (g.length ? g.map((x) => { const dt = new Date(x.d + 'T00:00:00');
       return `<div class="hday">${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WDK[dt.getDay()]})${x.d === today() ? ' · 오늘' : ''}</div>` + x.l.map((y) => hrow(y, true)).join(''); }).join('')
       : '<div class="dim" style="padding:12px 0">기록이 없어요.</div>')
-    + '<div class="dim" style="font-size:11.5px;margin-top:14px">단계·마감일 변경, 작업 완료, 폴더·리뷰 연결, 메모는 허브가 적어 두고, 코멘트·납품 수령·파일·돈·테이크 체크는 그때그때 모아 보여 줘요. 파일은 자료 찾기 목록 기준 최근 60일이에요.</div>';
+    + '<div class="dim" style="font-size:11.5px;margin-top:14px">파일은 최근 60일</div>';
 }
 window.addNote = async () => {
   const t = $('hNote').value.trim(); if (!t) return;
@@ -1179,7 +1208,7 @@ async function renderFiles(dir, q) {
     ${items.length ? items.map((it, i) => {
       const canV = !it.isdir && FIND_VIEW.includes((it.ext || '').toLowerCase());
       return `<div class="frow">
-        <span class="fic ${it.isdir ? 'folder' : it.kind}">${it.isdir ? '📁' : esc((it.ext || '').slice(0, 4))}</span>
+        <span class="fic ${it.isdir ? 'folder' : it.kind}">${it.isdir ? '폴더' : esc((it.ext || '').slice(0, 4))}</span>
         <div class="fbd"><b class="${it.isdir ? 'fdir' : ''}" ${it.isdir ? `data-d="${esc(it.path)}" onclick="renderFiles(this.dataset.d)"` : ''}>${esc(it.name)}</b>
           <div class="dim" style="font-size:11.5px">${q ? esc(it.dir.slice(root.length + 1) || '(맨 위)') + ' · ' : ''}${it.isdir ? '폴더' : fsz(it.size)} · ${esc(it.modified)}</div></div>
         <div class="facts">${it.isdir ? '' : `${canV ? `<button class="g sm" data-i="${i}" data-m="view">미리보기</button>` : ''}<button class="g sm" data-i="${i}" data-m="down">받기</button>`}
@@ -1265,8 +1294,8 @@ function renderContact() {
   const v = (WCT.data.vendors || []).find((x) => n(x.company) === n(CUR.client));
   if (!v) { el.innerHTML = `<a href="contacts.html" onclick="event.preventDefault();location.href='contacts.html'">＋ 거래처 연락처 등록</a>`; return; }
   const tel = (v.phone || '').replace(/[^0-9+]/g, '');
-  el.innerHTML = [v.manager ? '👤 ' + esc(v.manager) : '', v.phone ? `<a href="tel:${esc(tel)}">📞 ${esc(v.phone)}</a>` : '',
-    v.email ? `<a href="mailto:${esc(v.email)}">✉️ ${esc(v.email)}</a>` : '', `<a href="contacts.html#v${v.id}">거래처 보기 →</a>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
+  el.innerHTML = [v.manager ? '담당 ' + esc(v.manager) : '', v.phone ? `<a href="tel:${esc(tel)}">${esc(v.phone)}</a>` : '',
+    v.email ? `<a href="mailto:${esc(v.email)}">${esc(v.email)}</a>` : '', `<a href="contacts.html#v${v.id}">거래처 보기 →</a>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
 }
 
 // 견적서 (관리자)
@@ -1278,7 +1307,7 @@ function renderQuotes() {
       <button class="g sm" onclick="newQuote()">＋ ${list.length ? '새로 쓰기' : '견적서 만들기'}</button></div>
     ${list.map((x) => `<div class="qrow"><span class="v">v${String(x.ver).padStart(2, '0')}</span>
       <span style="min-width:0"><div>${esc(x.title || CUR.name)} <span class="dim" style="font-size:11.5px">· ${esc(x.to)} · ${esc(x.date)}</span></div>
-        <div class="dim" style="font-size:11px">${x.file ? '📄 ' + esc(x.file.split('/').pop()) : 'PDF 미저장 (폴더 없음)'} · ${esc(x.by)}</div></span>
+        <div class="dim" style="font-size:11px">${x.file ? 'PDF ' + esc(x.file.split('/').pop()) : 'PDF 미저장 (폴더 없음)'} · ${esc(x.by)}</div></span>
       <span class="n">${won(x.total)}원</span>
       <button class="g sm" onclick="editQuote(${x.id})" title="이 내용으로 열어 고친 뒤 새 버전으로 저장">고치기</button>
       <button class="g sm" onclick="delQuote(${x.id})" title="기록만 지움 (NAS 의 PDF 는 그대로)">✕</button></div>`).join('')}`;
@@ -1301,12 +1330,12 @@ async function renderTake() {
   TAKE = p; try { renderExt(); renderTabs(); renderDecide(); if (ROOM_TAB === 'ext') renderExtTab(true); } catch {}
   el.innerHTML = p
     ? `<div class="fbox" style="display:flex;align-items:center;gap:10px;margin-top:10px">
-        <span>🎬 <b>테이크 체크</b></span>
+        <span><b>테이크 체크</b></span>
         <span class="pill ${!p.active ? '' : p.expired ? 'bad' : 'done'}">${!p.active ? '닫힘' : p.expired ? '만료' : '열림'}</span>
         <span class="dim" style="font-size:12.5px">${p.marked}/${p.clips} 표시 · 명단 ${p.members}명${p.unread ? ` · <b style="color:var(--ci)">새 코멘트 ${p.unread}</b>` : ''}</span>
         <span style="flex:1"></span>
         <a class="g sm" href="scripters.html?open=${encodeURIComponent(p.key)}" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px">열기</a></div>`
-    : `<div class="dim" style="font-size:12px;margin-top:10px">🎬 테이크 체크 페이지가 없어요 ·
+    : `<div class="dim" style="font-size:12px;margin-top:10px">테이크 체크 페이지가 없어요 ·
         <a href="scripters.html?new=${id}">만들기</a></div>`;
 }
 
@@ -1317,7 +1346,7 @@ async function renderColor() {
   if (!WCT.isAdmin() || !CUR) return;
   const id = CUR.id, code = CUR.code || '';
   const head = (inner) => `<div class="fbox" style="display:block;margin-top:10px">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>🎨 <b>컬러 다이어리</b></span>${inner}</div>`;
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span><b>컬러 다이어리</b></span>${inner}</div>`;
   const imp = `<a class="g sm" href="${DIARY}/#import=${id}" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px">스틸 가져오기</a>`;
   if (!code) { el.innerHTML = head(`<span class="dim" style="font-size:12px">프로젝트 코드를 넣고 저장하면 다이어리 룩과 연결돼요</span>`) + '</div>'; return; }
   el.innerHTML = head(`<span class="dim" style="font-size:12.5px">불러오는 중…</span>`) + '</div>';
@@ -1357,7 +1386,7 @@ function renderTasks() {
             <label class="tcal ${t.cal ? 'on' : ''}" title="캘린더에 표시">
               <input type="checkbox" ${t.cal ? 'checked' : ''}
                 onchange="setTaskCal(${t.id}, this.checked)">
-              <span>📅 캘린더</span>
+              <span>캘린더</span>
             </label>
             ${t.cal ? `<select class="tsel" title="넣을 캘린더" onchange="setTaskField(${t.id}, 'calName', this.value)">
                 <option value="">자동 · ${esc(guessCal(t.title))}</option>
@@ -1427,7 +1456,7 @@ function shootStat(pid) {
 function shootChip(pid) {
   const st = shootStat(pid);
   if (!st.total) return '';
-  return `<span class="chip">🎬 ${st.done}/${st.total}${st.next ? ` · 다음 ${esc(md(st.next.date))} ${esc(st.next.no)}회차` : ' · 촬영 끝'}</span>`;
+  return `<span class="chip">촬영 ${st.done}/${st.total}${st.next ? ` · 다음 ${esc(md(st.next.date))} ${esc(st.next.no)}회차` : ' · 촬영 끝'}</span>`;
 }
 
 function renderShoots() {
@@ -1439,7 +1468,7 @@ function renderShoots() {
     ${list.map((x) => `<div class="shoot ${x.status === '취소' ? 'cancel' : shootDone(x) ? 'done' : ''}" onclick="editShoot(${x.id})">
         <span class="no">${esc(x.no)}회차</span>
         <span>${esc(md(x.date))}</span>
-        <span style="min-width:0"><div>${esc(x.place || '장소 미정')}${x.addr ? ' 📍' : ''}</div>
+        <span style="min-width:0"><div>${esc(x.place || '장소 미정')}${x.addr ? ' <span class="dim" style="font-size:11px">주소</span>' : ''}</div>
           ${x.note ? `<div class="sub">${esc(x.note.split('\n')[0])}</div>` : ''}</span>
         <span class="dim" style="font-size:11px">${x.status === '취소' ? '취소' : shootDone(x) ? '완료' : x.call ? '집합 ' + esc(x.call) : ''}</span>
         ${gearBtn(x)}
@@ -1456,7 +1485,7 @@ function renderShoots() {
 function gearBtn(x) {
   if (x.status === '취소' || (shootDone(x) && !x.gear)) return '<span></span>';
   const g = x.gear, n = g ? g.items.length : (WCT.data.gearTpl || []).length, k = g ? g.ok.length : 0;
-  return `<button class="gearb ${g && k === n && n ? 'ok' : k ? 'part' : ''}" onclick="event.stopPropagation();openGear(${x.id})" title="장비 체크">🎒 ${k}/${n}</button>`;
+  return `<button class="gearb ${g && k === n && n ? 'ok' : k ? 'part' : ''}" onclick="event.stopPropagation();openGear(${x.id})" title="장비 체크">장비 ${k}/${n}</button>`;
 }
 let GEAR = null;
 window.openGear = (id) => {
@@ -1468,7 +1497,7 @@ window.openGear = (id) => {
 };
 function drawGear() {
   const n = GEAR.items.length, k = GEAR.items.filter((t) => GEAR.ok.has(t)).length;
-  $('gCnt').innerHTML = `<b style="color:${n && k === n ? 'var(--ok)' : 'var(--fg)'}">${k} / ${n}</b> <span class="dim">${n && k === n ? '다 챙겼어요 ✓' : '챙긴 것'}</span>`;
+  $('gCnt').innerHTML = `<b style="color:${n && k === n ? 'var(--ok)' : 'var(--fg)'}">${k} / ${n}</b> <span class="dim">${n && k === n ? '다 챙김' : '챙긴 것'}</span>`;
   $('gList').innerHTML = GEAR.items.map((t, i) => `<label class="gl${GEAR.ok.has(t) ? ' on' : ''}" style="margin:0;font-weight:400;color:var(--fg)">
     <input type="checkbox" data-i="${i}" ${GEAR.ok.has(t) ? 'checked' : ''}><span>${esc(t)}</span>
     <button class="x" data-x="${i}" title="이 회차 목록에서 빼기">✕</button></label>`).join('') || '<div class="dim" style="padding:8px 0">목록이 비었어요. 아래에서 추가하세요.</div>';
@@ -1633,12 +1662,12 @@ function renderFolder() {
   const p = CUR;
   const box = $('dFolder');
   if (p.folder) {
-    box.innerHTML = `📁 <code>1. 의뢰/${esc(p.folder)}</code>
+    box.innerHTML = `<span class="dim" style="font-size:12px">의뢰 폴더</span> <code>1. 의뢰/${esc(p.folder)}</code>
       <button class="g sm" onclick="copyFolder()">경로 복사</button>
       <span style="flex:1"></span>
       <button class="g sm" onclick="unlinkFolder()" title="폴더는 지우지 않고 연결만 끊어요">연결 끊기</button>`;
   } else {
-    box.innerHTML = `<span class="dim">📁 연결된 의뢰 폴더가 없어요</span><span style="flex:1"></span>
+    box.innerHTML = `<span class="dim">연결된 의뢰 폴더 없음</span><span style="flex:1"></span>
       <button class="b sm" onclick="makeFolder()">폴더 만들기</button>
       <button class="g sm" onclick="openLink()">기존 폴더 연결</button>`;
   }

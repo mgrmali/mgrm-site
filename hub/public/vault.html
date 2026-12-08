@@ -170,7 +170,7 @@ window.reveal = async (id, btn) => {
       row.onclick = async () => {
         const okc = await copyText(row.dataset.copy);
         const tag = row.querySelector('.c');
-        tag.textContent = okc ? '✓ 복사됨' : '실패';
+        tag.textContent = okc ? '복사됨' : '실패';
         tag.style.color = okc ? 'var(--ok)' : 'var(--bad)';
         setTimeout(() => { tag.textContent = '복사'; tag.style.color = ''; }, 1200);
       };

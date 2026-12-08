@@ -335,7 +335,7 @@
     $('qNote').value = base ? base.note : '· 촬영 일정 · 회차가 늘어나면 별도 협의합니다.\n· 계약금 50%, 잔금 50% (납품 후 7일 이내)';
     fill_(base && base.items.length ? base.items : [{ name: '', spec: '', qty: 1, unit: '식', price: '' }]);
     $('qWhere').innerHTML = p.folder ? `저장 위치: <b>1. 의뢰/${esc(p.folder)}/00_ADMIN/01_CONTRACT_견적계약/</b>${esc((p.code || 'MGRM').toUpperCase())}_견적서_v${String(v).padStart(2, '0')}_YYMMDD.pdf`
-      : '⚠️ 이 프로젝트에 연결된 의뢰 폴더가 없어요. 저장하면 기록만 남고 PDF 는 NAS 에 저장되지 않아요. (미리보기에서 내려받을 수 있어요)';
+      : '이 프로젝트에 연결된 의뢰 폴더가 없어요. 저장하면 기록만 남고 PDF 는 NAS 에 저장되지 않아요. (미리보기에서 내려받을 수 있어요)';
     $('qMsg').className = 'msg hide'; $('qFrame').classList.add('hide');
     $('qDlg').showModal();
   }

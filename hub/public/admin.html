@@ -61,7 +61,7 @@
 <div id="app" class="wrap hide">
   <div class="card" style="margin:0 0 18px">
     <h2>결정할 일 <span id="decN" style="color:var(--ci-a)"></span>
-      <span class="dim" style="font-weight:400;font-size:11.5px;margin-left:6px">프로젝트마다 확인할 것을 모았어요 — 누르면 그 프로젝트 방으로 가요</span></h2>
+</h2>
     <div id="wDec"><span class="dim">불러오는 중…</span></div>
   </div>
   <div class="card" style="margin:0 0 18px">
@@ -195,7 +195,7 @@ function decBtn(p, g) {
 function renderDecAll(D) {
   const groups = decideAll(D), n = groups.reduce((a, x) => a + x.items.length, 0);
   $('decN').textContent = n ? n : '';
-  if (!groups.length) { $('wDec').innerHTML = '<div style="color:var(--ok);font-size:13px;padding:4px 0">지금 결정할 일이 없어요. ✓</div>'; return; }
+  if (!groups.length) { $('wDec').innerHTML = '<div style="color:var(--ok);font-size:13px;padding:4px 0">결정할 일 없음</div>'; return; }
   const shown = DEC_ALL ? groups : groups.slice(0, 6);
   $('wDec').innerHTML = shown.map(({ p, items }) => {
     const d = p.due && p.stage !== '완료' ? _dd(p.due) : null;
@@ -317,7 +317,7 @@ function renderBoard(D) {
     .sort((a, b) => (b.pinned - a.pinned) || (b.id - a.id)).slice(0, 4);
   $('wBoard').innerHTML = posts.length ? posts.map((p) => `
     <a class="post" href="board.html#p${p.id}">
-      <div class="t">${p.pinned ? '📌 ' : ''}${esc(p.title)}</div>
+      <div class="t">${p.pinned ? '<span class="pinmark">고정</span>' : ''}${esc(p.title)}</div>
       <div class="m">${esc(p.cat)} · ${esc(String(p.createdAt).slice(0, 10))}</div>
     </a>`).join('') : '<div class="dim">아직 글이 없습니다.</div>';
 }

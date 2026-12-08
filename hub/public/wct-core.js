@@ -375,11 +375,16 @@ async function copyText(text) {
 
 /** 화면 하단에 잠깐 뜨는 알림 */
 function toast(text, bad = false) {
+  // 프로젝트 방 안에 띄운 화면(embed)이면 알림은 바깥 화면에 (안쪽 화면 맨 아래는 안 보일 수 있어서)
+  if (document.body && document.body.classList.contains('embed') && window.parent !== window) {
+    try { window.parent.postMessage({ mgrm: 'toast', t: String(text), bad: !!bad }, location.origin); return; } catch {}
+  }
   let el = document.getElementById('__toast');
   if (!el) {
     el = document.createElement('div');
     el.id = '__toast';
-    el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);' +
+    // 오른쪽 아래 가장자리 (가운데 아래에 떠서 표 합계·버튼을 가리던 것 정리, 1.26.0)
+    el.style.cssText = 'position:fixed;right:20px;bottom:20px;max-width:min(380px,calc(100vw - 24px));' +
       'padding:12px 20px;border-radius:10px;font-size:13px;z-index:999;' +
       'box-shadow:0 6px 24px rgba(0,0,0,.5);transition:opacity .25s;pointer-events:none';
     document.body.appendChild(el);
@@ -465,7 +470,7 @@ function calcFromNet(net, type = 'biz') {
 }
 
 /* 4대보험 근로자 부담분
-   ⚠️ 계산값은 참고치입니다. 공단 고지서 금액이 정답이며 화면에서 덮어쓸 수 있습니다.
+   계산값은 참고치입니다. 공단 고지서 금액이 정답이며 화면에서 덮어쓸 수 있습니다.
       국민연금은 기준소득월액 등급으로 부과되어 단순 비율과 다를 수 있습니다. */
 function calcInsurance(gross, opt = {}) {
   const g = Math.round(Number(gross) || 0);
@@ -633,7 +638,7 @@ function buildCalendarEvents(D) {
         desc: (p.client ? `클라이언트: ${p.client}\n` : '') + `단계: ${p.stage}` });
     });
 
-  /* 작업 — 📅 를 켠 것만 넣습니다.
+  /* 작업 — 캘린더를 켠 것만 넣습니다.
      마감일이 없거나, 이미 완료했거나, 프로젝트가 끝났으면 넣지 않습니다. */
   (D.tasks || []).filter((t) => t.cal && t.due && !t.done).forEach((t) => {
     const p = projById[t.projectId];
@@ -659,8 +664,8 @@ const SIDE_MENU = [
     { h: 'board.html', t: '게시판', b: 'badgeBoard' },
     { h: 'find.html', t: '자료 찾기' }] },
   { g: '촬영 · 후반', items: [
-    { h: 'scripters.html', t: '테이크 체크', b: 'badgeScr', a: 1 },
-    { h: 'reviews.html', t: '리뷰 · 납품', b: 'badgeRev', a: 1 },
+    // 1.26.0: 테이크 체크 + 리뷰·납품 → '외부 접속' 하나 (두 화면 위에 나눔 줄)
+    { h: 'reviews.html', t: '외부 접속', b: 'badgeExt', a: 1, alt: ['scripters.html'] },
     { h: 'https://diary.mgrm.kr/', t: '컬러 다이어리', ext: 1 }] },
   { g: '경영 · 세무', a: 1, items: [
     { h: 'invoices.html', t: '세금계산서', b: 'badgeInv' },
@@ -682,7 +687,7 @@ function mountSide() {
     <button class="sfind" id="__find" type="button"><span>찾기</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
     <div class="sgroups">${SIDE_MENU.filter((g) => admin || !g.a).map((g) => `
       <div class="sg">${g.g ? `<div class="sgh">${esc(g.g)}</div>` : ''}
-        ${g.items.filter((x) => admin || !x.a).map((x) => `<a class="si${x.h === here ? ' on' : ''}" href="${x.h}"${x.ext ? ' target="_blank" rel="noopener"' : ''}>
+        ${g.items.filter((x) => admin || !x.a).map((x) => `<a class="si${x.h === here || (x.alt || []).includes(here) ? ' on' : ''}" href="${x.h}"${x.ext ? ' target="_blank" rel="noopener"' : ''}>
           <b>${esc(x.t)}${x.ext ? ' <i class="ext">↗</i>' : ''}</b>${x.b ? `<em id="${x.b}">${saved[x.b] || ''}</em>` : ''}</a>${x.h === 'projects.html' ? '<div class="ssub" id="__sproj"></div>' : ''}`).join('')}
       </div>`).join('')}
     </div>
@@ -779,6 +784,8 @@ function sideBadges(D) {
   if (u.inquiries) parts.push(`문의 ${u.inquiries}`);
   const open = ((D.reviews && D.reviews.projects) || []).filter((p) => p.active).length;
   o.badgeRev = parts.length ? _bd(`새 ${parts.join(' · ')}`, 'hot') : open ? _bd(`리뷰 ${open}건 열림`) : '';
+  if (s.unread) parts.push(`테이크 ${s.unread}`);
+  o.badgeExt = parts.length ? _bd(`새 ${parts.join(' · ')}`, 'hot') : (open || s.pages) ? _bd(`리뷰 ${open} · 테이크 ${s.pages || 0}`) : '';
   o.badgeVault = (D.vault || []).length ? _bd(`${D.vault.length}개`) : '';
   const unpaid = (D.sales || []).filter((x) => x.status === '발행완료');
   const plan = (D.sales || []).filter((x) => x.status === '발행예정');
@@ -864,7 +871,7 @@ function quickFind() {
           if (my !== seq) return;
           (j.items || []).slice(0, 8).forEach((f, i) => {
             const dir = f.isdir ? f.path : (f.dir || f.path.split('/').slice(0, -1).join('/'));
-            list.push(Object.assign(i ? {} : { hd: '서버 파일' }, { t: (f.isdir ? '📁 ' : '') + f.name, s: dir,
+            list.push(Object.assign(i ? {} : { hd: '서버 파일' }, { t: (f.isdir ? '[폴더] ' : '') + f.name, s: dir,
               h: 'find.html?' + new URLSearchParams(f.isdir ? { dir: f.path } : { q: f.name, dir }) }));
           });
           draw();
@@ -908,6 +915,21 @@ function mountHeader(title, backTo = 'admin.html') {
     <button class="g sm" id="__reload">새로고침</button>`;
   const side = $('__side');
   document.body.insertBefore(el, side.nextSibling.nextSibling);
+  // 위 제목줄 높이 — 프로젝트 방 탭 줄이 그 아래에 붙도록 (겹침 정리, 1.26.0)
+  const apph = () => document.documentElement.style.setProperty('--apph', el.offsetHeight + 'px');
+  apph(); window.addEventListener('resize', apph);
+  // 외부 접속 = 리뷰·납품 + 테이크 체크: 두 화면 위에 나눔 줄
+  const here = (location.pathname.split('/').pop() || '');
+  if (['reviews.html', 'scripters.html'].includes(here)) {
+    const w = document.querySelector('.wrap');
+    if (w) {
+      const nav = document.createElement('nav');
+      nav.className = 'subnav'; nav.setAttribute('aria-label', '외부 접속');
+      nav.innerHTML = [['reviews.html', '리뷰 · 납품'], ['scripters.html', '테이크 체크']]
+        .map(([h, t]) => `<a href="${h}" class="${h === here ? 'on' : ''}">${t}</a>`).join('');
+      w.insertBefore(nav, w.firstChild);
+    }
+  }
   $('__burger').onclick = () => document.body.classList.toggle('side-open');
   $('__reload').onclick = async () => {
     const b = $('__reload');
