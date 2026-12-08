@@ -124,7 +124,7 @@ async function xfer(req, env, url, p) {
   } catch { return json(NAS_DOWN, 503); }
   if ([502, 503, 504, 530].includes(r.status)) return json(NAS_DOWN, 503);
   const out = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-  ['content-type', 'content-length', 'content-disposition', 'content-range', 'accept-ranges'].forEach((k) => {
+  ['content-type', 'content-length', 'content-disposition', 'content-range', 'accept-ranges', 'content-security-policy'].forEach((k) => {
     const v = r.headers.get(k); if (v) out.set(k, v);
   });
   return new Response(r.body, { status: r.status, headers: out });

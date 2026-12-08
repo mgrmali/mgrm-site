@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>자료 찾기 · 맹그라미</title>
+<link rel="stylesheet" href="wct-style.css">
+<style>
+  .sbox{display:flex;gap:8px;align-items:center}
+  .sbox input{flex:1;font-size:16px;padding:13px 14px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--dim);font-family:inherit}
+  .chip.on{background:var(--tint);border-color:var(--tint2);color:var(--ci-a);font-weight:700}
+  .chips select{width:auto;padding:6px 10px;font-size:12.5px;border-radius:20px}
+  .chips .sp{flex:1}
+  .meta{font-size:12px;color:var(--dim);margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .crumb{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:13px;margin:4px 0 10px}
+  .crumb a{color:var(--ci-b);cursor:pointer;padding:2px 4px;border-radius:5px}
+  .crumb a:hover{background:var(--tint)}
+  .crumb .x{color:var(--faint)}
+  .res{border-top:1px solid var(--line)}
+  .it{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .it:hover{background:var(--soft)}
+  .ic{width:38px;height:38px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    font-size:10px;font-weight:800;letter-spacing:.02em;background:var(--soft);border:1px solid var(--line);color:var(--dim);text-transform:uppercase}
+  .ic.video{background:#F1ECFA;color:var(--ci-c);border-color:#E2D8F4}
+  .ic.image{background:var(--tint);color:var(--ci-a);border-color:var(--tint2)}
+  .ic.audio{background:#E9F7EE;color:var(--ok);border-color:#CDEBD8}
+  .ic.doc{background:#FFF4E5;color:var(--warn);border-color:#F6DFBF}
+  .ic.folder{background:#fff;color:var(--fg);font-size:17px}
+  .bd{flex:1;min-width:0}
+  .nm{font-weight:700;font-size:14px;word-break:break-all;line-height:1.45}
+  .nm.click{cursor:pointer}
+  .nm.click:hover{color:var(--ci-a)}
+  .nm mark{background:#FFE9A8;color:inherit;border-radius:2px;padding:0 1px}
+  .pt{font-size:11.5px;color:var(--dim);word-break:break-all;margin-top:2px;cursor:pointer}
+  .pt:hover{color:var(--ci-b);text-decoration:underline}
+  .inf{font-size:11.5px;color:var(--faint);white-space:nowrap;text-align:right;min-width:92px}
+  .acts{display:flex;gap:5px;flex:none}
+  .inf .m{display:none}
+  @media(max-width:700px){.inf .m{display:inline}}
+  .acts button{padding:6px 9px;font-size:12px}
+  @media(max-width:700px){
+    .it{flex-wrap:wrap;row-gap:6px}
+    .bd{flex:1 1 calc(100% - 60px)}
+    .inf{order:3;text-align:left;min-width:0;width:100%;padding-left:50px}
+    .inf br{display:none}
+    .inf::before{content:''}
+    .acts{order:4;padding-left:50px;width:100%}
+  }
+  .empty{color:var(--dim);text-align:center;padding:40px 10px;font-size:13.5px;line-height:1.9}
+  .more{text-align:center;margin:16px 0}
+  .menu2{position:absolute;z-index:60;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.12);
+    padding:6px;min-width:250px}
+  .menu2 button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:9px 10px;border-radius:7px;font-size:13px;cursor:pointer;font-family:inherit}
+  .menu2 button:hover{background:var(--soft)}
+  .menu2 small{display:block;color:var(--faint);font-size:11px;word-break:break-all}
+  .pv{position:fixed;inset:0;z-index:80;background:rgba(15,15,20,.86);display:flex;flex-direction:column}
+  .pv .top{display:flex;gap:10px;align-items:center;padding:12px 16px;color:#fff}
+  .pv .top .t{flex:1;min-width:0;font-weight:700;font-size:14px;word-break:break-all}
+  .pv .top .s{font-size:11.5px;color:#bbb;font-weight:400}
+  .pv .top button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  .pv .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 16px 16px}
+  .pv video,.pv img{max-width:100%;max-height:100%;border-radius:6px;background:#000}
+  .pv audio{width:min(600px,100%)}
+  .pv iframe{width:min(1000px,100%);height:100%;border:0;border-radius:6px;background:#fff}
+  .pv .err{color:#eee;text-align:center;line-height:1.9;font-size:14px}
+</style>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-title" content="MGRM 허브">
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="sbox">
+      <input id="q" type="search" placeholder="파일·폴더 이름으로 찾기  (예: 한흑구 가편, KSP mov, 견적서)" autocomplete="off" enterkeyhint="search">
+      <button class="b" id="go">찾기</button>
+    </div>
+    <div class="chips" id="kinds">
+      <button class="chip on" data-k="">전체</button>
+      <button class="chip" data-k="video">영상</button>
+      <button class="chip" data-k="image">사진·그림</button>
+      <button class="chip" data-k="audio">소리·음악</button>
+      <button class="chip" data-k="doc">문서</button>
+      <button class="chip" data-k="project">프로젝트 파일</button>
+      <button class="chip" data-k="folder">폴더</button>
+      <span class="sp"></span>
+      <select id="since" title="수정한 날짜">
+        <option value="">전체 기간</option><option value="7">최근 7일</option><option value="30">최근 30일</option>
+        <option value="90">최근 3개월</option><option value="365">최근 1년</option>
+      </select>
+      <select id="sort" title="정렬">
+        <option value="">잘 맞는 순</option><option value="new">최근 수정 순</option><option value="name">이름 순</option><option value="big">큰 파일 순</option>
+      </select>
+    </div>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <div class="card">
+    <div class="crumb" id="crumb"></div>
+    <div id="sum" class="dim" style="font-size:12.5px;margin-bottom:8px"></div>
+    <div class="res" id="res"></div>
+    <div class="more hide" id="moreBox"><button class="g" id="moreBtn">더 보기</button></div>
+  </div>
+</div>
+
+<script src="wct-core.js"></script>
+<script>
+const S = { q: '', kind: '', dir: '', since: '', sort: '', items: [], total: 0, offset: 0, status: null, seq: 0 };
+const SHARES = ['MGRM-Qnap', 'Web'];
+const VIEW = ['mp4', 'm4v', 'mov', 'webm', 'mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'pdf', 'txt', 'md', 'csv', 'srt', 'edl', 'log', 'cube'];
+const LABEL = { video: '영상', image: '사진', audio: '소리', doc: '문서', project: '프로젝트', folder: '폴더', other: '파일' };
+const sz = (n) => n == null ? '' : n >= 1e12 ? (n / 1e12).toFixed(2) + 'TB' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'MB' : n >= 1e3 ? Math.round(n / 1e3) + 'KB' : n + 'B';
+async function copy(t) { try { await navigator.clipboard.writeText(t); toast('복사했어요.'); } catch { prompt('복사해서 쓰세요', t); } }
+
+(async function init() {
+  if (!await WCT.requireAuth(false)) return;
+  mountHeader('자료 찾기');
+  const u = new URLSearchParams(location.search);
+  S.q = u.get('q') || ''; S.kind = u.get('kind') || ''; S.dir = u.get('dir') || ''; S.since = u.get('since') || ''; S.sort = u.get('sort') || '';
+  $('q').value = S.q; $('since').value = S.since; $('sort').value = S.sort;
+  $('kinds').querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.k === S.kind));
+  let tm;
+  $('q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { S.q = $('q').value.trim(); run(); }, 350); });
+  $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(tm); S.q = $('q').value.trim(); run(); } });
+  $('go').onclick = () => { S.q = $('q').value.trim(); run(); };
+  $('kinds').onclick = (e) => { const c = e.target.closest('.chip'); if (!c) return; S.kind = c.dataset.k;
+    $('kinds').querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === c)); run(); };
+  $('since').onchange = () => { S.since = $('since').value; run(); };
+  $('sort').onchange = () => { S.sort = $('sort').value; run(); };
+  $('moreBtn').onclick = () => run(true);
+  document.addEventListener('click', (e) => { if (!e.target.closest('.menu2') && !e.target.closest('[data-a=path]')) closeMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenu(); closePv(); } });
+  loadStatus();
+  run();
+  $('q').focus();
+})();
+
+async function loadStatus() {
+  try { S.status = await WCT.api('find.status', {}); } catch (e) { $('meta').textContent = e.message; return; }
+  const st = S.status;
+  const parts = [];
+  if (st.running) parts.push(`<span class="pill wait">서버 목록을 새로 읽는 중 · ${st.running.files.toLocaleString()}개</span>`);
+  if (st.built) parts.push(`목록 기준 <b>${esc(st.built)}</b> · 파일 ${st.files.toLocaleString()}개 · 폴더 ${st.dirs.toLocaleString()}개`);
+  else if (!st.running) parts.push('아직 서버 목록을 읽지 않았어요.');
+  parts.push(`찾는 곳: ${st.shares.map(esc).join(', ')} · ${st.every}시간마다 새로 읽음`);
+  if (WCT.isAdmin()) parts.push('<a href="#" id="refresh" style="color:var(--ci-b)">지금 다시 읽기</a>');
+  $('meta').innerHTML = parts.join('<span class="x" style="color:var(--line)">|</span>');
+  const r = $('refresh');
+  if (r) r.onclick = async (e) => { e.preventDefault(); try { await WCT.api('find.refresh', {}); toast('서버 목록을 새로 읽기 시작했어요. 몇 분 걸릴 수 있어요.'); setTimeout(loadStatus, 1500); } catch (er) { toast(er.message, true); } };
+  if (st.running) setTimeout(loadStatus, 8000);
+}
+
+function syncUrl() {
+  const u = new URLSearchParams();
+  [['q', S.q], ['kind', S.kind], ['dir', S.dir], ['since', S.since], ['sort', S.sort]].forEach(([k, v]) => { if (v) u.set(k, v); });
+  history.replaceState(null, '', 'find.html' + (u.toString() ? '?' + u : ''));
+}
+function sinceDate() {
+  if (!S.since) return '';
+  const d = new Date(Date.now() - Number(S.since) * 864e5 + 9 * 3600e3);
+  return d.toISOString().slice(0, 10);
+}
+
+async function run(more) {
+  syncUrl(); renderCrumb();
+  const seq = ++S.seq;
+  if (!more) { S.offset = 0; S.items = []; }
+  if (!S.q && !S.kind && !S.dir && !S.since) {
+    $('res').innerHTML = `<div class="empty">찾을 파일·폴더 이름을 적거나, 아래에서 둘러볼 곳을 고르세요.<br>
+      ${SHARES.map((s) => `<a class="chip" style="display:inline-block;margin:4px" data-open="${esc(s)}">${esc(s)} 둘러보기</a>`).join('')}</div>`;
+    $('res').querySelectorAll('[data-open]').forEach((a) => { a.onclick = () => openDir(a.dataset.open); });
+    $('sum').textContent = ''; $('moreBox').classList.add('hide'); return;
+  }
+  $('sum').textContent = '찾는 중…';
+  let j;
+  try { j = await WCT.api('find.search', { q: S.q, kind: S.kind, dir: S.dir, since: sinceDate(), sort: S.sort, offset: more ? S.items.length : 0, limit: 100 }); }
+  catch (e) { if (seq === S.seq) { $('sum').textContent = ''; $('res').innerHTML = `<div class="empty">${esc(e.message)}</div>`; } return; }
+  if (seq !== S.seq) return;
+  if (j.note) { $('sum').textContent = ''; $('res').innerHTML = `<div class="empty">${esc(j.note)}</div>`; $('moreBox').classList.add('hide'); return; }
+  S.items = more ? S.items.concat(j.items) : j.items; S.total = j.total;
+  $('sum').textContent = j.total ? `${j.more ? j.total.toLocaleString() + '개 넘게' : j.total.toLocaleString() + '개'} 찾음${j.more ? ' — 검색어를 더 적으면 좁혀져요' : ''}` : '';
+  render();
+  $('moreBox').classList.toggle('hide', S.items.length >= S.total);
+}
+
+function hl(name) {
+  const toks = S.q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!toks.length) return esc(name);
+  const low = name.toLowerCase(); const mark = new Array(name.length).fill(false);
+  toks.forEach((t) => { let i = low.indexOf(t); while (i >= 0) { for (let k = i; k < i + t.length; k++) mark[k] = true; i = low.indexOf(t, i + 1); } });
+  let out = '', on = false;
+  for (let i = 0; i < name.length; i++) {
+    if (mark[i] !== on) { out += mark[i] ? '<mark>' : '</mark>'; on = mark[i]; }
+    out += esc(name[i]);
+  }
+  return out + (on ? '</mark>' : '');
+}
+
+function render() {
+  if (!S.items.length) {
+    $('res').innerHTML = `<div class="empty">찾은 게 없어요.<br><span style="font-size:12px">이름 일부만 적어 보거나 종류·기간을 '전체'로 바꿔 보세요.<br>
+      방금 넣은 파일이면 아직 목록에 없을 수 있어요 (목록 기준 시각 확인).</span></div>`;
+    return;
+  }
+  $('res').innerHTML = S.items.map((it, i) => {
+    const k = it.isdir ? 'folder' : it.kind;
+    const ic = it.isdir ? '📁' : esc((it.ext || LABEL[k] || '').slice(0, 5));
+    const canView = !it.isdir && VIEW.includes((it.ext || '').toLowerCase());
+    const dirShow = S.dir && it.dir === S.dir ? '' : it.dir;
+    return `<div class="it">
+      <div class="ic ${k}">${ic}</div>
+      <div class="bd">
+        <div class="nm${it.isdir || canView ? ' click' : ''}" data-i="${i}" data-a="${it.isdir ? 'open' : canView ? 'view' : ''}">${hl(it.name)}</div>
+        ${dirShow ? `<div class="pt" data-dir="${esc(it.dir)}" title="이 폴더 열기">${esc(it.dir)}</div>` : ''}
+      </div>
+      <div class="inf">${it.isdir ? '폴더' : sz(it.size)}<br><span class="m"> · </span>${esc(it.modified)}</div>
+      <div class="acts">
+        ${it.isdir ? `<button class="g" data-i="${i}" data-a="open">열기</button>`
+          : `${canView ? `<button class="g" data-i="${i}" data-a="view">미리보기</button>` : ''}<button class="g" data-i="${i}" data-a="down">받기</button>`}
+        <button class="g" data-i="${i}" data-a="path" title="경로 복사">경로</button>
+      </div></div>`;
+  }).join('');
+  $('res').querySelectorAll('[data-a]').forEach((b) => {
+    if (!b.dataset.a) return;
+    b.onclick = (e) => { const it = S.items[Number(b.dataset.i)]; act(b.dataset.a, it, b, e); };
+  });
+  $('res').querySelectorAll('[data-dir]').forEach((d) => { d.onclick = () => openDir(d.dataset.dir); });
+}
+
+function openDir(dir) {
+  S.dir = dir; S.q = ''; S.kind = ''; S.since = ''; S.sort = '';
+  $('q').value = ''; $('since').value = ''; $('sort').value = '';
+  $('kinds').querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', !x.dataset.k));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  run();
+}
+function renderCrumb() {
+  if (!S.dir) { $('crumb').innerHTML = S.q || S.kind || S.since ? '<span class="dim" style="font-size:12.5px">찾는 곳: 전체</span>' : ''; return; }
+  const segs = S.dir.split('/');
+  $('crumb').innerHTML = `<a data-c="">전체</a>` + segs.map((s, i) => `<span class="x">›</span><a data-c="${esc(segs.slice(0, i + 1).join('/'))}">${esc(s)}</a>`).join('')
+    + (S.q || S.kind || S.since ? `<span class="dim" style="font-size:12px;margin-left:8px">(이 폴더 안에서 찾는 중)</span>` : '');
+  $('crumb').querySelectorAll('a').forEach((a) => { a.onclick = () => { if (a.dataset.c) openDir(a.dataset.c); else { S.dir = ''; run(); } }; });
+}
+
+async function act(a, it, btn, e) {
+  if (a === 'open') return openDir(it.path);
+  if (a === 'path') { e.stopPropagation(); return pathMenu(it, btn); }
+  if (a === 'down') {
+    if (it.size > 2e9 && !confirm(`${it.name}\n${sz(it.size)} — 인터넷으로 받으면 오래 걸릴 수 있어요. 받을까요?`)) return;
+    try {
+      const j = await WCT.api('find.link', { path: it.path, mode: 'down' });
+      const a2 = document.createElement('a'); a2.href = '/f/' + j.token; a2.download = it.name; document.body.appendChild(a2); a2.click(); a2.remove();
+      toast('받기를 시작했어요.');
+    } catch (er) { toast(er.message, true); }
+    return;
+  }
+  if (a === 'view') return preview(it);
+}
+
+function closeMenu() { const m = document.querySelector('.menu2'); if (m) m.remove(); }
+function pathMenu(it, btn) {
+  closeMenu();
+  const host = (S.status && S.status.smb) || '';
+  const p = it.path;
+  const folder = it.isdir ? p : it.dir;
+  const opts = [
+    ['서버 경로', p],
+    ['맥 Finder (서버에 연결 ⌘K)', `smb://${host}/${folder.split('/').map(encodeURIComponent).join('/')}`],
+    ['윈도우 탐색기', `\\\\${host}\\${p.replace(/\//g, '\\')}`],
+    ['허브 링크 (이 폴더 보기)', `${location.origin}/find.html?dir=${encodeURIComponent(folder)}`],
+  ];
+  const m = document.createElement('div'); m.className = 'menu2';
+  m.innerHTML = opts.map((o, i) => `<button data-o="${i}">${esc(o[0])}<small>${esc(o[1])}</small></button>`).join('');
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  m.style.top = (window.scrollY + r.bottom + 4) + 'px';
+  m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, window.scrollX + r.right - m.offsetWidth)) + 'px';
+  m.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; copy(opts[Number(b.dataset.o)][1]); closeMenu(); };
+}
+
+function closePv() { const p = document.querySelector('.pv'); if (p) { p.querySelectorAll('video,audio').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); p.remove(); } }
+async function preview(it) {
+  closePv();
+  const pv = document.createElement('div'); pv.className = 'pv';
+  pv.innerHTML = `<div class="top"><div class="t">${esc(it.name)}<div class="s">${esc(it.dir)} · ${sz(it.size)} · ${esc(it.modified)}</div></div>
+    <button class="g sm" data-x="down">받기</button><button class="g sm" data-x="close">닫기 ✕</button></div><div class="stage"><div class="err">불러오는 중…</div></div>`;
+  document.body.appendChild(pv);
+  pv.querySelector('[data-x=close]').onclick = closePv;
+  pv.querySelector('[data-x=down]').onclick = () => act('down', it);
+  pv.onclick = (e) => { if (e.target === pv || e.target.classList.contains('stage')) closePv(); };
+  let j;
+  try { j = await WCT.api('find.link', { path: it.path, mode: 'view' }); }
+  catch (e) { pv.querySelector('.stage').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const url = '/f/' + j.token, t = j.type || '';
+  const st = pv.querySelector('.stage');
+  const fail = () => { st.innerHTML = `<div class="err">브라우저에서 재생할 수 없는 형식이에요.<br><span style="font-size:12px;color:#aaa">ProRes·RAW·고용량 코덱은 미리보기가 안 돼요. [받기]로 내려받아 열어 주세요.</span></div>`; };
+  if (t.startsWith('video/')) {
+    st.innerHTML = `<video controls autoplay playsinline preload="metadata" src="${url}"></video>`;
+    const v = st.querySelector('video'); v.onerror = fail;
+    v.onloadedmetadata = () => { if (!v.videoWidth && !v.duration) fail(); };
+  } else if (t.startsWith('audio/')) {
+    st.innerHTML = `<audio controls autoplay src="${url}"></audio>`; st.querySelector('audio').onerror = fail;
+  } else if (t.startsWith('image/')) {
+    st.innerHTML = `<img src="${url}" alt="">`; st.querySelector('img').onerror = fail;
+  } else {
+    st.innerHTML = t === 'application/pdf' ? `<iframe src="${url}"></iframe>` : `<iframe src="${url}" sandbox></iframe>`;
+  }
+}
+</script>
+</body>
+</html>

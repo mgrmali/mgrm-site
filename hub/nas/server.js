@@ -9,6 +9,7 @@
      5. NAS 파일 (Claude 커넥터)              POST /rpc nas.* , /xfer/up · /xfer/down (1회용 주소)
      6. 세무 자료 → MGRM-Doc (엑셀)          POST /rpc taxdoc.* + 매월 자동
      7. 컬러 다이어리 연동 (1.18.0)            GET /diary/projects · /diary/sources · /diary/file, POST /diary/pdf
+     8. 자료 찾기 (1.22.0)                    POST /rpc find.* — 서버 파일 목록 검색·미리보기·내려받기 (관리자·PD)
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -24,7 +25,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.21.0';
+const VERSION = 'hub-store 1.22.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -2362,6 +2363,7 @@ const PD_ALLOWED = [
   'task.add', 'task.set', 'task.delete', 'board.add', 'board.delete', 'board.pin',
   'folder.list', 'folder.make', 'folder.link',
   'shoot.save', 'shoot.delete', 'shoot.bulk', 'shoot.import',
+  'find.search', 'find.status', 'find.link', 'find.refresh',   // 자료 찾기 (find.refresh 는 안에서 관리자만)
 ];
 /* ══════════════════════════════════════════ 회사 서류 보내기 (1.15.0)
    사업자등록증·통장사본을 한 번 올려 두고, 보낼 때마다 받는 곳 이름을 적은 링크를 만듭니다.
@@ -2963,7 +2965,7 @@ const NASF = (() => {
     if (!L) return j(404, { ok: false, error: '주소가 없거나 1시간이 지났어요. 새 주소를 만들어 주세요.' });
     if (url.pathname === '/xfer/down') {
       if (L.kind !== 'down') return j(400, { ok: false, error: 'kind' });
-      if (++L.uses > 20) return j(410, { ok: false, error: '이 주소는 너무 많이 썼어요. 새 주소를 만들어 주세요.' });
+      if (++L.uses > (L.max || 20)) return j(410, { ok: false, error: '이 주소는 너무 많이 썼어요. 새 주소를 만들어 주세요.' });
       let st; try { st = fs.statSync(L.abs); } catch { return j(404, { ok: false, error: '파일이 없어졌어요.' }); }
       const m = String(req.headers.range || '').match(/^bytes=(\d*)-(\d*)$/);
       let start = 0, end = st.size - 1, code = 200;
@@ -2973,12 +2975,14 @@ const NASF = (() => {
         code = 206;
       }
       const name = L.name || path.basename(L.abs);
-      const h = { 'Content-Type': 'application/octet-stream', 'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store',
-        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` };
+      const h = { 'Content-Type': L.inline || 'application/octet-stream', 'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store',
+        'Content-Disposition': `${L.inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name)}` };
+      // 미리보기(브라우저 안에서 열기)는 파일 안 스크립트가 허브 권한으로 돌지 못하게 가둡니다
+      if (L.inline && L.inline.startsWith('text/')) h['Content-Security-Policy'] = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
       if (code === 206) h['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
       res.writeHead(code, h);
       if (req.method === 'HEAD') return res.end();
-      if (start === 0 && L.uses === 1) log(L.who, '가져오기', L.vp, '', true, fmtB(st.size));
+      if (start === 0 && !L.logged && !L.quiet) { L.logged = true; log(L.who, '가져오기', L.vp, '', true, fmtB(st.size)); }
       fs.createReadStream(L.abs, { start, end }).on('error', () => res.destroy()).pipe(res);
       return;
     }
@@ -3051,7 +3055,176 @@ const NASF = (() => {
     LINKS.set(t, { kind: 'down', vp: label || path.basename(abs), abs, name: name || '', uses: 0, who, exp: Date.now() + 3600e3 });
     return { token: t, size: st.size, expires: kt(Date.now() + 3600e3) };
   }
-  return { rpc, http, ready, shares: shares_, saveBuffer, ROOT, fileLink };
+  /** 자료 찾기(허브 화면)용 미리보기·내려받기 주소 — 허락된 공유 폴더만, _to_delete 안은 안 됨 */
+  const VIEW_TYPE = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm',
+    '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.flac': 'audio/flac',
+    '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif',
+    '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.csv': 'text/plain; charset=utf-8',
+    '.srt': 'text/plain; charset=utf-8', '.edl': 'text/plain; charset=utf-8', '.log': 'text/plain; charset=utf-8', '.cube': 'text/plain; charset=utf-8' };
+  function viewLink(vp, who, allowed, mode) {
+    sweep_();
+    const r = resolve_(vp); mustExist(r);
+    if (!allowed.includes(r.share)) throw new Error(`'${r.share}' 공유 폴더는 자료 찾기에서 열 수 없어요.`);
+    if (r.rel.split('/').some((x) => x === TRASH)) throw new Error('휴지통(_to_delete) 안 파일은 열 수 없어요.');
+    const st = fs.statSync(r.abs);
+    if (st.isDirectory()) throw new Error('폴더는 내려받을 수 없어요. 파일을 골라 주세요.');
+    const type = VIEW_TYPE[path.extname(r.abs).toLowerCase()] || '';
+    const view = mode === 'view';
+    if (view && !type) throw new Error('브라우저에서 미리 볼 수 없는 형식이에요. 내려받아 열어 주세요.');
+    const t = tok_();
+    LINKS.set(t, { kind: 'down', vp: r.vp, abs: r.abs, uses: 0, who, exp: Date.now() + 3600e3,
+      inline: view ? type : '', quiet: view, max: view ? 600 : 40 });
+    return { ok: true, token: t, path: r.vp, size: st.size, sizeText: fmtB(st.size), type, expires: kt(Date.now() + 3600e3) };
+  }
+  return { rpc, http, ready, shares: shares_, saveBuffer, ROOT, fileLink, viewLink, sys, TRASH };
+})();
+/* ══════════════════════════════════════════ 자료 찾기 (1.22.0)
+   허브 로그인한 사람(관리자·PD)이 회사 서버 파일을 이름·종류·날짜로 찾고, 미리 보고, 내려받습니다.
+   - 공유 폴더 FIND_SHARES(기본 MGRM-Qnap, Web)만. MGRM-Doc 같은 세무 폴더는 빠짐
+   - 서버가 FIND_EVERY_H 시간(기본 6)마다 파일 목록을 미리 읽어 DATA/findx.db 에 둠 → 검색은 바로
+   - _to_delete · 숨김(.) · QNAP 시스템 폴더 · 다빈치 캐시는 목록에서 뺌
+   - 미리보기·내려받기는 1시간짜리 1회용 주소(/f/…). 내려받기는 NAS기록 시트에 남음 */
+const FINDX = (() => {
+  const ALLOWED = String(process.env.FIND_SHARES || 'MGRM-Qnap,Web').split(',').map((s) => s.trim().normalize('NFC')).filter(Boolean);
+  const EVERY_H = Math.max(1, Number(process.env.FIND_EVERY_H) || 6);
+  const SMB_HOST = process.env.FIND_SMB_HOST || '192.168.0.214';
+  const SKIP_DIRS = new Set(['cacheclip', '.gallery', 'cache', '__temp', 'optimizedmedia', 'proxymedia_cache', 'node_modules', '$recycle.bin']);
+  const KIND = {
+    video: ['mov', 'mp4', 'm4v', 'mxf', 'avi', 'mkv', 'webm', 'mts', 'm2ts', 'r3d', 'braw', 'ari', 'arx', 'crm', 'mpg', 'mpeg', 'wmv', 'dav'],
+    image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'tif', 'tiff', 'psd', 'psb', 'dng', 'cr2', 'cr3', 'arw', 'nef', 'raf', 'exr', 'dpx', 'bmp', 'svg', 'ai', 'avif'],
+    audio: ['wav', 'mp3', 'aac', 'm4a', 'aif', 'aiff', 'flac', 'ogg', 'bwf'],
+    doc: ['pdf', 'doc', 'docx', 'hwp', 'hwpx', 'xls', 'xlsx', 'ppt', 'pptx', 'key', 'pages', 'numbers', 'txt', 'md', 'csv', 'rtf', 'zip'],
+    project: ['drp', 'drt', 'dra', 'fcpxml', 'fcpbundle', 'prproj', 'aep', 'aaf', 'edl', 'xml', 'ale', 'cube', 'cdl', 'otio', 'mhl', 'c4d', 'blend'],
+  };
+  const KIND_OF = {}; Object.entries(KIND).forEach(([k, list]) => list.forEach((e) => { KIND_OF[e] = k; }));
+  const N = (s) => String(s).normalize('NFC');
+  const fsp = fs.promises;
+
+  const fdb = new DatabaseSync(path.join(DATA, 'findx.db'));
+  fdb.exec(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE IF NOT EXISTS files (vp TEXT, share TEXT, dir TEXT, name TEXT, low TEXT, nlow TEXT, ext TEXT, kind TEXT, isdir INTEGER, size INTEGER, mtime INTEGER);`);
+  const metaGet = (k) => { const r = fdb.prepare('SELECT v FROM meta WHERE k=?').get(k); return r ? r.v : ''; };
+  const metaSet = (k, v) => fdb.prepare('INSERT INTO meta (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, String(v));
+
+  /* ── 목록 읽기 (뒤에서, 서버를 막지 않게 비동기로) */
+  let RUN = null;
+  async function build(reason) {
+    if (RUN) return { ok: true, running: true, started: RUN.started };
+    const shs = NASF.shares().filter((s) => ALLOWED.includes(s.name));
+    if (!shs.length) return { ok: false, error: '자료 찾기에 쓸 공유 폴더가 연결되지 않았어요.' };
+    RUN = { started: Date.now(), files: 0, dirs: 0, reason: reason || '' };
+    const t0 = Date.now();
+    try {
+      fdb.exec(`DROP TABLE IF EXISTS f_new;
+        CREATE TABLE f_new (vp TEXT, share TEXT, dir TEXT, name TEXT, low TEXT, nlow TEXT, ext TEXT, kind TEXT, isdir INTEGER, size INTEGER, mtime INTEGER);`);
+      const ins = fdb.prepare('INSERT INTO f_new VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+      let batch = 0;
+      fdb.exec('BEGIN');
+      const put = (row) => {
+        ins.run(...row);
+        if (++batch >= 3000) { fdb.exec('COMMIT'); fdb.exec('BEGIN'); batch = 0; }
+      };
+      for (const sh of shs) {
+        const stack = [[sh.dir, sh.name, 0]];
+        while (stack.length) {
+          const [abs, vp, depth] = stack.pop();
+          let ents;
+          try { ents = await fsp.readdir(abs, { withFileTypes: true }); } catch { continue; }
+          for (const e of ents) {
+            const name = N(e.name), l = name.toLowerCase();
+            if (name.startsWith('.') || NASF.sys(name) || name === NASF.TRASH) continue;
+            if (e.isSymbolicLink()) continue;                       // 바로가기는 따라가지 않음 (같은 파일이 두 번 나오거나 밖으로 나가지 않게)
+            const a = path.join(abs, e.name), v = vp + '/' + name;
+            const isDir = e.isDirectory();
+            if (isDir && SKIP_DIRS.has(l)) continue;
+            let st; try { st = await fsp.stat(a); } catch { continue; }
+            const dot = name.lastIndexOf('.');
+            const ext = !isDir && dot > 0 ? name.slice(dot + 1).toLowerCase() : (l.endsWith('.fcpbundle') ? 'fcpbundle' : '');
+            const kind = isDir ? (ext ? KIND_OF[ext] || 'folder' : 'folder') : (KIND_OF[ext] || 'other');
+            put([v, sh.name, vp, name, v.toLowerCase(), l, ext, kind, isDir ? 1 : 0, isDir ? 0 : st.size, Math.round(st.mtimeMs)]);
+            if (isDir) { RUN.dirs++; if (depth < 40 && !l.endsWith('.app') && !l.endsWith('.fcpbundle') && !l.endsWith('.photoslibrary')) stack.push([a, v, depth + 1]); }
+            else RUN.files++;
+          }
+        }
+      }
+      fdb.exec('COMMIT');
+      fdb.exec(`BEGIN; DROP TABLE IF EXISTS files; ALTER TABLE f_new RENAME TO files;
+        CREATE INDEX IF NOT EXISTS files_dir ON files(dir); CREATE INDEX IF NOT EXISTS files_vp ON files(vp); COMMIT;`);
+      metaSet('built', Date.now()); metaSet('files', RUN.files); metaSet('dirs', RUN.dirs); metaSet('took', Date.now() - t0);
+      metaSet('shares', shs.map((s) => s.name).join(','));
+      console.log(`[자료 찾기] 목록 ${RUN.files}개 파일 · ${RUN.dirs}개 폴더 (${Math.round((Date.now() - t0) / 1000)}초)`);
+      return { ok: true, files: RUN.files, dirs: RUN.dirs };
+    } catch (e) {
+      try { fdb.exec('ROLLBACK'); } catch {}
+      console.error('[자료 찾기] 목록 읽기 실패', e.message);
+      metaSet('error', `${nowStr_()} ${e.message}`);
+      return { ok: false, error: e.message };
+    } finally { RUN = null; }
+  }
+  function tick() {
+    const built = Number(metaGet('built')) || 0;
+    if (!RUN && NASF.ready() && Date.now() - built > EVERY_H * 3600e3) build('자동');
+  }
+  setInterval(tick, 20 * 60e3); setTimeout(tick, 45e3);
+
+  /* ── 찾기 */
+  const kt = (ms) => kst_(ms).slice(0, 16).replace('T', ' ');
+  const likeEsc = (s) => s.replace(/[\\%_]/g, (c) => '\\' + c);
+  const row_ = (r) => ({ path: r.vp, name: r.name, dir: r.dir, share: r.share, ext: r.ext, kind: r.kind, isdir: !!r.isdir,
+    size: r.isdir ? undefined : r.size, modified: kt(r.mtime) });
+  function search(b) {
+    const q = N(b.q || '').trim().toLowerCase();
+    const toks = q.split(/\s+/).filter(Boolean).slice(0, 8);
+    const kind = String(b.kind || ''), share = N(b.share || ''), dir = N(b.dir || '').replace(/^\/+|\/+$/g, '');
+    const where = [], args = [];
+    toks.forEach((t) => { where.push("low LIKE ? ESCAPE '\\'"); args.push('%' + likeEsc(t) + '%'); });
+    if (kind === 'folder') where.push('isdir = 1');
+    else if (KIND[kind]) { where.push('kind = ?'); args.push(kind); }
+    if (share) { if (!ALLOWED.includes(share)) return { ok: false, error: '찾을 수 없는 공유 폴더예요.' }; where.push('share = ?'); args.push(share); }
+    if (dir) {
+      if (!ALLOWED.includes(dir.split('/')[0])) return { ok: false, error: '찾을 수 없는 폴더예요.' };
+      if (toks.length || KIND[kind] || kind === 'folder' || b.since) { where.push("(dir = ? OR dir LIKE ? ESCAPE '\\')"); args.push(dir, likeEsc(dir) + '/%'); }
+      else { where.push('dir = ?'); args.push(dir); }            // 검색어 없이 폴더만 고르면 그 폴더 바로 안쪽을 보여 줌
+    }
+    if (b.since) { const t = Date.parse(String(b.since) + 'T00:00:00+09:00'); if (t) { where.push('mtime >= ?'); args.push(t); } }
+    if (!where.length) return { ok: true, items: [], total: 0, note: '검색어를 넣거나 종류·폴더를 골라 주세요.' };
+    const CAP = 4000;
+    const rows = fdb.prepare(`SELECT * FROM files WHERE ${where.join(' AND ')} LIMIT ${CAP + 1}`).all(...args);
+    const more = rows.length > CAP; if (more) rows.length = CAP;
+    const browse = dir && !toks.length && !KIND[kind] && kind !== 'folder' && !b.since;
+    rows.forEach((r) => {
+      let sc = 0;
+      toks.forEach((t) => { sc += r.nlow.includes(t) ? 10 : 1; });
+      if (toks.length && r.nlow === q) sc += 30;
+      if (toks.length && r.nlow.startsWith(toks[0])) sc += 5;
+      r._s = sc;
+    });
+    const sort = String(b.sort || (browse ? 'name' : 'best'));
+    rows.sort((x, y) => sort === 'name' ? (y.isdir - x.isdir) || x.name.localeCompare(y.name, 'ko', { numeric: true })
+      : sort === 'new' ? y.mtime - x.mtime
+      : sort === 'big' ? y.size - x.size
+      : (y._s - x._s) || (y.mtime - x.mtime));
+    const off = Math.max(0, Number(b.offset) || 0), lim = Math.min(200, Math.max(1, Number(b.limit) || 100));
+    return { ok: true, total: rows.length, more, items: rows.slice(off, off + lim).map(row_), offset: off };
+  }
+  function status() {
+    const built = Number(metaGet('built')) || 0;
+    return { ok: true, shares: ALLOWED, built: built ? kt(built) : '', files: Number(metaGet('files')) || 0, dirs: Number(metaGet('dirs')) || 0,
+      tookSec: Math.round((Number(metaGet('took')) || 0) / 1000), every: EVERY_H, smb: SMB_HOST,
+      running: RUN ? { started: kt(RUN.started), files: RUN.files, dirs: RUN.dirs } : null, error: metaGet('error') || undefined };
+  }
+
+  async function rpc(a, b, who, role) {
+    if (a === 'find.search') return search(b);
+    if (a === 'find.status') return status();
+    if (a === 'find.link') return NASF.viewLink(b.path, { user: who.user, name: who.name || who.user }, ALLOWED, b.mode === 'view' ? 'view' : 'down');
+    if (a === 'find.refresh') {
+      if (role !== 'admin') return { ok: false, error: '관리자만 할 수 있어요.' };
+      build('직접'); return { ok: true, started: true };
+    }
+    return { ok: false, error: 'unknown action: ' + a };
+  }
+  return { rpc, build, search, status, ALLOWED };
 })();
 /* ══════════════════════════════════════════ 세무 자료 → MGRM-Doc (1.17.0)
    허브는 입력·계산하는 곳(원본), MGRM-Doc 은 신고·보관용 엑셀이 쌓이는 곳.
@@ -3418,6 +3591,13 @@ async function rpc_(b) {
     return r;
   }
   // NAS 파일 (관리자만 — PD_ALLOWED 에 없어서 위에서 이미 걸러짐)
+  // 자료 찾기 (관리자·PD)
+  if (a.startsWith('find.')) {
+    let r;
+    try { r = await FINDX.rpc(a, b, who, role); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+    if (a === 'find.link' && b.mode !== 'view') log_(who.user, role, a, b._ip, r && r.ok);
+    return r;
+  }
   if (a.startsWith('nas.')) {
     let r;
     try { r = await NASF.rpc(a, b, who); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
