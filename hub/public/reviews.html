@@ -43,6 +43,8 @@
   .upname{font-weight:700;font-size:13px;word-break:break-all;margin-bottom:8px}
   .upbar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}
   .upbar i{display:block;height:100%;width:0;background:var(--ci);transition:width .2s}
+  /* 프로젝트 방 위에 창으로 (1.26.0) */
+  body.embed>.wrap{display:none}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -231,9 +233,19 @@
 
 <script src="wct-core.js"></script>
 <script>
+/* 프로젝트 방 위에 창으로 띄울 때 (?embed=1 · 1.26.0): 목록은 숨기고 고른 창만, 창을 닫으면 방에 알림 */
+const EMB = new URLSearchParams(location.search).get('embed') === '1';
+if (EMB) {
+  document.documentElement.style.background = 'transparent';
+  document.body.style.background = 'transparent';
+  document.body.classList.add('embed');
+  const done = () => { if (parent !== window) parent.postMessage({ mgrm: 'frame-close' }, location.origin); };
+  ['pDlg', 'fDlg'].forEach((id) => $(id).addEventListener('close', done));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) done(); });
+}
 (async function boot() {
   if (!await WCT.requireAuth(true)) return;
-  mountHeader('리뷰 · 납품');
+  if (!EMB) mountHeader('리뷰 · 납품');
   await WCT.loadThenRefresh(renderAll);
   window.__onReload = renderAll;
   // 프로젝트 방에서 온 경우: ?open=키 (편집) · ?files=키 (납품 파일) · ?new=프로젝트ID (그 프로젝트로 새 리뷰)
@@ -244,7 +256,8 @@
     const hp = (WCT.data.projects || []).find((x) => x.id === Number(u.get('new')));
     NEW_PID = hp ? hp.id : 0; openProj(''); NEW_PID = 0; if (hp) $('pName').value = hp.name;
   }
-  if ([...u.keys()].length) history.replaceState(null, '', 'reviews.html');
+  if (EMB && !document.querySelector('dialog[open]')) { parent.postMessage({ mgrm: 'frame-close' }, location.origin); return; }
+  if ([...u.keys()].length && !EMB) history.replaceState(null, '', 'reviews.html');
 })();
 
 const R = () => (WCT.data && WCT.data.reviews) || { projects: [], comments: [], files: [], records: [], intakes: [], inquiries: [], unread: {} };

@@ -743,7 +743,7 @@ function projectDecide(p, D, take) {
     (R.projects || []).filter((r) => !r.projectId && r.active && n1 && (_normT(r.title).includes(n1) || n1.includes(_normT(r.title)) || (c1 && _normT(r.title).includes(c1))))
       .slice(0, 2).forEach((r) => out.push({ k: 'rev', kn: '리뷰', t: `리뷰 '${r.title} ${r.ver}' 을 이 프로젝트에 연결할까요?`, s: `리뷰 키 ${r.key}`, go: { t: '연결', link: r.key } }));
   }
-  if (take && take.unread) out.push({ k: 'take', kn: '테이크', t: `테이크 체크 새 코멘트 ${take.unread}개`, s: take.title, go: { t: '열기', href: `scripters.html?open=${encodeURIComponent(take.key)}` } });
+  if (take && take.unread) out.push({ k: 'take', kn: '테이크', t: `테이크 체크 새 코멘트 ${take.unread}개`, s: take.title, go: { t: '열기', tab: 'take' } });
   // 예산
   const M = projMoney(p, D), dd = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
   M.sales.filter((x) => x.status === '발행예정' && x.date && dd(t0, x.date) <= 3).forEach((x) =>

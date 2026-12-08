@@ -43,6 +43,12 @@
   .addrow{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
   .addrow input{flex:1;min-width:140px}
   .addrow select{width:auto}
+  /* 프로젝트 방 안에 띄울 때 (?embed=1&pid=) — 그 프로젝트 것만 */
+  body.embed{background:var(--bg)}
+  body.embed .wrap{max-width:none;margin:0;padding:12px 14px 30px}
+  body.embed .wrap>.card{border:0;box-shadow:none;padding:0;margin:0;background:none}
+  body.embed .ttl,body.embed .flt,body.embed #orphans,body.embed .rhead{display:none}
+  @media(max-width:640px){body.embed .wrap{padding:8px 2px 24px} .pg .body{padding:2px 10px 12px} .mem{overflow-x:auto} .mem th,.mem td{white-space:nowrap}}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -53,7 +59,7 @@
 <div class="wrap">
   <div class="card">
     <div class="bar">
-      <h2 style="margin:0;flex:1">테이크 체크</h2>
+      <h2 class="ttl" style="margin:0;flex:1">테이크 체크</h2>
       <button class="b" id="btnNew">＋ 새 페이지</button>
     </div>
     <details class="note" style="cursor:pointer"><summary style="font-weight:600">사용 방법</summary>
@@ -65,7 +71,7 @@
       회차 폴더는 프로젝트의 촬영 회차를 보고 만들어요. 회차를 새로 넣었으면 <b>회차 폴더 만들기</b>를 누르세요.
     </details>
     <div class="msg bad hide" id="notReady"></div>
-    <div class="addrow" style="margin:0 0 12px">
+    <div class="addrow flt" style="margin:0 0 12px">
       <input id="q" placeholder="작품 이름이나 코드로 찾기" autocomplete="off">
       <select id="flt"><option value="on">진행 중</option><option value="off">만료·닫힘·완료</option><option value="all">전체</option></select>
     </div>
@@ -145,11 +151,16 @@
 <script src="wct-core.js"></script>
 <script>
 let PAGES = [], DIR = '', EDIT = '', SHARE = 'Web/take';
+const EMB = new URLSearchParams(location.search).get('embed') === '1';           // 프로젝트 방 안 (1.26.0)
+const EPID = Number(new URLSearchParams(location.search).get('pid')) || 0;
+if (EMB) document.body.classList.add('embed');
+let REFRESHED = 0;
 const ROLE = { scripter: '스크립터', viewer: '보기·코멘트' };
 
 (async function boot() {
   if (!await WCT.requireAuth(true)) return;
-  mountHeader('테이크 체크');
+  if (!EMB) mountHeader('테이크 체크');
+  else $('btnNew').classList.add('hide');
   window.__onReload = refresh;
   const loading = WCT.load(false).catch(() => {});   // 프로젝트 목록 (새 페이지 만들 때)
   await refresh();
@@ -163,8 +174,10 @@ async function refresh() {
     PAGES = (j.pages || []).map((x) => Object.assign(x, { link: location.origin + '/take.html?p=' + x.key })); DIR = j.dir || ''; if (DIR) SHARE = 'Web/' + DIR.replace(/\/+$/, '').split('/').pop();
     $('notReady').classList.toggle('hide', !!j.ready);
     $('notReady').textContent = `NAS 테이크 체크 폴더(${DIR})에 쓸 수 없어요. Container Station 에서 Web 공유 폴더 연결을 확인해 주세요.`;
+    if (EMB && !OPEN) { const mine = PAGES.find((x) => x.projectId === EPID); if (mine) OPEN = mine.key; }
     render();
-    loadOrphans();
+    if (!EMB) loadOrphans();
+    else if (REFRESHED++ && parent !== window) parent.postMessage({ mgrm: 'take-changed' }, location.origin);   // 방의 요약·기록 다시 읽기
   } catch (e) { $('pgList').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; }
 }
 // ③ 주인 없는 폴더 (지운 페이지·프로젝트가 남긴 영상 폴더)
@@ -200,8 +213,14 @@ window.togglePg = (k) => { OPEN = OPEN === k ? '' : k; render();
 
 function render() {
   const q = $('q').value.trim().toLowerCase(), f = $('flt').value;
-  let list = PAGES.filter((p) => f === 'all' || (f === 'on' ? isOn(p) : !isOn(p)) || p.key === OPEN);
-  if (q) list = list.filter((p) => (p.title + ' ' + p.code + ' ' + p.key).toLowerCase().includes(q));
+  let list = EMB ? PAGES.filter((p) => p.projectId === EPID) : PAGES.filter((p) => f === 'all' || (f === 'on' ? isOn(p) : !isOn(p)) || p.key === OPEN);
+  if (EMB && !list.length) {
+    $('pgList').innerHTML = `<div class="note">이 프로젝트의 테이크 체크 페이지가 아직 없어요.<br>
+      만들면 NAS <b>${SHARE}/</b> 안에 작품 폴더와 회차 폴더가 생기고, 명단에 사람을 넣어 링크를 보낼 수 있어요.
+      <div style="margin-top:10px"><button class="b sm" onclick="openDlg('')">＋ 테이크 체크 만들기</button></div></div>`;
+    return;
+  }
+  if (q && !EMB) list = list.filter((p) => (p.title + ' ' + p.code + ' ' + p.key).toLowerCase().includes(q));
   list.sort((a, b) => String(b.lastAt || b.createdAt || '').localeCompare(String(a.lastAt || a.createdAt || '')));
   const offN = PAGES.filter((p) => !isOn(p)).length;
   const head = list.length ? `<div class="rhead"><span>작품</span><span>상태</span><span>진행 (표시/클립)</span><span>새 코멘트</span><span>명단</span><span>마지막 활동</span></div>` : '';
@@ -271,6 +290,7 @@ function render() {
         </select>
         ${p.unread ? `<button class="g sm" onclick="markRead('${esc(p.key)}')">코멘트 읽음</button>` : ''}
         <button class="g sm" onclick="openDlg('${esc(p.key)}')">편집</button>
+        ${!EMB && p.projectId ? `<a class="g sm" style="text-decoration:none;display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px" href="projects.html#p${p.projectId}/take">프로젝트 방 →</a>` : ''}
       </div></div></div>`;
   }).join('') : `<div class="dim">${PAGES.length ? '조건에 맞는 작품이 없어요.' : '테이크 체크 페이지가 없어요. [새 페이지]로 만들어 보세요.'}</div>`)
     + (f === 'on' && offN ? `<div class="dim" style="font-size:12px;margin-top:8px">만료·닫힘·완료 ${offN}개는 숨겨져 있어요. 위에서 '만료·닫힘·완료'나 '전체'를 고르면 보여요.</div>` : '');
@@ -483,8 +503,9 @@ function openDlg(k) {
   const projs = ((WCT.data && WCT.data.projects) || []).filter((x) => x.active !== false || x.id === p.projectId).slice().reverse();
   $('dProj').innerHTML = (k ? '' : '<option value="">프로젝트 고르기…</option>') + projs.map((x) =>
     `<option value="${x.id}">${x.code ? '[' + esc(x.code) + '] ' : ''}${esc(x.name)}${x.client ? ' · ' + esc(x.client) : ''}</option>`).join('');
-  $('dProj').value = k ? String(p.projectId) : '';
-  $('dProj').disabled = !!k;
+  $('dProj').value = k ? String(p.projectId) : (EMB ? String(EPID) : '');
+  $('dProj').disabled = !!k || EMB;
+  if (!k && EMB) $('dProj').onchange();
   $('dTitle').textContent = k ? `편집 · ${p.title}` : '새 스크립터 페이지';
   $('dName').value = p.title;
   $('dUntil').value = p.until || ''; $('dActive').checked = !!p.active; $('dMemo').value = p.memo;

@@ -159,6 +159,11 @@
   .bform>div{display:flex;flex-direction:column}
   .prow2{display:grid;grid-template-columns:92px 1fr 110px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
   .prow2 input{padding:5px 8px;font-size:12.5px;text-align:right}
+  /* 테이크 체크 탭 · 리뷰·납품 편집 창 (1.26.0) — 같은 허브 화면을 embed 로 띄움 */
+  .tframe{display:block;width:100%;height:calc(100vh - 250px);min-height:520px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
+  @media(max-width:640px){.tframe{border:0;border-radius:0;margin:0 -22px;width:calc(100% + 44px)}}
+  .hframe{position:fixed;inset:0;z-index:95;background:transparent}
+  .hframe iframe{width:100%;height:100%;border:0;background:transparent}
   /* 기록 탭 (1.26.0) */
   .hday{font-size:12px;font-weight:800;color:var(--dim);margin:16px 0 4px;padding-bottom:4px;border-bottom:1.5px solid var(--fg)}
   .hrow{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}
@@ -281,6 +286,11 @@
   <div class="pane" data-pane="sch">
     <div id="dShoots"></div>
     <div id="dTake"></div>
+  </div>
+
+  <!-- 테이크 체크 (관리자) — 테이크 체크 화면을 이 프로젝트 것만 보이게 안에 띄움 -->
+  <div class="pane" data-pane="take">
+    <iframe id="rTakeF" class="tframe" title="테이크 체크"></iframe>
   </div>
 
   <!-- 작업 -->
@@ -758,7 +768,7 @@ window.openProject = (id) => {
   renderTasks();
   const fresh = !$('dlg').open || $('dlg').dataset.pid !== String(p.id);
   $('dlg').dataset.pid = String(p.id);
-  if (fresh) { TAKE = null; FDIR = ''; HIST = null; HIST_PID = 0; BUDF = ''; HKIND = ''; }
+  if (fresh) { TAKE = null; FDIR = ''; HIST = null; HIST_PID = 0; BUDF = ''; HKIND = ''; const tf = $('rTakeF'); tf.dataset.pid = ''; tf.src = 'about:blank'; }
   roomShow();
   if (document.activeElement && document.activeElement.closest('#dlg')) document.activeElement.blur();
   renderRoom();
@@ -772,7 +782,7 @@ window.openProject = (id) => {
    프로젝트를 누르면 팝업 대신 이 화면 전체가 그 프로젝트의 '방'이 되고, 탭으로 나눠 봅니다.
    개요(확인할 것 · 다음 할 일 · 외부 접속 · 프로젝트 정보) / 일정·회차 / 작업 / 파일 / 리뷰·납품 / 예산
    주소: projects.html#p12 (개요) · #p12/files · #p12/rev … — 홈이나 다른 화면에서 바로 그 탭으로 올 수 있어요 */
-const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['task', '작업'], ['files', '파일'], ['rev', '리뷰·납품', 1], ['bud', '예산', 1], ['log', '기록']];
+const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['take', '테이크 체크', 1], ['task', '작업'], ['files', '파일'], ['rev', '리뷰·납품', 1], ['bud', '예산', 1], ['log', '기록']];
 let ROOM_TAB = 'ov', TAKE = null, FDIR = '', FSTAT = null;
 const roomOpen = () => $('dlg').classList.contains('room') && $('dlg').open && CUR;
 const revsOf = (pid) => ((WCT.data.reviews || {}).projects || []).filter((r) => r.projectId === pid);
@@ -792,6 +802,7 @@ function setTab(t, keepScroll) {
   if (t === 'rev') renderRev();
   if (t === 'bud') renderBudget();
   if (t === 'log') { renderLog(); loadHist(); }
+  if (t === 'take') loadTakeFrame();
   if (!keepScroll) window.scrollTo(0, 0);
 }
 function renderTabs() {
@@ -801,7 +812,7 @@ function renderTabs() {
   const keys = revsOf(CUR.id).map((r) => r.key);
   const R = WCT.data.reviews || {};
   const nRev = (R.comments || []).filter((c) => keys.includes(c.key) && !c.read).length + (R.records || []).filter((c) => keys.includes(c.key) && !c.read).length;
-  const em = { task: late ? `<em>${late}</em>` : '', rev: nRev ? `<em>${nRev}</em>` : '', sch: TAKE && TAKE.unread ? `<em>${TAKE.unread}</em>` : '' };
+  const em = { task: late ? `<em>${late}</em>` : '', rev: nRev ? `<em>${nRev}</em>` : '', take: TAKE && TAKE.unread ? `<em>${TAKE.unread}</em>` : '' };
   $('rTabs').innerHTML = ROOM_TABS.filter((x) => !x[2] || WCT.isAdmin())
     .map(([k, n]) => `<button type="button" class="${k === ROOM_TAB ? 'on' : ''}" onclick="setTab('${k}')">${n}${em[k] || ''}</button>`).join('');
 }
@@ -825,7 +836,7 @@ function decideItems() { return projectDecide(CUR, WCT.data, TAKE || takeOf(CUR.
 function goAttr(g) {
   if (!g) return '';
   const js = g.link ? `linkReview(${JSON.stringify(g.link)})`
-    : g.href ? `location.href=${JSON.stringify(g.href)}`
+    : g.href ? `roomGo(${JSON.stringify(g.href)})`
     : g.el ? `setTab('${g.tab || 'ov'}');document.getElementById('${g.el}').scrollIntoView({behavior:'smooth',block:'center'})`
     : `setTab('${g.tab}')`;
   return `<button class="g sm" type="button" onclick="${esc(js)}">${esc(g.t)}</button>`;
@@ -888,6 +899,44 @@ function renderExt() {
   box.innerHTML = `<h3>외부 접속</h3>${revHtml || `<div class="ext"><div class="h"><b>리뷰 · 납품</b><span class="pill">연결 안 됨</span></div>
       <div class="acts"><a class="g sm lbtn" href="reviews.html?new=${CUR.id}">새 리뷰 만들기</a><button class="g sm" type="button" onclick="setTab('rev')">기존 리뷰 연결</button></div></div>`}${takeHtml}`;
 }
+
+/* ══════════════ 테이크 체크 · 리뷰·납품을 프로젝트 방 안에서 (1.26.0) ══════════════
+   권한은 그대로 (관리자만). 테이크 체크는 탭 안에, 리뷰 편집·납품 파일·새 리뷰는 방 위에 창으로 띄움.
+   방 안의 scripters.html·reviews.html 링크는 모두 여기로 돌림 */
+function loadTakeFrame() {
+  const f = $('rTakeF');
+  if (!CUR || f.dataset.pid === String(CUR.id)) return;
+  f.dataset.pid = String(CUR.id);
+  f.src = 'scripters.html?embed=1&pid=' + CUR.id;
+}
+function hubFrame(url) {
+  closeHubFrame();
+  const d = document.createElement('div'); d.className = 'hframe'; d.id = 'hFrame';
+  d.innerHTML = `<iframe title="리뷰 · 납품" allowtransparency="true"></iframe>`;
+  d.firstChild.src = url + (url.includes('?') ? '&' : '?') + 'embed=1';
+  document.body.appendChild(d);
+}
+function closeHubFrame() { const d = $('hFrame'); if (d) d.remove(); }
+window.roomGo = (href) => {
+  if (/^reviews\.html\?/.test(href)) return hubFrame(href);
+  if (/^scripters\.html\?/.test(href)) return setTab('take');
+  location.href = href;
+};
+$('dlg').addEventListener('click', (e) => {
+  const a = e.target.closest('a[href]');
+  if (!a || !roomOpen()) return;
+  const h = a.getAttribute('href');
+  if (/^(reviews|scripters)\.html\?/.test(h)) { e.preventDefault(); roomGo(h); }
+});
+let takeT = null;
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || !e.data.mgrm) return;
+  if (e.data.mgrm === 'frame-close') {
+    closeHubFrame();
+    WCT.load(true).then(() => { if (CUR) CUR = WCT.data.projects.find((x) => x.id === CUR.id) || CUR; renderRoom(); }).catch(() => {});
+  }
+  if (e.data.mgrm === 'take-changed') { clearTimeout(takeT); takeT = setTimeout(() => { if (roomOpen()) { renderTake(); loadHist(); } }, 300); }
+});
 
 /* ══════════════ 예산 탭 (관리자, 1.26.0) ══════════════
    예산 = 계약금액(부가세 별도). 들어올 돈 = 이 프로젝트에 묶인 세금계산서(매출), 나간 돈 = 지급(인건비) + 매입.
