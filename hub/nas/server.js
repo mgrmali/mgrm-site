@@ -15,6 +15,7 @@
                                               촬영 회차 장비 체크, 홈 '오늘·내일'(calendar.agenda — MGRM 캘린더 전부 읽기)
     11. 세금계산서 자동 등록 (1.28.0)         홈택스 목록 엑셀 → 매출·매입(승인번호로 중복 막음, 거래처 자동 등록)
                                               메일 알림 → '계산서메일' (Gmail 읽기 전용, 워크스페이스 도메인 전체 위임 필요, 30분마다)
+    12. 문진 현장 DIT 나눔 (1.28.0 PR) + 세금계산서 자동 등록을 한 파일로 합침 (1.29.0)
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -30,7 +31,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.28.0';
+const VERSION = 'hub-store 1.29.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
