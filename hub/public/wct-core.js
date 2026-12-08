@@ -313,6 +313,7 @@ const WCT = {
     }
     WCT.data = await WCT.api('bootstrap', force ? { fresh: true } : {});
     if (WCT.data.role) WCT.role = WCT.data.role;
+    try { sideUpdate(WCT.data); } catch {}
     if (WCT.data.me) WCT.me = WCT.data.me;
     try {
       sessionStorage.setItem('wct_data', JSON.stringify({ at: Date.now(), d: WCT.data }));
@@ -333,6 +334,7 @@ const WCT = {
 
     if (fresh) {
       WCT.data = fresh;
+      try { sideUpdate(WCT.data); } catch {}
       render();
       // 캐시가 꽤 지났을 때만 뒤에서 한 번 갱신합니다
       const raw = sessionStorage.getItem('wct_data');
@@ -662,6 +664,7 @@ const SIDE_MENU = [
     { h: 'https://diary.mgrm.kr/', t: '컬러 다이어리', ext: 1 }] },
   { g: '경영 · 세무', a: 1, items: [
     { h: 'invoices.html', t: '세금계산서', b: 'badgeInv' },
+    { h: 'contacts.html', t: '거래처 · 연락처', b: 'badgeCon' },
     { h: 'withholding.html', t: '원천징수', b: 'badgeWht' },
     { h: 'papers.html', t: '회사 서류', b: 'badgePap' },
     { h: 'vault.html', t: '금고', b: 'badgeVault' }] },
@@ -676,10 +679,11 @@ function mountSide() {
   nav.className = 'side'; nav.id = '__side';
   nav.innerHTML = `
     <a class="sbrand" href="admin.html" title="허브 홈"><img src="logo.png" alt="맹그라미"><span>업무 허브</span></a>
+    <button class="sfind" id="__find" type="button"><span>찾기</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
     <div class="sgroups">${SIDE_MENU.filter((g) => admin || !g.a).map((g) => `
       <div class="sg">${g.g ? `<div class="sgh">${esc(g.g)}</div>` : ''}
         ${g.items.filter((x) => admin || !x.a).map((x) => `<a class="si${x.h === here ? ' on' : ''}" href="${x.h}"${x.ext ? ' target="_blank" rel="noopener"' : ''}>
-          <b>${esc(x.t)}${x.ext ? ' <i class="ext">↗</i>' : ''}</b>${x.b ? `<em id="${x.b}">${saved[x.b] || ''}</em>` : ''}</a>`).join('')}
+          <b>${esc(x.t)}${x.ext ? ' <i class="ext">↗</i>' : ''}</b>${x.b ? `<em id="${x.b}">${saved[x.b] || ''}</em>` : ''}</a>${x.h === 'projects.html' ? '<div class="ssub" id="__sproj"></div>' : ''}`).join('')}
       </div>`).join('')}
     </div>
     <div class="sfoot">
@@ -691,7 +695,139 @@ function mountSide() {
   document.body.insertBefore(dim, nav.nextSibling);
   document.body.classList.add('has-side');
   $('__lock').onclick = () => WCT.lock();
+  $('__find').onclick = () => quickFind();
+  const D = WCT.data || (() => { try { return JSON.parse(sessionStorage.getItem('wct_data') || 'null').d; } catch { return null; } })();
+  if (D) { try { sideUpdate(D); } catch {} }
 }
+
+/* ───────── 왼쪽 메뉴 알림 — 어느 화면에서든 같은 계산 (예전엔 홈에서만 계산) */
+const _dd = (s) => dday(new Date(s + 'T00:00:00'));
+const _bd = (txt, hot) => `<span class="badge${hot ? ' ' + hot : ''}">${txt}</span>`;
+function sideBadges(D) {
+  const o = {}, admin = WCT.isAdmin();
+  const act = (D.projects || []).filter((p) => p.active !== false && p.stage !== '완료');
+  const soon = act.filter((p) => p.due && _dd(p.due).left <= 7);
+  o.badgeProj = soon.length ? _bd(soon.some((p) => _dd(p.due).left < 0) ? '마감 초과' : `마감 임박 ${soon.length}건`,
+    soon.some((p) => _dd(p.due).left < 0) ? 'bad' : 'hot') : act.length ? _bd(`진행 ${act.length}`) : '';
+  o.badgeBoard = (D.board || []).some((p) => p.pinned) ? _bd('고정 글', 'hot') : '';
+  const s = D.scripter || {};
+  o.badgeScr = s.unread ? _bd(`새 코멘트 ${s.unread}`, 'hot') : s.pages ? _bd(`${s.pages}개 열림`) : '';
+  const u = (D.reviews && D.reviews.unread) || {}, parts = [];
+  if (u.comments) parts.push(`코멘트 ${u.comments}`);
+  if (u.records) parts.push(`수령 ${u.records}`);
+  if (u.intakes) parts.push(`문진 ${u.intakes}`);
+  if (u.inquiries) parts.push(`문의 ${u.inquiries}`);
+  const open = ((D.reviews && D.reviews.projects) || []).filter((p) => p.active).length;
+  o.badgeRev = parts.length ? _bd(`새 ${parts.join(' · ')}`, 'hot') : open ? _bd(`리뷰 ${open}건 열림`) : '';
+  o.badgeVault = (D.vault || []).length ? _bd(`${D.vault.length}개`) : '';
+  const unpaid = (D.sales || []).filter((x) => x.status === '발행완료');
+  const plan = (D.sales || []).filter((x) => x.status === '발행예정');
+  o.badgeInv = plan.length ? _bd(`미발행 ${plan.length}건`, 'bad')
+    : unpaid.length ? _bd(`미수 ${won(unpaid.reduce((a, x) => a + x.total, 0))}원`, 'hot') : '';
+  o.badgeCon = (D.vendors || []).length ? _bd(`${D.vendors.length}곳`) : '';
+  if (admin) {
+    const items = [];
+    const done = new Set((D.wht || []).filter((w) => w.hometax).map((w) => w.payYm));
+    [...new Set((D.payments || []).filter((p) => p.status !== '예정').map((p) => (p.payDate || '').slice(0, 7)).filter(Boolean))]
+      .filter((m) => !done.has(m)).forEach((m) => items.push(dday(whtDeadline(m))));
+    const un = {};
+    (D.payments || []).filter((p) => p.status === '지급완료').forEach((p) => { const m = payMonth(p); if (m) un[m] = 1; });
+    Object.keys(un).forEach((ym) => items.push(dday(stmtDeadline(ym))));
+    const urgent = items.filter((d) => d.left <= 7);
+    o.badgeWht = urgent.length ? _bd(urgent.some((d) => d.left < 0) ? '기한 초과' : `마감 임박 ${urgent.length}건`,
+      urgent.some((d) => d.left < 0) ? 'bad' : 'hot') : '';
+  }
+  return o;
+}
+function sideUpdate(D) {
+  if (!D || !$('__side')) return;
+  const o = sideBadges(D);
+  Object.keys(o).forEach((k) => { if ($(k)) $(k).innerHTML = o[k]; });
+  try { sessionStorage.setItem('wct.side', JSON.stringify(o)); } catch {}
+  // 진행 중 프로젝트 바로가기 (마감 가까운 순, 최대 7개)
+  const box = $('__sproj');
+  if (!box) return;
+  const cur = location.pathname.endsWith('projects.html') ? (location.hash.match(/^#p(\d+)/) || [])[1] : '';
+  const act = (D.projects || []).filter((p) => p.active !== false && p.stage !== '완료')
+    .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || b.id - a.id);
+  box.innerHTML = act.slice(0, 7).map((p) => {
+    const d = p.due ? _dd(p.due) : null;
+    return `<a class="sp${String(p.id) === cur ? ' on' : ''}" href="projects.html#p${p.id}" title="${esc(p.name)}">
+      <span>${p.code ? `<i>${esc(p.code)}</i>` : ''}${esc(p.name)}</span>${d && d.left <= 7 ? `<em style="color:${d.color}">${d.text}</em>` : ''}</a>`;
+  }).join('') + (act.length > 7 ? `<a class="sp more" href="projects.html">＋ ${act.length - 7}개 더</a>` : '');
+}
+
+/* ───────── 빠른 찾기 (⌘K / Ctrl+K) — 메뉴 · 프로젝트 · 거래처 · NAS 파일 */
+function quickFind() {
+  let d = $('__qk');
+  if (!d) {
+    d = document.createElement('dialog');
+    d.id = '__qk'; d.className = 'qk';
+    d.innerHTML = `<input id="__qki" placeholder="메뉴 · 프로젝트 · 거래처 · 서버 파일 이름" autocomplete="off" spellcheck="false">
+      <div class="qkl" id="__qkl"></div>
+      <div class="qkh"><span>↑↓ 고르기</span><span>Enter 열기</span><span>Esc 닫기</span></div>`;
+    document.body.appendChild(d);
+    const inp = $('__qki');
+    let sel = 0, list = [], tm, seq = 0;
+    const draw = () => {
+      $('__qkl').innerHTML = list.length ? list.map((x, i) => (x.hd ? `<div class="qkg">${esc(x.hd)}</div>` : '') +
+        `<a class="qki${i === sel ? ' on' : ''}" data-i="${i}" href="${x.h}"${x.ext ? ' target="_blank" rel="noopener"' : ''}>
+          <b>${esc(x.t)}</b><span>${esc(x.s || '')}</span></a>`).join('')
+        : `<div class="qke">${inp.value.trim() ? '찾는 중이거나 결과가 없어요.' : '무엇이든 이름으로 찾아요.'}</div>`;
+      const on = $('__qkl').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    };
+    const local = (q) => {
+      const D = WCT.data || {}, admin = WCT.isAdmin(), out = [];
+      const hit = (...t) => !q || t.join(' ').toLowerCase().includes(q);
+      const pages = [];
+      SIDE_MENU.forEach((g) => { if (g.a && !admin) return; g.items.forEach((x) => { if (x.a && !admin) return;
+        if (hit(x.t, g.g || '')) pages.push({ t: x.t, s: g.g || '', h: x.h, ext: x.ext }); }); });
+      pages.slice(0, q ? 6 : 4).forEach((x, i) => out.push(Object.assign(i ? {} : { hd: '메뉴' }, x)));
+      const pr = (D.projects || []).filter((p) => hit(p.name, p.client, p.code))
+        .sort((a, b) => ((b.active !== false && b.stage !== '완료') - (a.active !== false && a.stage !== '완료')) || b.id - a.id).slice(0, 6);
+      pr.forEach((p, i) => out.push(Object.assign(i ? {} : { hd: '프로젝트' }, { t: (p.code ? `[${p.code}] ` : '') + p.name,
+        s: [p.client, p.stage].filter(Boolean).join(' · '), h: 'projects.html#p' + p.id })));
+      if (admin && q) (D.vendors || []).filter((v) => hit(v.company, v.manager, v.email, v.phone || '')).slice(0, 4)
+        .forEach((v, i) => out.push(Object.assign(i ? {} : { hd: '거래처' }, { t: v.company,
+          s: [v.manager, v.phone, v.email].filter(Boolean).join(' · '), h: 'contacts.html#v' + v.id })));
+      return out;
+    };
+    const run = () => {
+      const q = inp.value.trim().toLowerCase();
+      list = local(q); sel = 0; draw();
+      clearTimeout(tm);
+      if (q.length < 2) return;
+      const my = ++seq;
+      tm = setTimeout(async () => {
+        try {
+          const j = await WCT.api('find.search', { q, limit: 8 });
+          if (my !== seq) return;
+          (j.items || []).slice(0, 8).forEach((f, i) => {
+            const dir = f.isdir ? f.path : (f.dir || f.path.split('/').slice(0, -1).join('/'));
+            list.push(Object.assign(i ? {} : { hd: '서버 파일' }, { t: (f.isdir ? '📁 ' : '') + f.name, s: dir,
+              h: 'find.html?' + new URLSearchParams(f.isdir ? { dir: f.path } : { q: f.name, dir }) }));
+          });
+          draw();
+        } catch {}
+      }, 250);
+    };
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault();
+        sel = Math.max(0, Math.min(list.length - 1, sel + (e.key === 'ArrowDown' ? 1 : -1))); draw(); }
+      else if (e.key === 'Enter' && list[sel]) { e.preventDefault(); const x = list[sel];
+        if (x.ext) window.open(x.h, '_blank'); else { d.close(); location.href = x.h; } }
+    });
+    $('__qkl').addEventListener('click', () => d.close());
+    d._run = run;
+  }
+  if (d.open) return;
+  $('__qki').value = '';
+  d.showModal(); d._run(); $('__qki').focus();
+}
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K') && $('__side')) { e.preventDefault(); quickFind(); }
+});
 /** 홈에서 계산한 알림을 다른 화면에서도 보이게 저장 */
 function saveSideBadges() {
   const o = {};
@@ -765,3 +901,4 @@ function closeDlg(d) {
     if (ask && !confirm(ask)) e.preventDefault(); else { delete d.dataset.dirty; delete d.dataset.ask; }
   }, true);
 })();
+window.addEventListener('hashchange', () => { try { sideUpdate(WCT.data); } catch {} });

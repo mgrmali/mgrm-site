@@ -78,6 +78,26 @@
   .shoot.done{color:var(--dim)}
   .shoot.cancel{color:var(--faint);text-decoration:line-through}
   .shoot .sub{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shoot{grid-template-columns:62px 92px 1fr auto auto}
+  .gearb{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 7px;font:inherit;font-size:11px;color:var(--dim);cursor:pointer;white-space:nowrap}
+  .gearb:hover{border-color:var(--fg);color:var(--fg)}
+  .gearb.ok{color:var(--ok);border-color:var(--ok)}
+  .gearb.part{color:var(--warn);border-color:var(--warn)}
+  .gl{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13.5px;cursor:pointer}
+  .gl input{width:18px;height:18px;margin:0;flex:none}
+  .gl.on span{color:var(--dim);text-decoration:line-through}
+  .gl .x{margin-left:auto;border:0;background:none;color:var(--faint);cursor:pointer}
+  .ctc{font-size:12px;color:var(--dim);margin-top:4px}
+  .ctc a{color:var(--fg)} .ctc a:hover{color:var(--ci-a)}
+  .qrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .qrow:last-child{border-bottom:0}
+  .qrow .v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;font-weight:700;min-width:30px}
+  .qrow .n{font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
+  #profit table{font-size:12.5px} #profit td.n,#profit th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #profit tbody tr{cursor:pointer} #profit tbody tr:hover{background:var(--soft)}
+  #profit tfoot td{font-weight:800;border-top:1.5px solid var(--fg)}
+  .mbar{height:5px;background:var(--soft);border-radius:3px;overflow:hidden;min-width:60px}
+  .mbar i{display:block;height:100%;background:var(--ci)}
   .pvt{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
   .pvt td,.pvt th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
   .tag{font-size:10.5px;padding:1px 6px;border-radius:10px;border:1px solid var(--line)}
@@ -108,10 +128,12 @@
       <input type="checkbox" id="showDone" style="width:auto"> 완료 포함
     </label>
     <span style="flex:1"></span>
-    <span class="dim" style="font-size:12px">카드를 끌어서 단계를 옮길 수 있습니다</span>
+    <span class="dim" id="dndTip" style="font-size:12px">카드를 끌어서 단계를 옮길 수 있습니다</span>
+    <button class="g sm adminOnlyField" id="profitBtn">💰 수익 보기</button>
   </div>
 
   <div class="board" id="board"></div>
+  <div id="profit" class="hide"></div>
 </div>
 
 <!-- 프로젝트 상세 -->
@@ -121,6 +143,7 @@
       <div style="flex:1;min-width:0">
         <h2 id="dTitle" style="margin-bottom:4px">프로젝트</h2>
         <div class="dim" id="dSub" style="font-size:12.5px"></div>
+        <div class="ctc" id="dContact"></div>
       </div>
       <button class="b sm" id="dSave">저장</button>
       <button class="g sm" onclick="closeDlg($('dlg'))">닫기</button>
@@ -143,6 +166,7 @@
   <textarea id="dMemo" style="min-height:70px" data-track></textarea>
 
   <div id="dCost" class="note" style="margin-top:14px"></div>
+  <div id="dQuote"></div>
 
   <div id="dShoots"></div>
   <div id="dTake"></div>
@@ -270,7 +294,28 @@
   <div class="msg hide" id="lMsg"></div>
 </dialog>
 
+<!-- 촬영 장비 체크 -->
+<dialog id="gDlg" style="max-width:460px">
+  <div style="display:flex;gap:10px;align-items:flex-start">
+    <div style="flex:1;min-width:0"><h2 id="gT" style="margin:0">장비 체크</h2><div class="dim" id="gSub" style="font-size:12px;margin-top:3px"></div></div>
+    <button class="g sm" onclick="$('gDlg').close()">닫기</button>
+  </div>
+  <div style="margin:10px 0 4px;font-size:12.5px" id="gCnt"></div>
+  <div id="gList"></div>
+  <div class="bar" style="margin-top:10px">
+    <input id="gNew" placeholder="장비 추가 후 Enter" style="flex:1;min-width:150px">
+  </div>
+  <div class="bar" style="margin-top:4px">
+    <button class="g sm" id="gAll">전부 체크</button>
+    <button class="g sm" id="gNone">체크 풀기</button>
+    <span style="flex:1"></span>
+    <button class="g sm" id="gTpl" title="지금 목록을 다음 회차들의 기본 목록으로">기본 목록으로 저장</button>
+  </div>
+  <div class="dim" style="font-size:11.5px;margin-top:6px">누르는 즉시 저장돼요. 같은 회차를 여러 사람이 같이 봐도 돼요.</div>
+</dialog>
+
 <script src="wct-core.js"></script>
+<script src="quote.js"></script>
 <script>
 const STAGES = [
   { key: '프리',    color: '#482583', desc: '기획 · 준비' },
@@ -372,7 +417,22 @@ function codeTaken(code, exceptId) {
   $('lYear').addEventListener('change', () => loadFolders($('lYear').value));
   $('newTask').addEventListener('keydown', (e) => { if (e.key === 'Enter') addTask(); });
 
+  $('profitBtn').onclick = () => {
+    PROFIT = !PROFIT;
+    $('profitBtn').textContent = PROFIT ? '📋 보드 보기' : '💰 수익 보기';
+    $('board').style.display = PROFIT ? 'none' : ''; $('profit').classList.toggle('hide', !PROFIT);
+    $('dndTip').classList.toggle('hide', PROFIT);
+    render();
+  };
+  $('dlg').addEventListener('close', () => {
+    if (/^#p\d+/.test(location.hash)) history.replaceState(null, '', location.pathname);
+    try { sideUpdate(WCT.data); } catch {}
+  });
+  const hashOpen = () => { const m = location.hash.match(/^#p(\d+)/); if (m && (!CUR || CUR.id !== +m[1] || !$('dlg').open)) openProject(+m[1]); };
+  window.addEventListener('hashchange', hashOpen);
+
   await WCT.loadThenRefresh(render);
+  hashOpen();
 })();
 
 const tasksOf = (pid) => (WCT.data.tasks || []).filter((t) => t.projectId === pid);
@@ -439,6 +499,35 @@ function render() {
   }).join('');
 
   bindDnD();
+  if (PROFIT) renderProfit(list);
+}
+
+/* ─────────── 수익 보기 (관리자) — 프로젝트별 매출 − 인건비 − 매입 */
+let PROFIT = false;
+function renderProfit(list) {
+  const rows = list.map((p) => {
+    const lb = laborOf(p.name), mo = moneyOf(p.name);
+    const rev = mo.sales || p.amount || 0, cost = lb.gross + mo.purchases;
+    return { p, lb, mo, rev, est: !mo.sales && !!p.amount, cost, m: rev - cost };
+  }).sort((a, b) => b.rev - a.rev);
+  const S = rows.reduce((a, r) => ({ rev: a.rev + r.rev, sale: a.sale + r.mo.sales, lab: a.lab + r.lb.gross, buy: a.buy + r.mo.purchases, m: a.m + r.m }),
+    { rev: 0, sale: 0, lab: 0, buy: 0, m: 0 });
+  const pct = (m, r) => r ? Math.round(m / r * 100) + '%' : '';
+  $('profit').innerHTML = `<table><thead><tr><th>프로젝트</th><th>단계</th><th class="n">계약</th><th class="n">매출</th><th class="n">인건비</th><th class="n">매입</th><th class="n">남은 금액</th><th class="n">비율</th><th style="width:90px"></th></tr></thead>
+    <tbody>${rows.map((r) => `<tr onclick="openProject(${r.p.id})">
+      <td>${r.p.code ? `<span class="dim" style="font-size:11px">[${esc(r.p.code)}]</span> ` : ''}${esc(r.p.name)}<div class="dim" style="font-size:11px">${esc(r.p.client || '')}</div></td>
+      <td class="dim">${esc(r.p.stage)}</td>
+      <td class="n dim">${r.p.amount ? won(r.p.amount) : ''}</td>
+      <td class="n">${r.mo.sales ? won(r.mo.sales) : r.est ? '<span class="dim" title="매출 등록 전 — 계약금액으로 계산">(계약)</span>' : ''}</td>
+      <td class="n">${r.lb.gross ? won(r.lb.gross) : ''}</td>
+      <td class="n">${r.mo.purchases ? won(r.mo.purchases) : ''}</td>
+      <td class="n" style="font-weight:700;color:${r.m >= 0 ? 'var(--ok)' : 'var(--bad)'}">${r.rev || r.cost ? won(r.m) : ''}</td>
+      <td class="n">${pct(r.m, r.rev)}</td>
+      <td>${r.rev ? `<div class="mbar"><i style="width:${Math.max(0, Math.min(100, Math.round(r.m / r.rev * 100)))}%"></i></div>` : ''}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>합계 ${rows.length}건</td><td></td><td></td><td class="n">${won(S.sale)}</td><td class="n">${won(S.lab)}</td><td class="n">${won(S.buy)}</td>
+      <td class="n" style="color:${S.m >= 0 ? 'var(--ok)' : 'var(--bad)'}">${won(S.m)}</td><td class="n">${pct(S.m, S.rev)}</td><td></td></tr></tfoot></table>
+    <p class="dim" style="font-size:11.5px;margin-top:10px;line-height:1.7">공급가액 기준. 매출이 아직 없으면 계약금액으로 계산해요 (계약 표시).
+      인건비는 원천징수 › 지급, 매출 · 매입은 세금계산서에서 <b>프로젝트 이름이 같은 것</b>만 모아요. 위 검색 · 완료 포함 설정을 따라요.</p>`;
 }
 
 function card(p) {
@@ -538,11 +627,48 @@ window.openProject = (id) => {
     <br><span style="font-size:11.5px">인건비는 원천징수 &gt; 지급, 매출·매입은 세금계산서에서
     이 프로젝트로 등록한 금액입니다. 공급가액 기준입니다.</span>`;
 
+  renderContact();
+  renderQuotes();
   renderShoots();
   renderTake();
   renderColor();
   renderTasks();
-  $('dlg').showModal();
+  if (!$('dlg').open) { $('dlg').showModal(); if (document.activeElement && document.activeElement.closest('#dContact')) document.activeElement.blur(); }
+  if (location.hash !== '#p' + p.id) history.replaceState(null, '', '#p' + p.id);
+  try { sideUpdate(WCT.data); } catch {}
+};
+
+// 클라이언트 연락처 (거래처 · 연락처에 같은 이름이 있으면)
+function renderContact() {
+  const el = $('dContact'); el.innerHTML = '';
+  if (!WCT.isAdmin() || !CUR.client) return;
+  const n = (x) => String(x || '').replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|\s+/g, '').toLowerCase();
+  const v = (WCT.data.vendors || []).find((x) => n(x.company) === n(CUR.client));
+  if (!v) { el.innerHTML = `<a href="contacts.html" onclick="event.preventDefault();location.href='contacts.html'">＋ 거래처 연락처 등록</a>`; return; }
+  const tel = (v.phone || '').replace(/[^0-9+]/g, '');
+  el.innerHTML = [v.manager ? '👤 ' + esc(v.manager) : '', v.phone ? `<a href="tel:${esc(tel)}">📞 ${esc(v.phone)}</a>` : '',
+    v.email ? `<a href="mailto:${esc(v.email)}">✉️ ${esc(v.email)}</a>` : '', `<a href="contacts.html#v${v.id}">거래처 보기 →</a>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
+}
+
+// 견적서 (관리자)
+function renderQuotes() {
+  const el = $('dQuote'); el.innerHTML = '';
+  if (!WCT.isAdmin()) return;
+  const list = (WCT.data.quotes || []).filter((x) => x.projectId === CUR.id).sort((a, b) => b.ver - a.ver);
+  el.innerHTML = `<div class="stagehd">견적서 <span class="ln"></span>
+      <button class="g sm" onclick="newQuote()">＋ ${list.length ? '새로 쓰기' : '견적서 만들기'}</button></div>
+    ${list.map((x) => `<div class="qrow"><span class="v">v${String(x.ver).padStart(2, '0')}</span>
+      <span style="min-width:0"><div>${esc(x.title || CUR.name)} <span class="dim" style="font-size:11.5px">· ${esc(x.to)} · ${esc(x.date)}</span></div>
+        <div class="dim" style="font-size:11px">${x.file ? '📄 ' + esc(x.file.split('/').pop()) : 'PDF 미저장 (폴더 없음)'} · ${esc(x.by)}</div></span>
+      <span class="n">${won(x.total)}원</span>
+      <button class="g sm" onclick="editQuote(${x.id})" title="이 내용으로 열어 고친 뒤 새 버전으로 저장">고치기</button>
+      <button class="g sm" onclick="delQuote(${x.id})" title="기록만 지움 (NAS 의 PDF 는 그대로)">✕</button></div>`).join('')}`;
+}
+window.newQuote = () => Quote.open(CUR, null, () => { CUR = WCT.data.projects.find((x) => x.id === CUR.id) || CUR; renderQuotes(); });
+window.editQuote = (id) => Quote.open(CUR, WCT.data.quotes.find((x) => x.id === id), () => renderQuotes());
+window.delQuote = async (id) => {
+  if (!confirm('이 견적서 기록을 지울까요? (NAS 에 저장된 PDF 는 그대로 남아요)')) return;
+  try { await WCT.api('quote.delete', { id }); await WCT.load(true); renderQuotes(); } catch (e) { toast(e.message, true); }
 };
 
 // 테이크 체크 한 줄 (관리자만). 누르면 테이크 체크 화면에서 이 작품을 펼쳐서 엶
@@ -696,6 +822,7 @@ function renderShoots() {
         <span style="min-width:0"><div>${esc(x.place || '장소 미정')}${x.addr ? ' 📍' : ''}</div>
           ${x.note ? `<div class="sub">${esc(x.note.split('\n')[0])}</div>` : ''}</span>
         <span class="dim" style="font-size:11px">${x.status === '취소' ? '취소' : shootDone(x) ? '완료' : x.call ? '집합 ' + esc(x.call) : ''}</span>
+        ${gearBtn(x)}
       </div>`).join('')}
     <div class="bar" style="margin-top:8px">
       <button class="g sm" onclick="editShoot(0)">＋ 회차</button>
@@ -704,6 +831,54 @@ function renderShoots() {
     </div>
     <div class="dim" style="font-size:11px;margin-top:4px">회차는 MGRM촬영 캘린더에 하루 종일 일정으로 들어가요. 캘린더에서 직접 고치면 허브 내용으로 되돌아가니, 수정은 여기서 하세요.</div>`;
 }
+
+/* ─────────── 촬영 장비 체크 — 회차마다 기본 목록에서 시작, 누르는 즉시 저장 */
+function gearBtn(x) {
+  if (x.status === '취소' || (shootDone(x) && !x.gear)) return '<span></span>';
+  const g = x.gear, n = g ? g.items.length : (WCT.data.gearTpl || []).length, k = g ? g.ok.length : 0;
+  return `<button class="gearb ${g && k === n && n ? 'ok' : k ? 'part' : ''}" onclick="event.stopPropagation();openGear(${x.id})" title="장비 체크">🎒 ${k}/${n}</button>`;
+}
+let GEAR = null;
+window.openGear = (id) => {
+  const x = WCT.data.shoots.find((s) => s.id === id); if (!x) return;
+  GEAR = { id, items: x.gear ? x.gear.items.slice() : (WCT.data.gearTpl || []).slice(), ok: new Set(x.gear ? x.gear.ok : []) };
+  $('gT').textContent = `${x.no}회차 장비 체크`;
+  $('gSub').textContent = [md(x.date), x.place, x.call ? '집합 ' + x.call : '', x.gear && x.gear.at ? `마지막 ${x.gear.by} · ${x.gear.at.slice(5)}` : ''].filter(Boolean).join(' · ');
+  drawGear(); $('gDlg').showModal();
+};
+function drawGear() {
+  const n = GEAR.items.length, k = GEAR.items.filter((t) => GEAR.ok.has(t)).length;
+  $('gCnt').innerHTML = `<b style="color:${n && k === n ? 'var(--ok)' : 'var(--fg)'}">${k} / ${n}</b> <span class="dim">${n && k === n ? '다 챙겼어요 ✓' : '챙긴 것'}</span>`;
+  $('gList').innerHTML = GEAR.items.map((t, i) => `<label class="gl${GEAR.ok.has(t) ? ' on' : ''}" style="margin:0;font-weight:400;color:var(--fg)">
+    <input type="checkbox" data-i="${i}" ${GEAR.ok.has(t) ? 'checked' : ''}><span>${esc(t)}</span>
+    <button class="x" data-x="${i}" title="이 회차 목록에서 빼기">✕</button></label>`).join('') || '<div class="dim" style="padding:8px 0">목록이 비었어요. 아래에서 추가하세요.</div>';
+}
+let gearT = null;
+async function saveGear() {
+  const id = GEAR.id, gear = { items: GEAR.items, ok: GEAR.items.filter((t) => GEAR.ok.has(t)) };
+  const s = WCT.data.shoots.find((x) => x.id === id); if (s) s.gear = Object.assign({}, gear, { by: WCT.me && WCT.me.name, at: '' });
+  renderShoots();
+  clearTimeout(gearT);
+  gearT = setTimeout(async () => { try { await WCT.api('shoot.gear', { id, gear }); WCT.touch && WCT.touch(); } catch (e) { toast(e.message, true); } }, 350);
+}
+(function () {
+  const ready = () => {
+    $('gList').addEventListener('change', (e) => { const i = e.target.dataset.i; if (i == null) return;
+      const t = GEAR.items[+i]; e.target.checked ? GEAR.ok.add(t) : GEAR.ok.delete(t); drawGear(); saveGear(); });
+    $('gList').addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (!b) return; e.preventDefault();
+      const t = GEAR.items.splice(+b.dataset.x, 1)[0]; GEAR.ok.delete(t); drawGear(); saveGear(); });
+    $('gNew').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const t = $('gNew').value.trim(); if (!t) return;
+      if (!GEAR.items.includes(t)) GEAR.items.push(t); $('gNew').value = ''; drawGear(); saveGear(); });
+    $('gAll').onclick = () => { GEAR.items.forEach((t) => GEAR.ok.add(t)); drawGear(); saveGear(); };
+    $('gNone').onclick = () => { GEAR.ok.clear(); drawGear(); saveGear(); };
+    $('gTpl').onclick = async () => {
+      if (!confirm('지금 목록을 기본 장비 목록으로 저장할까요?\n아직 체크를 시작하지 않은 회차에 이 목록이 쓰여요.')) return;
+      try { const j = await WCT.api('gear.tpl', { items: GEAR.items }); WCT.data.gearTpl = j.items; renderShoots(); toast('기본 목록으로 저장했어요.'); }
+      catch (e) { toast(e.message, true); }
+    };
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+})();
 
 let SHOOT = null;
 window.editShoot = (id) => {

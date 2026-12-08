@@ -11,6 +11,8 @@
      7. 컬러 다이어리 연동 (1.18.0)            GET /diary/projects · /diary/sources · /diary/file, POST /diary/pdf
      8. 자료 찾기 (1.22.0)                    POST /rpc find.* — 서버 파일 목록 검색·미리보기·내려받기 (관리자·PD)
      9. 납품 폴더 (1.23.0)                    Web/delivery/<프로젝트키>/ 파일 → 납품 페이지에서 비밀번호 확인 뒤 1회용 주소로 받기
+    10. 업무 도우미 (1.24.0)                  견적서 PDF → 의뢰 폴더 00_ADMIN/01_CONTRACT_견적계약, 거래처 연락처(전화·메모),
+                                              촬영 회차 장비 체크, 홈 '오늘·내일'(calendar.agenda — MGRM 캘린더 전부 읽기)
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -26,7 +28,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.23.0';
+const VERSION = 'hub-store 1.24.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -81,10 +83,12 @@ const SHEETS = {
   '인력':   ['ID', '성명', '역할', '은행', '예금주', '계좌표시', '봉투ID',
              '업종코드', '동의일', '활성', '등록일', '소득구분', '지문'],
   '거래처': ['ID', '상호', '사업자번호', '대표자', '업태', '종목', '주소',
-             '담당자', '이메일', '은행', '예금주', '계좌표시', '봉투ID', '등록일'],
+             '담당자', '이메일', '은행', '예금주', '계좌표시', '봉투ID', '등록일', '전화', '메모', '구분'],
   '프로젝트': ['ID', '이름', '클라이언트', '활성', '단계', '시작일', '마감일',
              '계약금액', '담당', '메모', '등록일', '코드', '폴더', '회차표'],
-  '회차':   ['ID', '프로젝트ID', '회차', '날짜', '장소', '주소', '집합', '내용', '상태', '등록일'],
+  '회차':   ['ID', '프로젝트ID', '회차', '날짜', '장소', '주소', '집합', '내용', '상태', '등록일', '장비'],
+  // 견적서 (1.24.0) — 항목은 JSON 으로 두고 다시 고쳐 새 버전으로 저장
+  '견적서': ['ID', '프로젝트ID', '버전', '일자', '받는곳', '제목', '항목', '부가세', '비고', '공급가액', '합계', '파일', '작성자', '등록일', '유효기간'],
   '작업':   ['ID', '프로젝트ID', '단계', '제목', '담당', '마감일', '완료', '순서', '등록일', '캘린더',
              '시작일', '캘린더이름'],
   '지급':   ['ID', '인력ID', '성명', '지급일', '귀속월', '프로젝트', '역할',
@@ -1128,9 +1132,43 @@ const GCAL = (() => {
       synced: rows_('캘린더').length, robot: sa.client_email, direct: true };
   }
 
+  /** 홈 '오늘 · 내일' — MGRM 캘린더 전부에서 허브가 넣지 않은 일정만 (허브 일정은 화면이 허브 자료로 직접 그림) */
+  let agCache = null;
+  async function agenda(b) {
+    if (!load_()) return { ok: true, off: true, events: [] };
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(String(b.from || '')) ? String(b.from) : kst_().slice(0, 10);
+    const days = Math.min(7, Math.max(1, Number(b.days) || 2));
+    const key = from + '|' + days;
+    if (agCache && agCache.key === key && Date.now() - agCache.at < 5 * 60e3 && !b.fresh) return agCache.out;
+    const tMin = from + 'T00:00:00+09:00', tMax = addDay(from, days) + 'T00:00:00+09:00';
+    const events = [], bad = [];
+    await Promise.all(Object.entries(ids).map(async ([name, id]) => {
+      try {
+        const q = new URLSearchParams({ timeMin: tMin, timeMax: tMax, singleEvents: 'true', orderBy: 'startTime', maxResults: '50' });
+        const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(id) + '/events?' + q,
+          { headers: { Authorization: 'Bearer ' + await token_() } });
+        const j = await res.json();
+        if (res.status >= 300) { bad.push(name); return; }
+        (j.items || []).forEach((e) => {
+          if (e.status === 'cancelled' || (e.extendedProperties && e.extendedProperties.private && e.extendedProperties.private.hubKey)) return;
+          const allDay = !!(e.start && e.start.date);
+          const st = allDay ? e.start.date : kst_(Date.parse(e.start.dateTime));
+          const en = allDay ? addDay(e.end.date, -1) : kst_(Date.parse(e.end.dateTime));
+          events.push({ cal: name, title: String(e.summary || '(제목 없음)'), allDay,
+            date: st.slice(0, 10), end: en.slice(0, 10), time: allDay ? '' : st.slice(11, 16), endTime: allDay ? '' : en.slice(11, 16),
+            loc: String(e.location || '') });
+        });
+      } catch (er) { bad.push(name); }
+    }));
+    events.sort((x, y) => (x.date + (x.allDay ? '0' : '1' + x.time)).localeCompare(y.date + (y.allDay ? '0' : '1' + y.time)));
+    const out = { ok: true, events, bad };
+    agCache = { key, at: Date.now(), out };
+    return out;
+  }
+
   // 켤 때 한 번, 그 뒤 하루 한 번 (해가 바뀌면 부가세·법인세 일정이 새로 생기고, 1년 지난 것은 빠짐)
   setTimeout(later, 30e3); setInterval(later, 24 * 3600e3);
-  return { ready, syncAll, later, check, guess, hubEvents, taxEvents, importShoots };
+  return { ready, syncAll, later, check, guess, hubEvents, taxEvents, importShoots, agenda };
 })();
 
 // ══════════════════════════════════════════ 테이크 체크 (구 스크립터 클립 확인, hub-store 1.5.0~)
@@ -2461,12 +2499,86 @@ const DIARY = (() => {
   return { projects, sources, file, pdf };
 })();
 
+/* ══════════════════════════════════════════ 견적서 저장 (1.24.0)
+   허브 프로젝트 화면이 PDF 를 만들어 보냅니다 → 의뢰 폴더 00_ADMIN/01_CONTRACT_견적계약/코드_견적서_v01_YYMMDD.pdf
+   항목은 '견적서' 시트에 남겨 두고, 다시 열어 고치면 버전만 올려 새 파일로 저장 (예전 파일은 그대로) */
+function realPath_(root, rel) {
+  const N = (x) => String(x || '').normalize('NFC');
+  let cur = root;
+  for (const seg of String(rel || '').split('/').filter(Boolean)) {
+    if (seg === '.' || seg === '..') return null;
+    let next = path.join(cur, seg);
+    if (!fs.existsSync(next)) {
+      let hit = null;
+      try { hit = fs.readdirSync(cur).find((n) => N(n) === N(seg)); } catch {}
+      if (!hit) return null;
+      next = path.join(cur, hit);
+    }
+    cur = next;
+  }
+  const r = path.resolve(cur);
+  return r === path.resolve(root) || r.startsWith(path.resolve(root) + path.sep) ? r : null;
+}
+function QUOTE_save_(b, who) {
+  const N = (x) => String(x || '').normalize('NFC');
+  const p = byId_('프로젝트', b.projectId);
+  if (!p) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
+  const q = b.quote || {};
+  const items = (Array.isArray(q.items) ? q.items : []).slice(0, 60).map((x) => ({
+    name: String(x.name || '').slice(0, 120), spec: String(x.spec || '').slice(0, 120),
+    qty: Number(x.qty) || 0, unit: String(x.unit || '').slice(0, 10), price: Math.round(Number(x.price) || 0) }))
+    .filter((x) => x.name || x.price);
+  if (!items.length) return { ok: false, error: '항목을 하나 이상 넣어 주세요.' };
+  const supply = items.reduce((a, x) => a + Math.round(x.qty * x.price), 0);
+  const vat = ['별도', '포함', '면세'].includes(q.vat) ? q.vat : '별도';
+  const total = vat === '별도' ? supply + Math.floor(supply * 0.1) : supply;
+  const code = String(p['코드'] || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'MGRM';
+  const mine = rows_('견적서').filter((r) => Number(r['프로젝트ID']) === Number(p.ID));
+  let ver = mine.reduce((m, r) => Math.max(m, Number(r['버전']) || 0), 0);
+  const out = { ok: true };
+  let fileRel = '';
+  const buf = b.pdf ? Buffer.from(String(b.pdf), 'base64') : null;
+  const folder = N(p['폴더'] || '');
+  if (buf && (buf.length < 100 || buf.slice(0, 4).toString() !== '%PDF')) return { ok: false, error: 'PDF 가 아니에요.' };
+  let dir = null;
+  if (buf && folder && FOLDER.ready()) {
+    const base = realPath_(FOLDER.ROOT, folder);
+    if (base) {
+      dir = realPath_(FOLDER.ROOT, folder + '/00_ADMIN/01_CONTRACT_견적계약');
+      if (!dir) {
+        dir = path.join(realPath_(FOLDER.ROOT, folder + '/00_ADMIN') || path.join(base, '00_ADMIN'), '01_CONTRACT_견적계약');
+        fs.mkdirSync(dir, { recursive: true });
+        try { fs.chmodSync(dir, 0o777); } catch {}
+      }
+      const head = `${code}_견적서_v`;
+      try { fs.readdirSync(dir).forEach((n) => { n = N(n); if (n.startsWith(head)) { const m = n.slice(head.length).match(/^(\d+)/); if (m) ver = Math.max(ver, +m[1]); } }); } catch {}
+    } else out.warn = 'NAS에서 의뢰 폴더를 찾지 못해 PDF 는 저장하지 않았어요: ' + folder;
+  } else if (buf) out.warn = folder ? "NAS '1. 의뢰' 폴더에 연결되지 않아 PDF 는 저장하지 않았어요." : '연결된 의뢰 폴더가 없어 PDF 는 저장하지 않았어요. (기록은 남김)';
+  ver += 1;
+  const d = kst_().slice(2, 10).replace(/-/g, '');
+  if (dir) {
+    const fname = `${code}_견적서_v${String(ver).padStart(2, '0')}_${d}.pdf`;
+    const abs = path.join(dir, fname);
+    fs.writeFileSync(abs, buf);
+    try { fs.chmodSync(abs, 0o666); } catch {}
+    fileRel = '1. 의뢰/' + path.relative(FOLDER.ROOT, abs).split(path.sep).map(N).join('/');
+    out.path = fileRel; out.name = fname;
+  }
+  const id = nextId_('견적서');
+  append_('견적서', { 'ID': id, '프로젝트ID': Number(p.ID), '버전': ver, '일자': String(q.date || kst_().slice(0, 10)),
+    '받는곳': String(q.to || '').slice(0, 80), '제목': String(q.title || '').slice(0, 120), '항목': JSON.stringify(items),
+    '부가세': vat, '비고': String(q.note || '').slice(0, 2000), '공급가액': supply, '합계': total, '파일': fileRel,
+    '작성자': who.name || who.user, '등록일': nowStr_(), '유효기간': String(q.valid || '').slice(0, 40) });
+  return Object.assign(out, { id, ver, supply, total });
+}
+
 // ══════════════════════════════════════════ 허브 기능 (로그인 필요)
 const PD_ALLOWED = [
   'bootstrap', 'me', 'project.add', 'project.update', 'project.delete',
   'task.add', 'task.set', 'task.delete', 'board.add', 'board.delete', 'board.pin',
   'folder.list', 'folder.make', 'folder.link',
   'shoot.save', 'shoot.delete', 'shoot.bulk', 'shoot.import',
+  'shoot.gear', 'gear.tpl', 'calendar.agenda',                  // 장비 체크 · 홈 오늘·내일 일정
   'find.search', 'find.status', 'find.link', 'find.refresh',   // 자료 찾기 (find.refresh 는 안에서 관리자만)
 ];
 /* ══════════════════════════════════════════ 회사 서류 보내기 (1.15.0)
@@ -3715,6 +3827,9 @@ async function rpc_(b) {
     if (a !== 'taxdoc.status') log_(who.user, role, a, b._ip, r && r.ok);
     return r;
   }
+  if (a === 'calendar.agenda') {
+    try { return await GCAL.agenda(b); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  }
   if (a === 'calendar.sync' || a === 'calendar.check') {
     return GCAL.ready() ? (a === 'calendar.check' ? GCAL.check() : GCAL.syncAll(b.events || []))
                         : calendarRelay_(a, b);
@@ -3722,7 +3837,7 @@ async function rpc_(b) {
   const run = () => admin_(a, b, who);
   const res = READ_ONLY.includes(a) ? run() : tx_(run);
   // 프로젝트·작업이 바뀌면 캘린더를 뒤에서 조용히 맞춥니다 (직접 연동일 때만)
-  if (res && res.ok && /^(project|task|folder|shoot|payment|payroll|wht)\./.test(a) && a !== 'folder.list') GCAL.later();
+  if (res && res.ok && /^(project|task|folder|shoot|payment|payroll|wht)\./.test(a) && a !== 'folder.list' && a !== 'shoot.gear') GCAL.later();
   // 신고 완료 기록·급여 저장 → 그 달 세무 자료를 MGRM-Doc 에 다시 저장 (뒤에서)
   if (res && res.ok) {
     const ym = a === 'wht.save' ? String(b.payYm || '') : (a === 'payment.markReported' || a === 'payroll.save') ? String(b.ym || '') : '';
@@ -3909,12 +4024,66 @@ function admin_(a, b, who) {
     }
 
     case 'vendor.add': {
-      const fid = fileCreate_(JSON.stringify(b.envelope));
+      const fid = b.envelope ? fileCreate_(JSON.stringify(b.envelope)) : '';
       const id = nextId_('거래처');
       append_('거래처', [id, b.company, b.bizNo || '', b.ceo || '', b.bizType || '', b.bizItem || '',
         b.address || '', b.manager || '', b.email || '', b.bank || '', b.holder || '', b.accMask || '',
-        fid, nowStr_()]);
+        fid, nowStr_(), b.phone || '', b.memo || '', b.kind || '']);
       return { ok: true, id };
+    }
+
+    /* 거래처 · 연락처 (1.24.0) — 계좌 봉투는 건드리지 않고 연락처 칸만 */
+    case 'vendor.contact': {
+      const company = String(b.company || '').trim();
+      if (!b.id) {
+        if (!company) return { ok: false, error: '상호를 적어 주세요.' };
+        if (rows_('거래처').some((r) => String(r['상호']).trim() === company)) return { ok: false, error: '같은 이름의 거래처가 이미 있어요.' };
+        const id = nextId_('거래처');
+        append_('거래처', { 'ID': id, '상호': company, '사업자번호': b.bizNo || '', '대표자': b.ceo || '', '주소': b.address || '',
+          '담당자': b.manager || '', '이메일': b.email || '', '전화': b.phone || '', '메모': b.memo || '', '구분': b.kind || '',
+          '봉투ID': '', '등록일': nowStr_() });
+        return { ok: true, id };
+      }
+      const r = byId_('거래처', b.id);
+      if (!r) return { ok: false, error: '거래처를 찾지 못했어요.' };
+      const set = {};
+      [['manager', '담당자'], ['email', '이메일'], ['phone', '전화'], ['memo', '메모'], ['kind', '구분'],
+        ['bizNo', '사업자번호'], ['ceo', '대표자'], ['address', '주소']].forEach(([k, h]) => { if (b[k] !== undefined) set[h] = String(b[k]); });
+      if (company && company !== String(r['상호'])) {
+        if (rows_('거래처').some((x) => x !== r && String(x['상호']).trim() === company)) return { ok: false, error: '같은 이름의 거래처가 이미 있어요.' };
+        set['상호'] = company;
+      }
+      patch_(r, set);
+      return { ok: true, id: Number(b.id) };
+    }
+    case 'vendor.delete': {
+      const r = byId_('거래처', b.id);
+      if (r) { if (r['봉투ID']) fileTrash_(String(r['봉투ID'])); remove_(r); }
+      return { ok: true };
+    }
+
+    /* 견적서 (1.24.0) — 브라우저가 만든 PDF 를 의뢰 폴더 00_ADMIN/01_CONTRACT_견적계약 에 저장 */
+    case 'quote.save': return QUOTE_save_(b, who);
+    case 'quote.delete': {
+      const r = byId_('견적서', b.id);
+      if (r) remove_(r);      // 기록만 지움 (NAS 의 PDF 는 남겨 둠)
+      return { ok: true };
+    }
+
+    /* 촬영 장비 체크 (1.24.0) */
+    case 'shoot.gear': {
+      const r = byId_('회차', b.id);
+      if (!r) return { ok: false, error: '회차를 찾지 못했어요.' };
+      const g = b.gear || {};
+      const items = (Array.isArray(g.items) ? g.items : []).map((x) => String(x).slice(0, 80)).filter(Boolean).slice(0, 80);
+      const ok = (Array.isArray(g.ok) ? g.ok : []).map(String).filter((x) => items.includes(x));
+      patch_(r, { '장비': JSON.stringify({ items, ok, by: who.name || who.user, at: nowStr_() }) });
+      return { ok: true };
+    }
+    case 'gear.tpl': {
+      const items = (Array.isArray(b.items) ? b.items : []).map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 80);
+      cfgSet_('장비템플릿', JSON.stringify(items));
+      return { ok: true, items };
     }
 
     case 'project.add': {
@@ -4282,12 +4451,22 @@ const mapProject_ = (r) => ({ id: Number(r['ID']), name: String(r['이름']),
   code: String(r['코드'] || ''), folder: String(r['폴더'] || ''), shootVer: String(r['회차표'] || '') });
 const mapShoot_ = (r) => ({ id: Number(r['ID']), projectId: Number(r['프로젝트ID']), no: String(r['회차'] || ''),
   date: ymd_(r['날짜']), place: String(r['장소'] || ''), addr: String(r['주소'] || ''),
-  call: String(r['집합'] || ''), note: String(r['내용'] || ''), status: String(r['상태'] || '') });
+  call: String(r['집합'] || ''), note: String(r['내용'] || ''), status: String(r['상태'] || ''), gear: json_(r['장비'], null) });
+function json_(v, d) { try { return v ? JSON.parse(String(v)) : d; } catch { return d; } }
 const mapVendor_ = (r) => ({ id: Number(r['ID']), company: String(r['상호']),
   bizNo: String(r['사업자번호'] || ''), ceo: String(r['대표자'] || ''), bizType: String(r['업태'] || ''),
   bizItem: String(r['종목'] || ''), address: String(r['주소'] || ''), manager: String(r['담당자'] || ''),
   email: String(r['이메일'] || ''), bank: String(r['은행'] || ''), holder: String(r['예금주'] || ''),
-  accMask: String(r['계좌표시'] || ''), envFileId: String(r['봉투ID'] || '') });
+  accMask: String(r['계좌표시'] || ''), envFileId: String(r['봉투ID'] || ''),
+  phone: String(r['전화'] || ''), memo: String(r['메모'] || ''), kind: String(r['구분'] || '') });
+const mapQuote_ = (r) => ({ id: Number(r['ID']), projectId: Number(r['프로젝트ID']), ver: Number(r['버전']) || 1,
+  date: ymd_(r['일자']), to: String(r['받는곳'] || ''), title: String(r['제목'] || ''), items: json_(r['항목'], []),
+  vat: String(r['부가세'] || '별도'), note: String(r['비고'] || ''), supply: Number(r['공급가액']) || 0,
+  total: Number(r['합계']) || 0, file: String(r['파일'] || ''), by: String(r['작성자'] || ''), at: String(r['등록일'] || ''),
+  valid: String(r['유효기간'] || '') });
+const GEAR_DEFAULT = ['DIT 카트', '모니터 (17인치)', '스코프 모니터', 'LUT 박스', '노트북 + 충전기', 'SSD 백업 드라이브 ×2',
+  '카드 리더기 (CFexpress)', 'SDI 케이블 세트', 'V마운트 배터리 + 충전기', '멀티탭 · 릴선', '헤드셋 · 무전기', '테이프 · 라벨'];
+const gearTpl_ = () => { const v = cfgGet_('장비템플릿'); return v ? json_(v, GEAR_DEFAULT) : GEAR_DEFAULT; };
 const mapPay_ = (r) => ({ id: Number(r['ID']), personId: Number(r['인력ID']), name: String(r['성명']),
   payDate: ymd_(r['지급일']), ym: ym_(r['귀속월']), project: String(r['프로젝트'] || ''),
   role: String(r['역할'] || ''), gross: Number(r['지급액']) || 0, incomeTax: Number(r['소득세']) || 0,
@@ -4315,6 +4494,8 @@ function bootstrapAdmin_(who) {
       count: Number(r['제출수']) || (r['사용'] ? (Number(r['정원']) || 1) : 0) })),
     people: rows_('인력').map(mapPerson_),
     vendors: rows_('거래처').map(mapVendor_),
+    quotes: rows_('견적서').map(mapQuote_),
+    gearTpl: gearTpl_(),
     projects: rows_('프로젝트').map(mapProject_),
     payments: rows_('지급').map(mapPay_),
     sales: rows_('매출').map((r) => ({ id: Number(r['ID']), date: ymd_(r['일자']),
@@ -4390,6 +4571,7 @@ function bootstrapPd_(who) {
     tasks: rows_('작업').map(mapTask_),
     shoots: rows_('회차').map(mapShoot_),
     board: rows_('게시판').map(mapBoard_),
+    gearTpl: gearTpl_(), quotes: [],
     company: cfgGet_('회사명') || COMPANY_DEFAULT['회사명'],
     submissions: [], invites: [], people: [], vendors: [], payments: [], sales: [], purchases: [],
     payroll: [], payrollPeople: [], wht: [], vault: [], companyInfo: {}, rates: {} };

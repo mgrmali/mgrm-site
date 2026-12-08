@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>거래처 · 연락처 · 맹그라미</title>
+<link rel="stylesheet" href="wct-style.css">
+<style>
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{padding:6px 12px;background:#fff;border:1px solid var(--line);border-radius:20px;font:inherit;font-size:12.5px;color:var(--dim);cursor:pointer}
+  .chips button.on{border-color:var(--fg);color:var(--fg);font-weight:700}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:var(--soft)}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  th.n{text-align:right}
+  td .sub{font-size:11.5px;color:var(--dim);margin-top:2px}
+  td a.ct{color:var(--fg)}
+  td a.ct:hover{color:var(--ci-a)}
+  .kind{font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--dim);margin-left:6px;font-weight:700;vertical-align:1px}
+  .acc{font-size:10.5px;color:var(--faint);margin-left:6px}
+  .miss{margin-top:22px}
+  .miss .it{display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;padding:5px 6px 5px 11px;border:1px dashed var(--line);border-radius:20px;font-size:12.5px}
+  .lk{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .lk:last-child{border-bottom:0}
+  .lk .n{font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+  .sec{font-size:12px;font-weight:700;color:var(--dim);margin:18px 0 4px;padding-bottom:4px;border-bottom:1.5px solid var(--fg)}
+  @media(max-width:760px){.hm{display:none}}
+</style>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#FFFFFF">
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <button class="b" id="addBtn">＋ 거래처 추가</button>
+    <input id="q" placeholder="상호 · 담당자 · 전화 · 이메일" style="max-width:260px">
+    <div class="chips" id="chips">
+      <button data-k="" class="on">전체</button><button data-k="client">클라이언트</button><button data-k="buy">매입처</button>
+    </div>
+    <span style="flex:1"></span>
+    <span class="dim" id="cnt" style="font-size:12px"></span>
+  </div>
+  <table>
+    <thead><tr><th>상호</th><th>담당자</th><th class="hm">이메일</th><th class="hm">프로젝트</th><th class="n">매출</th><th class="n hm">매입</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <div class="miss" id="miss"></div>
+  <p class="dim" style="font-size:11.5px;margin-top:18px;line-height:1.7">
+    프로젝트 · 매출 · 매입은 <b>상호 이름이 같은 것</b>끼리 이어 보여 줘요. ((주) · 주식회사 · 띄어쓰기는 무시)<br>
+    계좌 정보는 원천징수 화면에서 잠금 상태로 따로 관리해요. 여기서는 연락처만 고칩니다.</p>
+</div>
+
+<dialog id="vDlg">
+  <div style="display:flex;gap:10px;align-items:flex-start">
+    <div style="flex:1;min-width:0"><h2 id="vTitle" style="margin:0">거래처</h2>
+      <div class="dim" id="vSub" style="font-size:12px;margin-top:3px"></div></div>
+    <button class="b sm" id="vSave">저장</button>
+    <button class="g sm" onclick="closeDlg($('vDlg'))">닫기</button>
+  </div>
+  <div class="row r2" style="margin-top:6px">
+    <div><label>상호 *</label><input id="vCompany" data-track></div>
+    <div><label>구분</label><select id="vKind" data-track><option value="">자동</option><option>클라이언트</option><option>매입처</option><option>협력사</option></select></div>
+  </div>
+  <div class="row r3">
+    <div><label>담당자</label><input id="vManager" placeholder="이름 · 직함" data-track></div>
+    <div><label>전화</label><input id="vPhone" inputmode="tel" placeholder="010-0000-0000" data-track></div>
+    <div><label>이메일</label><input id="vEmail" inputmode="email" data-track></div>
+  </div>
+  <div class="row r3">
+    <div><label>사업자번호</label><input id="vBizNo" data-track></div>
+    <div><label>대표자</label><input id="vCeo" data-track></div>
+    <div><label>주소</label><input id="vAddr" placeholder="도로명 주소" data-track></div>
+  </div>
+  <label>메모</label><textarea id="vMemo" style="min-height:56px" placeholder="예: 계산서는 회계팀 메일로 · 오전엔 통화 어려움" data-track></textarea>
+  <div class="bar" style="margin-top:10px" id="vActs"></div>
+  <div id="vLinks"></div>
+  <div class="bar" style="margin-top:18px"><span style="flex:1"></span><button class="g sm" id="vDel">거래처 삭제</button></div>
+  <div class="msg hide" id="vMsg"></div>
+</dialog>
+
+<script src="wct-core.js"></script>
+<script>
+const S = { k: '', cur: null };
+const showMsg = (id, t, k) => { $(id).className = 'msg ' + (k === 'err' ? 'bad' : 'ok'); $(id).textContent = t; };
+const norm = (s) => String(s || '').replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|\s+/g, '').toLowerCase();
+
+function linksOf(v) {
+  const D = WCT.data, n = norm(v.company);
+  const projects = (D.projects || []).filter((p) => n && norm(p.client) === n);
+  const pnames = new Set(projects.map((p) => p.name));
+  const sales = (D.sales || []).filter((x) => n && norm(x.client) === n);
+  const buys = (D.purchases || []).filter((x) => n && norm(x.vendor) === n);
+  return { projects, sales, buys, pnames,
+    sale: sales.reduce((a, x) => a + x.supply, 0), buy: buys.reduce((a, x) => a + x.supply, 0) };
+}
+const kindOf = (v, L) => v.kind || (L.projects.length || L.sales.length ? '클라이언트' : L.buys.length ? '매입처' : '');
+
+function render() {
+  const D = WCT.data, q = $('q').value.trim().toLowerCase();
+  const rows = (D.vendors || []).map((v) => { const L = linksOf(v); return { v, L, k: kindOf(v, L) }; })
+    .filter((x) => !q || [x.v.company, x.v.manager, x.v.phone, x.v.email, x.v.memo].join(' ').toLowerCase().includes(q))
+    .filter((x) => !S.k || (S.k === 'client' ? x.k === '클라이언트' : x.k === '매입처'))
+    .sort((a, b) => (b.L.sale + b.L.buy) - (a.L.sale + a.L.buy) || a.v.company.localeCompare(b.v.company, 'ko'));
+  $('cnt').textContent = `${rows.length}곳`;
+  $('tb').innerHTML = rows.length ? rows.map(({ v, L, k }) => `<tr onclick="openV(${v.id})">
+    <td><b>${esc(v.company)}</b>${k ? `<span class="kind">${esc(k)}</span>` : ''}${v.envFileId ? '<span class="acc" title="계좌 정보 있음 (원천징수 화면)">🔒계좌</span>' : ''}
+      ${v.memo ? `<div class="sub">${esc(v.memo.split('\n')[0])}</div>` : ''}</td>
+    <td>${esc(v.manager || '')}${v.phone ? `<div class="sub"><a class="ct" href="tel:${esc(v.phone.replace(/[^0-9+]/g, ''))}" onclick="event.stopPropagation()">${esc(v.phone)}</a></div>` : ''}</td>
+    <td class="hm">${v.email ? `<a class="ct" href="mailto:${esc(v.email)}" onclick="event.stopPropagation()">${esc(v.email)}</a>` : ''}</td>
+    <td class="hm">${L.projects.length ? esc(L.projects.slice(0, 2).map((p) => p.code || p.name).join(', ')) + (L.projects.length > 2 ? ` 외 ${L.projects.length - 2}` : '') : ''}</td>
+    <td class="n">${L.sale ? won(L.sale) : ''}</td><td class="n hm">${L.buy ? won(L.buy) : ''}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="dim">거래처가 없어요.</td></tr>';
+  // 프로젝트·계산서에는 있는데 거래처로 등록 안 된 이름
+  const have = new Set((D.vendors || []).map((v) => norm(v.company)));
+  const miss = {};
+  (D.projects || []).forEach((p) => { if (p.client && !have.has(norm(p.client))) miss[norm(p.client)] = p.client; });
+  (D.sales || []).forEach((x) => { if (x.client && !have.has(norm(x.client))) miss[norm(x.client)] = x.client; });
+  const list = Object.values(miss);
+  $('miss').innerHTML = list.length ? `<div class="sec">프로젝트 · 계산서에만 있는 이름 (${list.length})</div>
+    <div style="margin-top:8px">${list.map((n) => `<span class="it">${esc(n)}<button class="g sm" onclick='addV(${JSON.stringify(n)})'>＋ 등록</button></span>`).join('')}</div>` : '';
+}
+
+window.addV = (company) => openV(0, company);
+window.openV = (id, company) => {
+  const v = id ? WCT.data.vendors.find((x) => x.id === id) : null;
+  S.cur = v;
+  $('vTitle').textContent = v ? v.company : '새 거래처';
+  $('vCompany').value = v ? v.company : (company || '');
+  $('vKind').value = v ? v.kind : '';
+  $('vManager').value = v ? v.manager : ''; $('vPhone').value = v ? v.phone : ''; $('vEmail').value = v ? v.email : '';
+  $('vBizNo').value = v ? v.bizNo : ''; $('vCeo').value = v ? v.ceo : ''; $('vAddr').value = v ? v.address : '';
+  $('vMemo').value = v ? v.memo : '';
+  $('vMsg').className = 'msg hide';
+  $('vDel').style.display = v ? '' : 'none';
+  const L = v ? linksOf(v) : null;
+  $('vSub').textContent = v ? [kindOf(v, L), v.envFileId ? '계좌 정보 있음' : ''].filter(Boolean).join(' · ') : '';
+  $('vActs').innerHTML = v ? [v.phone ? `<a class="g sm btnlike" href="tel:${esc(v.phone.replace(/[^0-9+]/g, ''))}">📞 전화</a>` : '',
+    v.phone ? `<a class="g sm btnlike" href="sms:${esc(v.phone.replace(/[^0-9+]/g, ''))}">💬 문자</a>` : '',
+    v.email ? `<a class="g sm btnlike" href="mailto:${esc(v.email)}">✉️ 메일</a>` : ''].join('') : '';
+  $('vLinks').innerHTML = !v ? '' : `
+    <div class="sec">프로젝트 ${L.projects.length}</div>${L.projects.map((p) => `<a class="lk" href="projects.html#p${p.id}"><span>${p.code ? `[${esc(p.code)}] ` : ''}${esc(p.name)}</span><span class="n">${esc(p.stage)}${p.due ? ' · 마감 ' + esc(p.due) : ''}</span></a>`).join('') || '<div class="dim" style="font-size:12.5px;padding:6px 0">클라이언트 이름이 같은 프로젝트가 없어요.</div>'}
+    ${L.sales.length ? `<div class="sec">매출 ${L.sales.length}건 · ${won(L.sale)}원</div>${L.sales.slice(0, 8).map((x) => `<div class="lk"><span>${esc(x.date)} · ${esc(x.item || x.project || '')}</span><span class="n">${won(x.supply)} · ${esc(x.status)}</span></div>`).join('')}` : ''}
+    ${L.buys.length ? `<div class="sec">매입 ${L.buys.length}건 · ${won(L.buy)}원</div>${L.buys.slice(0, 8).map((x) => `<div class="lk"><span>${esc(x.date)} · ${esc(x.item || x.cat)}</span><span class="n">${won(x.supply)}</span></div>`).join('')}` : ''}`;
+  $('vDlg').showModal();
+};
+
+async function save() {
+  const b = { id: S.cur ? S.cur.id : 0, company: $('vCompany').value.trim(), kind: $('vKind').value,
+    manager: $('vManager').value.trim(), phone: $('vPhone').value.trim(), email: $('vEmail').value.trim(),
+    bizNo: $('vBizNo').value.trim(), ceo: $('vCeo').value.trim(), address: $('vAddr').value.trim(), memo: $('vMemo').value.trim() };
+  if (!b.company) { showMsg('vMsg', '상호를 적어 주세요.', 'err'); return; }
+  $('vSave').disabled = true;
+  try {
+    const j = await WCT.api('vendor.contact', b);
+    await WCT.load(true);
+    render();
+    delete $('vDlg').dataset.dirty;
+    $('vDlg').close();
+    toast(b.id ? '저장했어요.' : '거래처를 추가했어요.');
+    if (!b.id && j.id) setTimeout(() => openV(j.id), 50);
+  } catch (e) { showMsg('vMsg', e.message, 'err'); }
+  finally { $('vSave').disabled = false; }
+}
+
+(async function init() {
+  if (!await WCT.requireAuth(true)) return;
+  mountHeader('거래처 · 연락처');
+  window.__onReload = render;
+  $('q').addEventListener('input', render);
+  $('chips').onclick = (e) => { const c = e.target.closest('button'); if (!c) return; S.k = c.dataset.k;
+    $('chips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === c)); render(); };
+  $('addBtn').onclick = () => openV(0);
+  $('vSave').onclick = save;
+  $('vDel').onclick = async () => {
+    if (!S.cur) return;
+    if (!confirm(`'${S.cur.company}' 거래처를 지울까요?${S.cur.envFileId ? '\n잠가 둔 계좌 정보도 같이 지워져요.' : ''}\n프로젝트·계산서 기록은 그대로 남아요.`)) return;
+    try { await WCT.api('vendor.delete', { id: S.cur.id }); await WCT.load(true); render(); $('vDlg').close(); toast('지웠어요.'); }
+    catch (e) { showMsg('vMsg', e.message, 'err'); }
+  };
+  await WCT.loadThenRefresh(render);
+  const hashOpen = () => { const m = location.hash.match(/^#v(\d+)/); if (m) openV(+m[1]); };
+  hashOpen(); window.addEventListener('hashchange', hashOpen);
+  $('vDlg').addEventListener('close', () => { if (location.hash) history.replaceState(null, '', location.pathname); });
+})();
+</script>
+</body>
+</html>

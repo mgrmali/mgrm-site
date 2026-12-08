@@ -23,6 +23,20 @@
   .post:last-child{border-bottom:0}
   .post .t{font-size:13px}
   .post .m{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .tdy{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  @media(max-width:760px){.tdy{grid-template-columns:1fr;gap:14px}}
+  .tdh{font-size:12px;font-weight:700;color:var(--dim);padding:2px 0 6px;border-bottom:1.5px solid var(--fg)}
+  .tdh b{color:var(--fg);font-size:14px;margin-right:6px}
+  .ev{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--fg)}
+  .ev:last-child{border-bottom:0}
+  .ev .tm{flex:none;width:44px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--dim);padding-top:1px}
+  .ev .bd{flex:1;min-width:0}
+  .ev .bd .s{font-size:11.5px;color:var(--dim);margin-top:2px}
+  .ev .k{display:inline-block;font-size:10.5px;font-weight:700;padding:0 5px;border-radius:4px;margin-right:6px;
+    background:var(--soft);color:var(--dim);vertical-align:1px}
+  .ev .k.sh{background:#fde7ef;color:#c2185b}
+  .ev .k.du{background:#efe9f8;color:#482583}
+  .ev.done{opacity:.5}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -37,6 +51,10 @@
   <p class="dim" id="lockSub">확인 중…</p>
 </div>
 <div id="app" class="wrap hide">
+  <div class="card" style="margin:0 0 18px">
+    <h2>오늘 · 내일 <span class="dim" id="agNote" style="font-weight:400;font-size:11.5px;margin-left:6px"></span></h2>
+    <div class="tdy"><div id="wT0"></div><div id="wT1"></div></div>
+  </div>
   <div class="grid g4">
     <div class="card" style="margin:0">
       <h2>다가오는 마감</h2>
@@ -100,10 +118,9 @@ async function showHub() {
   const draw = () => {
     applyRole();
     const D = WCT.data;
-    renderDue(D); renderStat(D); renderProj(D); renderInv(D);
-    renderVault(D); renderBoard(D); renderSub(D); renderRev(D); renderScr(D);
-    saveSideBadges();   // 다른 화면 왼쪽 메뉴에도 같은 알림
-  };
+    renderToday(D); renderDue(D); renderStat(D); renderProj(D); renderBoard(D); renderSub(D);
+    loadAgenda();       // 구글 캘린더 (MGRM 캘린더 전부) — 뒤에서
+  };   // 왼쪽 메뉴 알림은 wct-core 가 모든 화면에서 같이 계산
   window.__onReload = draw;
   try {
     await WCT.loadThenRefresh(draw);   // 캐시로 먼저 그리고 뒤에서 갱신
@@ -113,13 +130,53 @@ async function showHub() {
 }
 
 
+/* ═══════════════ 오늘 · 내일 — 촬영 회차(집합·장소), 작업·프로젝트 마감, MGRM 캘린더 일정 */
+let AG = null;
+async function loadAgenda() {
+  try {
+    const j = await WCT.api('calendar.agenda', { from: today(), days: 2 });
+    AG = j; $('agNote').textContent = j.off ? '' : `MGRM 캘린더 포함${j.bad && j.bad.length ? ` · 못 읽은 캘린더: ${j.bad.join(', ')}` : ''}`;
+  } catch (e) { AG = { events: [] }; $('agNote').textContent = '캘린더를 읽지 못했어요'; }
+  renderToday(WCT.data);
+}
+function renderToday(D) {
+  const days = ['일', '월', '화', '수', '목', '금', '토'];
+  const projs = {}; (D.projects || []).forEach((p) => { projs[p.id] = p; });
+  const tag = (p) => p && p.code ? `[${p.code}] ` : '';
+  [0, 1].forEach((n) => {
+    const dt = new Date(); dt.setDate(dt.getDate() + n);
+    const d = ymd(dt), list = [];
+    (D.shoots || []).filter((x) => x.date === d && x.status !== '취소').forEach((x) => {
+      const p = projs[x.projectId]; if (!p || p.active === false) return;
+      list.push({ o: '1' + (x.call || '99:99'), tm: x.call || '', k: '<span class="k sh">촬영</span>', h: 'projects.html#p' + p.id,
+        t: `${tag(p)}${x.no}회차 · ${x.place || '장소 미정'}`, s: [p.name, x.addr, x.note && x.note.split('\n')[0]].filter(Boolean).join(' · ') });
+    });
+    (D.tasks || []).filter((t) => t.due === d).forEach((t) => {
+      const p = projs[t.projectId]; if (!p || p.active === false) return;
+      list.push({ o: '3', k: '<span class="k">작업</span>', h: 'projects.html#p' + p.id, done: t.done,
+        t: tag(p) + t.title, s: [p.name, t.assignee].filter(Boolean).join(' · ') });
+    });
+    (D.projects || []).filter((p) => p.due === d && p.active !== false && p.stage !== '완료').forEach((p) => {
+      list.push({ o: '2', k: '<span class="k du">마감</span>', h: 'projects.html#p' + p.id, t: tag(p) + p.name, s: p.client });
+    });
+    ((AG && AG.events) || []).filter((e) => e.date <= d && e.end >= d).forEach((e) => {
+      list.push({ o: e.allDay ? '0' : '1' + e.time, tm: e.allDay ? '종일' : e.time, k: `<span class="k">${esc(e.cal.replace(/^MGRM\s?/, ''))}</span>`,
+        t: e.title, s: [e.allDay ? '' : `~${e.endTime}`, e.loc].filter(Boolean).join(' · ') });
+    });
+    list.sort((a, b) => a.o.localeCompare(b.o));
+    $('wT' + n).innerHTML = `<div class="tdh"><b>${n ? '내일' : '오늘'}</b>${dt.getMonth() + 1}.${dt.getDate()} (${days[dt.getDay()]})</div>` +
+      (list.length ? list.map((x) => `<${x.h ? `a href="${x.h}"` : 'div'} class="ev${x.done ? ' done' : ''}"><span class="tm">${esc(x.tm || '')}</span>
+        <span class="bd"><div>${x.k}${esc(x.t)}</div>${x.s ? `<div class="s">${esc(x.s)}</div>` : ''}</span></${x.h ? 'a' : 'div'}>`).join('')
+        : '<div class="dim" style="padding:10px 0;font-size:12.5px">일정 없음</div>');
+  });
+}
+
 function renderDue(D) {
   if (!WCT.isAdmin()) {
     $('wDue').innerHTML =
       '<div class="dim" style="font-size:12.5px;line-height:1.7">' +
       '세무 관련 항목은 관리자만 볼 수 있습니다.<br>' +
       '프로젝트와 게시판을 이용하세요.</div>';
-    $('badgeWht').innerHTML = '';
     return;
   }
   const items = [];
@@ -148,11 +205,6 @@ function renderDue(D) {
       <span style="color:${i.d.color}">${i.d.text}</span></a>`).join('')
     : '<div style="color:var(--ok)">처리할 마감이 없습니다.</div>';
 
-  const urgent = items.filter((i) => i.d.left <= 7);
-  const over = urgent.some((i) => i.d.left < 0);
-  $('badgeWht').innerHTML = urgent.length
-    ? `<span class="badge ${over ? 'bad' : 'hot'}">${over ? '기한 초과' : `마감 임박 ${urgent.length}건`}</span>`
-    : '';
 }
 
 function renderStat(D) {
@@ -188,7 +240,6 @@ function renderProj(D) {
   const act = (D.projects || []).filter((p) => p.active !== false && p.stage !== '완료');
   if (!act.length) {
     $('wProj').innerHTML = '<div class="dim">진행 중인 프로젝트가 없습니다.</div>';
-    $('badgeProj').innerHTML = '';
     return;
   }
   const byStage = {};
@@ -204,14 +255,10 @@ function renderProj(D) {
         <b>${byStage[s]}건</b></div>`).join('') +
     soon.slice(0, 3).map((p) => {
       const d = dday(new Date(p.due + 'T00:00:00'));
-      return `<a class="post" href="projects.html"><div class="t">${esc(p.name)}</div>
+      return `<a class="post" href="projects.html#p${p.id}"><div class="t">${esc(p.name)}</div>
         <div class="m" style="color:${d.color}">마감 ${esc(p.due)} · ${d.text}</div></a>`;
     }).join('');
 
-  const over = soon.some((p) => dday(new Date(p.due + 'T00:00:00')).left < 0);
-  $('badgeProj').innerHTML = soon.length
-    ? `<span class="badge ${over ? 'bad' : 'hot'}">${over ? '마감 초과' : `마감 임박 ${soon.length}건`}</span>`
-    : `<span class="badge">진행 ${act.length}</span>`;
 }
 
 function renderSub(D) {
@@ -226,40 +273,6 @@ function renderSub(D) {
     : '<div class="dim">확인할 새 제출이 없습니다.</div>';
 }
 
-function renderRev(D) {
-  const u = (D.reviews && D.reviews.unread) || {};
-  const parts = [];
-  if (u.comments) parts.push(`코멘트 ${u.comments}`);
-  if (u.records) parts.push(`수령 ${u.records}`);
-  if (u.intakes) parts.push(`문진 ${u.intakes}`);
-  if (u.inquiries) parts.push(`문의 ${u.inquiries}`);
-  const open = ((D.reviews && D.reviews.projects) || []).filter((p) => p.active).length;
-  $('badgeRev').innerHTML = parts.length
-    ? `<span class="badge hot">새 ${parts.join(' · ')}</span>`
-    : (open ? `<span class="badge">리뷰 ${open}건 열림</span>` : '');
-}
-
-function renderScr(D) {
-  const s = D.scripter || {};
-  $('badgeScr').innerHTML = s.unread ? `<span class="badge hot">새 코멘트 ${s.unread}</span>`
-    : (s.pages ? `<span class="badge">${s.pages}개 열림</span>` : '');
-}
-
-function renderVault(D) {
-  const n = (D.vault || []).length;
-  $('badgeVault').innerHTML = n ? `<span class="badge">${n}개</span>` : '';
-}
-
-function renderInv(D) {
-  const unpaid = (D.sales || []).filter((x) => x.status === '발행완료');
-  const plan = (D.sales || []).filter((x) => x.status === '발행예정');
-  const amt = unpaid.reduce((a, x) => a + x.total, 0);
-  const parts = [];
-  if (plan.length) parts.push(`<span class="badge bad">미발행 ${plan.length}건</span>`);
-  else if (unpaid.length) parts.push(`<span class="badge hot">미수 ${won(amt)}원</span>`);
-  $('badgeInv').innerHTML = parts.join('');
-}
-
 function renderBoard(D) {
   const posts = (D.board || []).slice()
     .sort((a, b) => (b.pinned - a.pinned) || (b.id - a.id)).slice(0, 4);
@@ -268,8 +281,6 @@ function renderBoard(D) {
       <div class="t">${p.pinned ? '📌 ' : ''}${esc(p.title)}</div>
       <div class="m">${esc(p.cat)} · ${esc(String(p.createdAt).slice(0, 10))}</div>
     </a>`).join('') : '<div class="dim">아직 글이 없습니다.</div>';
-  $('badgeBoard').innerHTML = (D.board || []).some((p) => p.pinned)
-    ? '<span class="badge hot">고정 글</span>' : '';
 }
 
 </script>
