@@ -37,6 +37,14 @@
   .ev .k.sh{background:#fde7ef;color:#c2185b}
   .ev .k.du{background:#efe9f8;color:#482583}
   .ev.done{opacity:.5}
+  /* 결정할 일 모음 (1.26.0) */
+  .dgrp{margin-top:12px}
+  .dgrp>.dh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:4px 0 6px;font-size:13px}
+  .dgrp>.dh a{color:var(--fg);font-weight:800;text-decoration:none} .dgrp>.dh a:hover{color:var(--ci-a)}
+  .dgrp>.dh i{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;color:var(--ci-b);margin-right:5px}
+  .dgrp>.dh .m{color:var(--dim);font-size:12px}
+  .dgrp .ditem{margin-bottom:6px}
+  #wDec .more{font-size:12.5px;margin:0 0 4px 2px;display:inline-block}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -51,6 +59,11 @@
   <p class="dim" id="lockSub">확인 중…</p>
 </div>
 <div id="app" class="wrap hide">
+  <div class="card" style="margin:0 0 18px">
+    <h2>결정할 일 <span id="decN" style="color:var(--ci-a)"></span>
+      <span class="dim" style="font-weight:400;font-size:11.5px;margin-left:6px">프로젝트마다 확인할 것을 모았어요 — 누르면 그 프로젝트 방으로 가요</span></h2>
+    <div id="wDec"><span class="dim">불러오는 중…</span></div>
+  </div>
   <div class="card" style="margin:0 0 18px">
     <h2>오늘 · 내일 <span class="dim" id="agNote" style="font-weight:400;font-size:11.5px;margin-left:6px"></span></h2>
     <div class="tdy"><div id="wT0"></div><div id="wT1"></div></div>
@@ -118,7 +131,7 @@ async function showHub() {
   const draw = () => {
     applyRole();
     const D = WCT.data;
-    renderToday(D); renderDue(D); renderStat(D); renderProj(D); renderBoard(D); renderSub(D);
+    renderDecAll(D); renderToday(D); renderDue(D); renderStat(D); renderProj(D); renderBoard(D); renderSub(D);
     loadAgenda();       // 구글 캘린더 (MGRM 캘린더 전부) — 뒤에서
   };   // 왼쪽 메뉴 알림은 wct-core 가 모든 화면에서 같이 계산
   window.__onReload = draw;
@@ -170,6 +183,32 @@ function renderToday(D) {
         : '<div class="dim" style="padding:10px 0;font-size:12.5px">일정 없음</div>');
   });
 }
+
+/* ═══════════════ 결정할 일 모음 — 프로젝트 방 '확인할 것'과 같은 계산 (wct-core projectDecide) */
+let DEC_ALL = false;
+function decBtn(p, g) {
+  if (!g) return '';
+  if (g.link) return `<button class="g sm" type="button" onclick="decLink(${p.id}, ${esc(JSON.stringify(g.link))})">${esc(g.t)}</button>`;
+  const h = g.href || `projects.html#p${p.id}${g.tab && g.tab !== 'ov' ? '/' + g.tab : ''}`;
+  return `<a class="g sm lbtn" href="${esc(h)}" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px;color:var(--fg);white-space:nowrap">${esc(g.t)}</a>`;
+}
+function renderDecAll(D) {
+  const groups = decideAll(D), n = groups.reduce((a, x) => a + x.items.length, 0);
+  $('decN').textContent = n ? n : '';
+  if (!groups.length) { $('wDec').innerHTML = '<div style="color:var(--ok);font-size:13px;padding:4px 0">지금 결정할 일이 없어요. ✓</div>'; return; }
+  const shown = DEC_ALL ? groups : groups.slice(0, 6);
+  $('wDec').innerHTML = shown.map(({ p, items }) => {
+    const d = p.due && p.stage !== '완료' ? _dd(p.due) : null;
+    return `<div class="dgrp"><div class="dh"><a href="projects.html#p${p.id}">${p.code ? `<i>${esc(p.code)}</i>` : ''}${esc(p.name)}</a>
+        <span class="m">${esc([p.client, p.stage].filter(Boolean).join(' · '))}${d ? ` · 마감 <span style="color:${d.color}">${d.text}</span>` : ''}</span></div>
+      ${items.slice(0, 4).map((x) => `<div class="ditem"><span class="k ${x.k}">${esc(x.kn)}</span><div class="t"><b>${esc(x.t)}</b>${x.s ? `<div class="dim" style="font-size:12px;margin-top:2px;word-break:break-all">${esc(x.s)}</div>` : ''}</div>${decBtn(p, x.go)}</div>`).join('')}
+      ${items.length > 4 ? `<a class="more" href="projects.html#p${p.id}">＋ ${items.length - 4}개 더 — 프로젝트 방에서 보기 →</a>` : ''}</div>`;
+  }).join('') + (groups.length > 6 && !DEC_ALL ? `<a href="#" class="more" style="font-size:12.5px;display:inline-block;margin-top:6px" onclick="DEC_ALL=true;renderDecAll(WCT.data);return false">다른 프로젝트 ${groups.length - 6}개 더 보기</a>` : '');
+}
+window.decLink = async (pid, key) => {
+  try { await WCT.api('review.project.save', { key, projectId: pid }); await WCT.load(true); toast('리뷰를 프로젝트에 연결했어요.'); renderDecAll(WCT.data); }
+  catch (e) { toast(e.message, true); }
+};
 
 function renderDue(D) {
   if (!WCT.isAdmin()) {

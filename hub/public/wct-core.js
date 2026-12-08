@@ -653,7 +653,7 @@ function buildCalendarEvents(D) {
    카테고리를 왼쪽에 세로로, 오른쪽은 그 화면 내용. 좁은 화면(900px 아래)에서는 ☰ 로 여닫음.
    알림(분홍 글자)은 홈에서 계산해 두고 다른 화면에서도 그대로 보여 줌 (sessionStorage) */
 const SIDE_MENU = [
-  { items: [{ h: 'admin.html', t: '홈' }] },
+  { items: [{ h: 'admin.html', t: '홈', b: 'badgeHome' }] },
   { g: '업무', items: [
     { h: 'projects.html', t: '프로젝트', b: 'badgeProj' },
     { h: 'board.html', t: '게시판', b: 'badgeBoard' },
@@ -703,8 +703,68 @@ function mountSide() {
 /* ───────── 왼쪽 메뉴 알림 — 어느 화면에서든 같은 계산 (예전엔 홈에서만 계산) */
 const _dd = (s) => dday(new Date(s + 'T00:00:00'));
 const _bd = (txt, hot) => `<span class="badge${hot ? ' ' + hot : ''}">${txt}</span>`;
+/* ───────── 결정할 일 (1.26.0) — 프로젝트 방 개요와 홈 '결정할 일 모음'이 같은 계산을 씀
+   go: { t: 버튼 글자, tab: 프로젝트 방 탭 | href: 주소 | link: 이 프로젝트에 묶을 리뷰 키 | el: 방 안에서 스크롤할 칸 id } */
+const _normT = (x) => String(x || '').replace(/[\s_·\-()（）]/g, '').toLowerCase();
+function projMoney(p, D) {
+  const mine = (l) => (l || []).filter((x) => x.projectId === p.id);
+  const sales = mine(D.sales), pur = mine(D.purchases), pays = mine(D.payments);
+  const spent = pays.reduce((a, x) => a + (x.gross || 0), 0) + pur.reduce((a, x) => a + (x.supply || 0), 0);
+  const billed = sales.reduce((a, x) => a + (x.supply || 0), 0);
+  const inn = sales.filter((x) => x.status === '입금완료').reduce((a, x) => a + (x.supply || 0), 0);
+  const plan = (p.plan || []).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  return { sales, pur, pays, spent, billed, inn, plan, budget: p.amount || 0 };
+}
+function projectDecide(p, D, take) {
+  const out = [], t0 = today(), admin = WCT.isAdmin(), done = p.stage === '완료';
+  const ts = (D.tasks || []).filter((t) => t.projectId === p.id && !t.done);
+  if (!done) {
+    const late = ts.filter((t) => t.due && t.due < t0).sort((a, b) => a.due.localeCompare(b.due));
+    if (late.length) out.push({ k: 'task', kn: '작업', t: `마감이 지난 작업 ${late.length}개`, s: `가장 오래된 것: ${late[0].title} (${late[0].due})`, go: { t: '작업 보기', tab: 'task' } });
+    const soon = ts.filter((t) => t.due && t.due >= t0 && _dd(t.due).left <= 3);
+    if (soon.length) out.push({ k: 'task', kn: '작업', t: `3일 안에 마감인 작업 ${soon.length}개`, s: soon.slice(0, 3).map((t) => t.title).join(' · '), go: { t: '작업 보기', tab: 'task' } });
+    if (p.due && _dd(p.due).left <= 3) out.push({ k: 'task', kn: '마감', t: `프로젝트 마감 ${_dd(p.due).text}`, s: p.due });
+    if (!p.folder) out.push({ k: '', kn: '폴더', t: '의뢰 폴더가 연결되지 않았어요', s: '파일 탭과 자료 찾기에 쓰여요', go: { t: '폴더 연결', tab: 'ov', el: 'dFolder' } });
+  }
+  if (!admin) return out;
+  const R = D.reviews || {}, revs = (R.projects || []).filter((r) => r.projectId === p.id), keys = revs.map((r) => r.key);
+  const nc = (R.comments || []).filter((c) => keys.includes(c.key) && !c.read);
+  if (nc.length) out.push({ k: 'rev', kn: '리뷰', t: `새 리뷰 코멘트 ${nc.length}개`, s: nc.slice(0, 2).map((c) => `${c.who || '익명'}: ${c.txt}`).join(' / ').slice(0, 90), go: { t: '코멘트 보기', tab: 'rev' } });
+  (R.records || []).filter((c) => keys.includes(c.key) && !c.read).forEach((c) =>
+    out.push({ k: 'dlv', kn: '납품', t: `${c.who}${c.org ? ` (${c.org})` : ''} 님이 납품 파일을 받았어요`, s: `${c.at} · ${c.files}`, go: { t: '기록 보기', tab: 'rev' } }));
+  revs.forEach((r) => {
+    if ((r.newFiles || []).length) out.push({ k: 'dlv', kn: '납품', t: `납품 폴더에 새 파일 ${r.newFiles.length}개 — 아직 납품 목록에 연결 안 됨`, s: `Web/delivery/${r.key} · ${r.newFiles.slice(0, 2).join(' · ')}${r.newFiles.length > 2 ? ' …' : ''}`, go: { t: '연결하기', href: `reviews.html?files=${encodeURIComponent(r.key)}` } });
+    else if (r.deliver && !(R.files || []).some((f) => f.key === r.key && f.active))
+      out.push({ k: 'dlv', kn: '납품', t: `'${r.title}' 납품이 열려 있는데 연결한 파일이 없어요`, s: `납품 폴더 Web/delivery/${r.key}`, go: { t: '파일 연결', href: `reviews.html?files=${encodeURIComponent(r.key)}` } });
+    if (r.active && r.until && r.until < t0) out.push({ k: 'rev', kn: '리뷰', t: `'${r.title}' 리뷰 링크가 만료됐어요 (${r.until})`, s: '연장하거나 닫아 주세요', go: { t: '편집', href: `reviews.html?open=${encodeURIComponent(r.key)}` } });
+  });
+  if (!revs.length && !done && p.stage !== '프리') {
+    const n1 = _normT(p.name), c1 = _normT(p.code);
+    (R.projects || []).filter((r) => !r.projectId && r.active && n1 && (_normT(r.title).includes(n1) || n1.includes(_normT(r.title)) || (c1 && _normT(r.title).includes(c1))))
+      .slice(0, 2).forEach((r) => out.push({ k: 'rev', kn: '리뷰', t: `리뷰 '${r.title} ${r.ver}' 을 이 프로젝트에 연결할까요?`, s: `리뷰 키 ${r.key}`, go: { t: '연결', link: r.key } }));
+  }
+  if (take && take.unread) out.push({ k: 'take', kn: '테이크', t: `테이크 체크 새 코멘트 ${take.unread}개`, s: take.title, go: { t: '열기', href: `scripters.html?open=${encodeURIComponent(take.key)}` } });
+  // 예산
+  const M = projMoney(p, D), dd = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+  M.sales.filter((x) => x.status === '발행예정' && x.date && dd(t0, x.date) <= 3).forEach((x) =>
+    out.push({ k: 'bud', kn: '예산', t: `세금계산서 발행할 때예요${x.date < t0 ? ` (${x.date} 지남)` : ` (${x.date})`}`, s: `${x.item || x.client} · ${won(x.supply)}원`, go: { t: '예산 보기', tab: 'bud' } }));
+  M.sales.filter((x) => x.status === '발행완료' && x.issuedAt && dd(x.issuedAt, t0) > 30).forEach((x) =>
+    out.push({ k: 'bud', kn: '예산', t: `입금이 아직이에요 (발행 ${dd(x.issuedAt, t0)}일 지남)`, s: `${x.item || x.client} · ${won(x.total)}원 · 발행 ${x.issuedAt}`, go: { t: '예산 보기', tab: 'bud' } }));
+  if (done && M.budget && M.billed < M.budget) out.push({ k: 'bud', kn: '예산', t: `계약금액 중 ${won(M.budget - M.billed)}원이 아직 계산서로 안 잡혔어요`, s: `계약 ${won(M.budget)}원 · 계산서 ${won(M.billed)}원`, go: { t: '예산 보기', tab: 'bud' } });
+  const cap = M.plan || M.budget;
+  if (cap && M.spent > cap) out.push({ k: 'bud', kn: '예산', t: `쓴 돈이 ${M.plan ? '지출 계획' : '예산'}을 넘었어요`, s: `쓴 돈 ${won(M.spent)}원 / ${M.plan ? '계획' : '예산'} ${won(cap)}원`, go: { t: '예산 보기', tab: 'bud' } });
+  return out;
+}
+function decideAll(D) {
+  const tk = (D.scripter && D.scripter.byProject) || [];
+  return (D.projects || []).filter((p) => p.active !== false)
+    .map((p) => ({ p, items: projectDecide(p, D, tk.find((x) => x.projectId === p.id && x.active)) }))
+    .filter((x) => x.items.length)
+    .sort((a, b) => (a.p.stage === '완료') - (b.p.stage === '완료') || (a.p.due || '9999').localeCompare(b.p.due || '9999'));
+}
 function sideBadges(D) {
   const o = {}, admin = WCT.isAdmin();
+  try { const n = decideAll(D).reduce((a, x) => a + x.items.length, 0); o.badgeHome = n ? _bd(`결정할 일 ${n}`, 'hot') : ''; } catch { o.badgeHome = ''; }
   const act = (D.projects || []).filter((p) => p.active !== false && p.stage !== '완료');
   const soon = act.filter((p) => p.due && _dd(p.due).left <= 7);
   o.badgeProj = soon.length ? _bd(soon.some((p) => _dd(p.due).left < 0) ? '마감 초과' : `마감 임박 ${soon.length}건`,

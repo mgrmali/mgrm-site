@@ -135,11 +135,39 @@
   .rside{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px}
   .rcard{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px 18px}
   .rcard h3{margin:0 0 10px;font-size:14.5px;font-weight:800}
-  .ditem{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--note-bg);margin-bottom:8px;flex-wrap:wrap}
-  .ditem .k{font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px;background:var(--soft);color:var(--dim);white-space:nowrap}
-  .ditem .k.rev{background:#ECE6F5;color:var(--ci-c)} .ditem .k.dlv{background:var(--tint);color:var(--ci-b)}
-  .ditem .k.task{background:var(--warn-bg);color:var(--warn)} .ditem .k.take{background:var(--ok-bg);color:var(--ok)}
-  .ditem .t{flex:1;min-width:180px;font-size:13px}
+  /* 예산 탭 (1.26.0) */
+  .bstat{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:760px){.bstat{grid-template-columns:1fr 1fr}}
+  .bstat>div{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px 16px}
+  .bstat span{display:block;color:var(--dim);font-size:12px}
+  .bstat b{display:block;font-size:21px;margin-top:4px;font-variant-numeric:tabular-nums}
+  .bstat i{display:block;font-style:normal;color:var(--dim);font-size:11.5px;margin-top:3px}
+  .bbar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:6px}
+  .bbar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+  .bbar i.over{background:var(--bad)}
+  .btab{width:100%;border-collapse:collapse;font-size:13px}
+  .btab th{font-size:11.5px;color:var(--dim);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+  .btab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .btab .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .btab tfoot td{font-weight:800;border-bottom:0}
+  .btab .x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px;padding:2px 4px}
+  .btab .x:hover{color:var(--bad)}
+  .btab .pill{white-space:nowrap} .btab .mo{display:none}
+  @media(max-width:640px){.btab .hm{display:none} .btab .mo{display:block} .btab td{padding:8px 3px} .btab .x{padding:2px 0}}
+  .bform{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--note-bg)}
+  .bform label{margin:0 0 3px;font-size:11.5px}
+  .bform>div{display:flex;flex-direction:column}
+  .prow2{display:grid;grid-template-columns:92px 1fr 110px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
+  .prow2 input{padding:5px 8px;font-size:12.5px;text-align:right}
+  /* 기록 탭 (1.26.0) */
+  .hday{font-size:12px;font-weight:800;color:var(--dim);margin:16px 0 4px;padding-bottom:4px;border-bottom:1.5px solid var(--fg)}
+  .hrow{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}
+  .hrow .tm{flex:none;width:40px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--dim)}
+  .hrow .bd{flex:1;min-width:0;word-break:break-all} .hrow .bd .s{font-size:11.5px;color:var(--dim);margin-top:2px}
+  .hrow .x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px}
+  .hk{display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;margin-right:6px;background:var(--soft);color:var(--dim);vertical-align:1px}
+  .hk.리뷰{background:#ECE6F5;color:var(--ci-c)} .hk.납품{background:var(--tint);color:var(--ci-b)} .hk.작업{background:var(--warn-bg);color:var(--warn)}
+  .hk.테이크,.hk.일정{background:var(--ok-bg);color:var(--ok)} .hk.예산{background:#FDE7EF;color:#C2185B} .hk.메모{background:#FFF4D6;color:#8A6100}
   .nrow{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);margin:0;font-size:13px;color:var(--fg);cursor:pointer}
   .nrow:last-of-type{border-bottom:0}
   .nrow input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--accent)}
@@ -225,8 +253,9 @@
       <div class="rmain">
         <section class="rcard" id="rDecide"></section>
         <section class="rcard" id="rNext"></section>
+        <section class="rcard" id="rLog"></section>
       </div>
-      <aside class="rside"><section class="rcard" id="rExt"></section></aside>
+      <aside class="rside"><section class="rcard" id="rBudSide"></section><section class="rcard" id="rExt"></section></aside>
     </div>
     <div class="stagehd">프로젝트 정보 <span class="ln"></span></div>
     <div class="row r3">
@@ -278,8 +307,17 @@
 
   <!-- 예산 (관리자) -->
   <div class="pane" data-pane="bud">
-    <div id="dCost" class="note" style="margin-top:4px"></div>
+    <div id="rBud"></div>
     <div id="dQuote"></div>
+    <div class="dim" style="font-size:11.5px;margin-top:16px">이 탭은 관리자만 보여요. 인건비는 원천징수, 계산서·매입은 세금계산서 화면에 그대로 기록되고 여기서는 이 프로젝트 것만 모아 보여 줘요. 금액은 공급가액(부가세 빼고) 기준이에요.</div>
+  </div>
+
+  <!-- 기록 -->
+  <div class="pane" data-pane="log">
+    <div class="rcard" style="margin-bottom:14px"><div class="bar">
+      <input id="hNote" placeholder="기록에 메모 남기기 (예: 클라이언트와 통화 — 자막 수정 2건) 후 Enter" style="flex:1;min-width:220px">
+      <button class="b sm" type="button" onclick="addNote()">남기기</button></div></div>
+    <div id="rLogAll"></div>
   </div>
 </dialog>
 
@@ -546,15 +584,15 @@ function progress(pid) {
 }
 
 /** 프로젝트에 물린 인건비 — 원천징수 지급 기록에서 끌어온다 */
-function laborOf(name) {
-  const list = (WCT.data.payments || []).filter((p) => p.project === name);
+function laborOf(pj) {
+  const list = (WCT.data.payments || []).filter((p) => p.projectId === pj.id);
   return { count: list.length, gross: list.reduce((a, p) => a + p.gross, 0) };
 }
 
 /** 세금계산서에서 끌어온 매출·매입 (공급가액 기준) */
-function moneyOf(name) {
-  const s = (WCT.data.sales || []).filter((x) => x.project === name);
-  const p = (WCT.data.purchases || []).filter((x) => x.project === name);
+function moneyOf(pj) {
+  const s = (WCT.data.sales || []).filter((x) => x.projectId === pj.id);
+  const p = (WCT.data.purchases || []).filter((x) => x.projectId === pj.id);
   return { salesCount: s.length, sales: s.reduce((a, x) => a + x.supply, 0),
            purCount: p.length, purchases: p.reduce((a, x) => a + x.supply, 0) };
 }
@@ -609,7 +647,7 @@ function render() {
 let PROFIT = false;
 function renderProfit(list) {
   const rows = list.map((p) => {
-    const lb = laborOf(p.name), mo = moneyOf(p.name);
+    const lb = laborOf(p), mo = moneyOf(p);
     const rev = mo.sales || p.amount || 0, cost = lb.gross + mo.purchases;
     return { p, lb, mo, rev, est: !mo.sales && !!p.amount, cost, m: rev - cost };
   }).sort((a, b) => b.rev - a.rev);
@@ -630,12 +668,12 @@ function renderProfit(list) {
     <tfoot><tr><td>합계 ${rows.length}건</td><td></td><td></td><td class="n">${won(S.sale)}</td><td class="n">${won(S.lab)}</td><td class="n">${won(S.buy)}</td>
       <td class="n" style="color:${S.m >= 0 ? 'var(--ok)' : 'var(--bad)'}">${won(S.m)}</td><td class="n">${pct(S.m, S.rev)}</td><td></td></tr></tfoot></table>
     <p class="dim" style="font-size:11.5px;margin-top:10px;line-height:1.7">공급가액 기준. 매출이 아직 없으면 계약금액으로 계산해요 (계약 표시).
-      인건비는 원천징수 › 지급, 매출 · 매입은 세금계산서에서 <b>프로젝트 이름이 같은 것</b>만 모아요. 위 검색 · 완료 포함 설정을 따라요.</p>`;
+      인건비는 원천징수 › 지급, 매출 · 매입은 세금계산서에서 <b>이 프로젝트에 묶인 것</b>만 모아요 (프로젝트 방 › 예산 탭에서 묶고 뗄 수 있어요). 위 검색 · 완료 포함 설정을 따라요.</p>`;
 }
 
 function card(p) {
   const pr = progress(p.id);
-  const lb = laborOf(p.name);
+  const lb = laborOf(p);
   return `<div class="pc" draggable="true" data-id="${p.id}" onclick="openProject(${p.id})">
     <div class="nm">${p.code ? `<span class="chip codechip" style="margin-right:5px">${esc(p.code)}</span>` : ''}${esc(p.name)}</div>
     <div class="cl">${esc(p.client || '클라이언트 미지정')}</div>
@@ -648,7 +686,7 @@ function card(p) {
     </div>
     ${(() => {
       if (!WCT.isAdmin()) return '';   // PD 에게는 금액을 보여주지 않습니다
-      const mo = moneyOf(p.name);
+      const mo = moneyOf(p);
       const rev = mo.sales || p.amount || 0;
       const cost = lb.gross + mo.purchases;
       if (!rev && !cost) return '';
@@ -707,28 +745,10 @@ window.openProject = (id) => {
   renderFolder();
   $('dMsg').className = 'msg hide';
 
-  const lb = laborOf(p.name);
-  const mo = moneyOf(p.name);
-  const pr = progress(p.id);
   if (!WCT.isAdmin()) {
-    $('dCost').innerHTML = `진행률 <b>${pr.done}/${pr.total}</b> (${pr.pct}%)`;
     $('dAmount').closest('div').style.display = 'none';
     $('dDelete').style.display = 'none';
   }
-  const revenue = mo.sales || p.amount || 0;
-  const cost = lb.gross + mo.purchases;
-  const margin = revenue - cost;
-  $('dCost').innerHTML = `
-    진행률 <b>${pr.done}/${pr.total}</b> (${pr.pct}%)<br>
-    매출 <b>${won(mo.sales)}</b>원 (${mo.salesCount}건)${
-      p.amount ? ` · 계약 ${won(p.amount)}원` : ''}<br>
-    인건비 <b>${won(lb.gross)}</b>원 (${lb.count}건) ·
-    기타매입 <b>${won(mo.purchases)}</b>원 (${mo.purCount}건)<br>
-    <span style="color:${margin >= 0 ? 'var(--ok)' : 'var(--bad)'}">
-      남은 금액 <b>${won(margin)}</b>원${
-        revenue ? ` (${Math.round(margin / revenue * 100)}%)` : ''}</span>
-    <br><span style="font-size:11.5px">인건비는 원천징수 &gt; 지급, 매출·매입은 세금계산서에서
-    이 프로젝트로 등록한 금액입니다. 공급가액 기준입니다.</span>`;
 
   renderContact();
   renderQuotes();
@@ -738,7 +758,7 @@ window.openProject = (id) => {
   renderTasks();
   const fresh = !$('dlg').open || $('dlg').dataset.pid !== String(p.id);
   $('dlg').dataset.pid = String(p.id);
-  if (fresh) { TAKE = null; FDIR = ''; }
+  if (fresh) { TAKE = null; FDIR = ''; HIST = null; HIST_PID = 0; BUDF = ''; HKIND = ''; }
   roomShow();
   if (document.activeElement && document.activeElement.closest('#dlg')) document.activeElement.blur();
   renderRoom();
@@ -752,7 +772,7 @@ window.openProject = (id) => {
    프로젝트를 누르면 팝업 대신 이 화면 전체가 그 프로젝트의 '방'이 되고, 탭으로 나눠 봅니다.
    개요(확인할 것 · 다음 할 일 · 외부 접속 · 프로젝트 정보) / 일정·회차 / 작업 / 파일 / 리뷰·납품 / 예산
    주소: projects.html#p12 (개요) · #p12/files · #p12/rev … — 홈이나 다른 화면에서 바로 그 탭으로 올 수 있어요 */
-const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['task', '작업'], ['files', '파일'], ['rev', '리뷰·납품', 1], ['bud', '예산', 1]];
+const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['task', '작업'], ['files', '파일'], ['rev', '리뷰·납품', 1], ['bud', '예산', 1], ['log', '기록']];
 let ROOM_TAB = 'ov', TAKE = null, FDIR = '', FSTAT = null;
 const roomOpen = () => $('dlg').classList.contains('room') && $('dlg').open && CUR;
 const revsOf = (pid) => ((WCT.data.reviews || {}).projects || []).filter((r) => r.projectId === pid);
@@ -770,6 +790,8 @@ function setTab(t, keepScroll) {
   if (CUR) history.replaceState(null, '', '#p' + CUR.id + (t === 'ov' ? '' : '/' + t));
   if (t === 'files') renderFiles();
   if (t === 'rev') renderRev();
+  if (t === 'bud') renderBudget();
+  if (t === 'log') { renderLog(); loadHist(); }
   if (!keepScroll) window.scrollTo(0, 0);
 }
 function renderTabs() {
@@ -791,44 +813,27 @@ function renderStage() {
 }
 function renderRoom() {
   if (!roomOpen()) return;
-  renderStage(); renderTabs(); renderDecide(); renderNext(); renderExt();
+  renderStage(); renderTabs(); renderDecide(); renderNext(); renderExt(); renderBudSide(); renderLog();
   if (ROOM_TAB === 'rev') renderRev();
+  if (ROOM_TAB === 'bud') renderBudget();
+  loadHist();
 }
 
-/* ── 개요: 확인할 것 */
-function decideItems() {
-  const p = CUR, out = [], t0 = today(), admin = WCT.isAdmin();
-  const ts = tasksOf(p.id).filter((t) => !t.done);
-  const late = ts.filter((t) => t.due && t.due < t0).sort((a, b) => a.due.localeCompare(b.due));
-  if (late.length) out.push({ k: 'task', kn: '작업', t: `마감이 지난 작업 ${late.length}개`, s: `가장 오래된 것: ${late[0].title} (${late[0].due})`, go: ['작업 보기', "setTab('task')"] });
-  const soon = ts.filter((t) => t.due && t.due >= t0 && _dd(t.due).left <= 3);
-  if (soon.length) out.push({ k: 'task', kn: '작업', t: `3일 안에 마감인 작업 ${soon.length}개`, s: soon.slice(0, 3).map((t) => t.title).join(' · '), go: ['작업 보기', "setTab('task')"] });
-  if (p.due && p.stage !== '완료' && _dd(p.due).left <= 3) out.push({ k: 'task', kn: '마감', t: `프로젝트 마감 ${_dd(p.due).text}`, s: p.due });
-  if (!p.folder) out.push({ k: '', kn: '폴더', t: '의뢰 폴더가 연결되지 않았어요', s: '파일 탭과 자료 찾기에 쓰여요', go: ['폴더 연결', "document.getElementById('dFolder').scrollIntoView({behavior:'smooth',block:'center'})"] });
-  if (admin) {
-    const R = WCT.data.reviews || {}, revs = revsOf(p.id), keys = revs.map((r) => r.key);
-    const nc = (R.comments || []).filter((c) => keys.includes(c.key) && !c.read);
-    if (nc.length) out.push({ k: 'rev', kn: '리뷰', t: `새 리뷰 코멘트 ${nc.length}개`, s: nc.slice(0, 2).map((c) => `${c.who || '익명'}: ${c.txt}`).join(' / ').slice(0, 90), go: ['코멘트 보기', "setTab('rev')"] });
-    (R.records || []).filter((c) => keys.includes(c.key) && !c.read).forEach((c) =>
-      out.push({ k: 'dlv', kn: '납품', t: `${c.who}${c.org ? ` (${c.org})` : ''} 님이 납품 파일을 받았어요`, s: `${c.at} · ${c.files}`, go: ['기록 보기', "setTab('rev')"] }));
-    revs.forEach((r) => {
-      if (r.deliver && !(R.files || []).some((f) => f.key === r.key && f.active))
-        out.push({ k: 'dlv', kn: '납품', t: `'${r.title}' 납품이 열려 있는데 연결한 파일이 없어요`, s: `납품 폴더 Web/delivery/${r.key}`, go: ['파일 연결', `location.href='reviews.html?files=${encodeURIComponent(r.key)}'`] });
-      if (r.active && r.until && r.until < t0) out.push({ k: 'rev', kn: '리뷰', t: `'${r.title}' 리뷰 링크가 만료됐어요 (${r.until})`, s: '연장하거나 닫아 주세요', go: ['편집', `location.href='reviews.html?open=${encodeURIComponent(r.key)}'`] });
-    });
-    if (!revs.length && p.stage !== '프리') {
-      const n1 = normT(p.name), c1 = normT(p.code);
-      const cand = (R.projects || []).filter((r) => !r.projectId && r.active && (normT(r.title).includes(n1) || n1.includes(normT(r.title)) || (c1 && normT(r.title).includes(c1))));
-      cand.slice(0, 2).forEach((r) => out.push({ k: 'rev', kn: '리뷰', t: `리뷰 '${r.title} ${r.ver}' 을 이 프로젝트에 연결할까요?`, s: `리뷰 키 ${r.key}`, go: ['연결', `linkReview('${esc(r.key)}')`] }));
-    }
-    if (TAKE && TAKE.unread) out.push({ k: 'take', kn: '테이크', t: `테이크 체크 새 코멘트 ${TAKE.unread}개`, s: TAKE.title, go: ['열기', `location.href='scripters.html?open=${encodeURIComponent(TAKE.key)}'`] });
-  }
-  return out;
+/* ── 개요: 확인할 것 — 계산은 wct-core 의 projectDecide (홈 '결정할 일 모음'과 같음) */
+const takeOf = (pid) => ((WCT.data.scripter || {}).byProject || []).find((x) => x.projectId === pid && x.active);
+function decideItems() { return projectDecide(CUR, WCT.data, TAKE || takeOf(CUR.id)); }
+function goAttr(g) {
+  if (!g) return '';
+  const js = g.link ? `linkReview(${JSON.stringify(g.link)})`
+    : g.href ? `location.href=${JSON.stringify(g.href)}`
+    : g.el ? `setTab('${g.tab || 'ov'}');document.getElementById('${g.el}').scrollIntoView({behavior:'smooth',block:'center'})`
+    : `setTab('${g.tab}')`;
+  return `<button class="g sm" type="button" onclick="${esc(js)}">${esc(g.t)}</button>`;
 }
 function renderDecide() {
   const it = decideItems();
   $('rDecide').innerHTML = `<h3>확인할 것 ${it.length ? `<span style="color:var(--ci-a)">${it.length}</span>` : ''}</h3>` + (it.length
-    ? it.map((x) => `<div class="ditem"><span class="k ${x.k}">${esc(x.kn)}</span><div class="t"><b>${esc(x.t)}</b>${x.s ? `<div class="dim" style="font-size:12px;margin-top:2px;word-break:break-all">${esc(x.s)}</div>` : ''}</div>${x.go ? `<button class="g sm" type="button" onclick="${x.go[1]}">${esc(x.go[0])}</button>` : ''}</div>`).join('')
+    ? it.map((x) => `<div class="ditem"><span class="k ${x.k}">${esc(x.kn)}</span><div class="t"><b>${esc(x.t)}</b>${x.s ? `<div class="dim" style="font-size:12px;margin-top:2px;word-break:break-all">${esc(x.s)}</div>` : ''}</div>${goAttr(x.go)}</div>`).join('')
     : '<div class="dim" style="font-size:13px">지금 확인할 게 없어요. ✓</div>');
 }
 window.linkReview = async (key) => {
@@ -883,6 +888,192 @@ function renderExt() {
   box.innerHTML = `<h3>외부 접속</h3>${revHtml || `<div class="ext"><div class="h"><b>리뷰 · 납품</b><span class="pill">연결 안 됨</span></div>
       <div class="acts"><a class="g sm lbtn" href="reviews.html?new=${CUR.id}">새 리뷰 만들기</a><button class="g sm" type="button" onclick="setTab('rev')">기존 리뷰 연결</button></div></div>`}${takeHtml}`;
 }
+
+/* ══════════════ 예산 탭 (관리자, 1.26.0) ══════════════
+   예산 = 계약금액(부가세 별도). 들어올 돈 = 이 프로젝트에 묶인 세금계산서(매출), 나간 돈 = 지급(인건비) + 매입.
+   묶기는 프로젝트ID 로 (이름이 같으면 저절로 묶이고, 여기서 묶고 뗄 수 있음) */
+const PLAN_CATS = ['인건비', '장비·렌탈', '외주·기타'];
+const catOf = (x, kind) => kind === 'pay' ? ((x.incomeType || 'biz') === 'other' ? '외주·기타' : '인건비')
+  : /장비|렌탈/.test(x.cat || '') ? '장비·렌탈' : '외주·기타';
+const NOVAT = ['계산서(면세)', '간이영수증', '증빙없음'];
+const vatOf = (supply, proof) => NOVAT.includes(proof) ? { supply: Math.round(supply), vat: 0, total: Math.round(supply) } : calcVat(supply);
+const numIn = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
+let BUDF = '';   // 열린 입력 칸: 'sale' | 'pur' | ''
+
+function renderBudSide() {
+  const el = $('rBudSide');
+  if (!WCT.isAdmin() || !CUR) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const M = projMoney(CUR, WCT.data), cap = M.budget, pct = cap ? Math.round(M.spent / cap * 100) : 0;
+  const row = (a, b, c) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0"><span class="dim">${a}</span><b style="font-variant-numeric:tabular-nums${c ? ';color:' + c : ''}">${b}</b></div>`;
+  el.innerHTML = `<h3>예산</h3>${cap
+      ? `<div style="display:flex;justify-content:space-between;font-size:12px"><span class="dim">쓴 돈 / 예산</span><b style="color:${pct > 100 ? 'var(--bad)' : 'var(--fg)'}">${pct}%</b></div>
+        <div class="bbar" style="margin-bottom:8px"><i class="${pct > 100 ? 'over' : ''}" style="width:${Math.min(100, pct)}%"></i></div>`
+      : '<div class="dim" style="font-size:12.5px;margin-bottom:6px">계약금액(예산)을 아직 안 적었어요.</div>'}
+    ${row('예산', won(M.budget))}${row('들어온 돈', won(M.inn))}${row('쓴 돈', won(M.spent))}${row('남은 예산', won(M.budget - M.spent), M.budget - M.spent < 0 ? 'var(--bad)' : 'var(--ok)')}
+    <a href="#" onclick="setTab('bud');return false" style="font-size:12.5px;display:inline-block;margin-top:8px">예산 자세히 →</a>`;
+}
+
+function renderBudget() {
+  if (!WCT.isAdmin() || !CUR) return;
+  const D = WCT.data, p = CUR, M = projMoney(p, D), t0 = today(), left = M.budget - M.spent;
+  const nIn = M.sales.filter((x) => x.status === '입금완료').length;
+  const stat = `<div class="bstat">
+    <div><span>예산 (계약 금액)</span><b>${won(M.budget)}</b><i>${M.budget ? '부가세 별도' : '개요 › 프로젝트 정보에서 적어 주세요'}</i></div>
+    <div><span>들어온 돈</span><b>${won(M.inn)}</b><i>입금 ${nIn}건 · 계산서 ${won(M.billed)}</i></div>
+    <div><span>쓴 돈</span><b>${won(M.spent)}</b><i>${M.pays.length + M.pur.length}건${M.plan ? ` · 계획의 ${Math.round(M.spent / M.plan * 100)}%` : ''}</i></div>
+    <div><span>남은 예산</span><b style="color:${left < 0 ? 'var(--bad)' : 'var(--ok)'}">${won(left)}</b><i>예산 − 쓴 돈</i></div></div>`;
+
+  // 들어올 돈 (세금계산서)
+  const ST = { '발행예정': 'wait', '발행완료': '', '입금완료': 'done' };
+  const sales = M.sales.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const restBill = Math.max(0, M.budget - M.billed);
+  const saleRows = sales.map((x) => `<tr><td>${esc(x.item || '-')}<div class="dim" style="font-size:11.5px">${esc(x.date)} · ${esc(x.client || '-')} · ${esc(x.proof)}</div></td>
+      <td class="n">${won(x.supply)}</td>
+      <td><span class="pill ${ST[x.status] || ''}">${esc(x.status)}</span>${x.paidAt ? ` <span class="dim" style="font-size:11px">${esc(x.paidAt.slice(5))}</span>` : x.issuedAt ? ` <span class="dim" style="font-size:11px">${esc(x.issuedAt.slice(5))}</span>` : ''}</td>
+      <td style="white-space:nowrap;text-align:right">${x.status === '발행예정' ? `<button class="g sm" onclick="saleStep(${x.id},'발행완료')">발행했어요</button>` : x.status === '발행완료' ? `<button class="g sm" onclick="saleStep(${x.id},'입금완료')">입금됐어요</button>` : ''}
+        <button class="x" title="이 프로젝트에서 떼기 (기록은 세금계산서 화면에 그대로)" onclick="unlinkMoney('sales',${x.id})">떼기</button></td></tr>`).join('');
+  const saleForm = BUDF === 'sale' ? `<div class="bform" id="fSale">
+      <div><label>발행 예정일</label><input type="date" id="bsDate" value="${t0}"></div>
+      <div style="flex:1;min-width:160px"><label>항목</label><input id="bsItem" value="${esc(sales.length ? '잔금' : '선금')}"></div>
+      <div><label>공급가액</label><input id="bsAmt" inputmode="numeric" style="width:130px" value="${restBill ? won(restBill) : ''}"></div>
+      <div><label>증빙</label><select id="bsProof"><option>세금계산서</option><option>계산서(면세)</option><option>카드</option><option>현금영수증</option><option>증빙없음</option></select></div>
+      <div><label>상태</label><select id="bsSt"><option>발행예정</option><option>발행완료</option><option>입금완료</option></select></div>
+      <button class="b sm" onclick="addSale()">추가</button><button class="g sm" onclick="BUDF='';renderBudget()">닫기</button>
+      <div style="flex-basis:100%;font-size:11.5px" class="dim">받는 곳은 클라이언트(${esc(p.client || '미지정')})로 들어가요. 거래처·메모는 세금계산서 화면에서 고칠 수 있어요.</div></div>` : '';
+  const inCard = `<section class="rcard"><div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">들어올 돈 <span class="dim" style="font-weight:400;font-size:12px">세금계산서</span></h3>
+      ${BUDF === 'sale' ? '' : `<button class="g sm" onclick="BUDF='sale';renderBudget()">＋ 계산서 추가</button>`}<a class="g sm lbtn" href="invoices.html">세금계산서 ↗</a></div>
+    ${sales.length ? `<table class="btab" style="margin-top:8px"><thead><tr><th>항목</th><th class="n">공급가액</th><th>상태</th><th></th></tr></thead><tbody>${saleRows}</tbody>
+      <tfoot><tr><td>합계</td><td class="n">${won(M.billed)}</td><td colspan="2" class="dim" style="font-weight:400;font-size:12px">${M.budget ? (restBill ? `계약 중 ${won(restBill)}원 아직 계산서 없음` : '계약금액만큼 다 잡혔어요 ✓') : ''}</td></tr></tfoot></table>`
+      : '<div class="dim" style="font-size:12.5px;margin-top:8px">이 프로젝트에 묶인 세금계산서가 없어요.</div>'}${saleForm}</section>`;
+
+  // 나간 돈 (지급 + 매입)
+  const outs = [
+    ...M.pays.map((x) => ({ k: 'payment', id: x.id, d: x.payDate || x.ym, nm: `${x.name}${x.role ? ' · ' + x.role : ''}`, kind: (x.incomeType || 'biz') === 'other' ? '외주 · 기타소득 8.8%' : '인건비 · 사업소득 3.3%', amt: x.gross, st: x.status || '지급완료', cat: catOf(x, 'pay') })),
+    ...M.pur.map((x) => ({ k: 'purchase', id: x.id, d: x.date, nm: `${x.vendor}${x.item ? ' · ' + x.item : ''}`, kind: `${x.cat} · ${x.proof}`, amt: x.supply, st: '매입', cat: catOf(x, 'pur') })),
+  ].sort((a, b) => String(a.d || '').localeCompare(String(b.d || '')));
+  const purForm = BUDF === 'pur' ? `<div class="bform">
+      <div><label>일자</label><input type="date" id="bpDate" value="${t0}"></div>
+      <div><label>거래처</label><input id="bpVendor" placeholder="○○렌탈" style="width:130px"></div>
+      <div><label>분류</label><select id="bpCat"><option>장비·렌탈</option><option>외주</option><option>소품·미술</option><option>교통·숙박</option><option>식대</option><option>사무·통신</option><option>광고·홍보</option><option>기타</option></select></div>
+      <div style="flex:1;min-width:140px"><label>항목</label><input id="bpItem" placeholder="카메라·렌즈 렌탈"></div>
+      <div><label>공급가액</label><input id="bpAmt" inputmode="numeric" style="width:120px"></div>
+      <div><label>증빙</label><select id="bpProof"><option>세금계산서</option><option>계산서(면세)</option><option>카드</option><option>현금영수증</option><option>간이영수증</option><option>증빙없음</option></select></div>
+      <button class="b sm" onclick="addPur()">추가</button><button class="g sm" onclick="BUDF='';renderBudget()">닫기</button></div>` : '';
+  const outCard = `<section class="rcard"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;flex:1">나간 돈 <span class="dim" style="font-weight:400;font-size:12px">지급 · 매입</span></h3>
+      ${BUDF === 'pur' ? '' : `<button class="g sm" onclick="BUDF='pur';renderBudget()">＋ 매입 추가</button>`}<a class="g sm lbtn" href="withholding.html" title="프리랜서 지급은 원천징수 화면에서 (프로젝트를 이 프로젝트로 고르면 여기 보여요)">＋ 인건비 지급 ↗</a></div>
+    ${outs.length ? `<table class="btab" style="margin-top:8px"><thead><tr><th>항목</th><th class="hm">구분</th><th class="n">금액</th><th>상태</th><th></th></tr></thead><tbody>${outs.map((o) => `<tr>
+        <td>${esc(o.nm)}<div class="dim" style="font-size:11.5px">${esc(o.d || '')}<span class="mo">${esc(o.kind)}</span></div></td><td class="hm" style="font-size:12px">${esc(o.kind)}</td><td class="n">${won(o.amt)}</td>
+        <td><span class="pill ${o.st === '예정' ? 'wait' : 'done'}">${esc(o.st)}</span></td>
+        <td style="text-align:right"><button class="x" title="이 프로젝트에서 떼기" onclick="unlinkMoney('${o.k}',${o.id})">떼기</button></td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>합계</td><td class="hm"></td><td class="n">${won(M.spent)}</td><td colspan="2"></td></tr></tfoot></table>`
+      : '<div class="dim" style="font-size:12.5px;margin-top:8px">이 프로젝트에 묶인 지급·매입이 없어요.</div>'}${purForm}</section>`;
+
+  // 계획 대비
+  const plan = PLAN_CATS.map((c) => ({ cat: c, amount: Number(((p.plan || []).find((x) => x.cat === c) || {}).amount) || 0 }));
+  const act = {}; outs.forEach((o) => { act[o.cat] = (act[o.cat] || 0) + o.amt; });
+  const planSum = plan.reduce((a, x) => a + x.amount, 0);
+  const expect = M.budget - plan.reduce((a, x) => a + Math.max(x.amount, act[x.cat] || 0), 0);
+  const planCard = `<section class="rcard"><h3>계획 대비</h3>
+    ${plan.map((x) => { const a = act[x.cat] || 0, pc = x.amount ? Math.round(a / x.amount * 100) : (a ? 100 : 0);
+      return `<div class="prow2"><span>${x.cat}</span><div><div style="font-size:12px;display:flex;justify-content:space-between"><span>${won(a)}</span><span class="dim">${x.amount ? pc + '%' : '계획 없음'}</span></div>
+        <div class="bbar"><i class="${x.amount && a > x.amount ? 'over' : ''}" style="width:${Math.min(100, pc)}%"></i></div></div>
+        <input data-cat="${x.cat}" class="planIn" inputmode="numeric" value="${x.amount ? won(x.amount) : ''}" placeholder="계획 금액"></div>`; }).join('')}
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px">
+      <span>계획한 지출 <b>${won(planSum)}</b></span><span>예상 남는 돈 <b style="color:${expect < 0 ? 'var(--bad)' : 'var(--ok)'}">${won(expect)}</b></span>
+      <span style="flex:1"></span><button class="g sm" onclick="savePlan()">계획 저장</button></div>
+    <div class="dim" style="font-size:11.5px;margin-top:6px">예상 남는 돈 = 예산 − (분류마다 계획과 쓴 돈 중 큰 쪽). 인건비는 사업소득 지급, 외주·기타는 기타소득 지급과 장비 아닌 매입이에요.</div></section>`;
+
+  // 묶이지 않은 기록 — 이름이 비슷한 것 먼저
+  const n1 = normT(p.name), c1 = normT(p.client);
+  const free = [
+    ...(D.sales || []).filter((x) => !x.projectId).map((x) => ({ k: 'sales', x, t: `계산서 · ${x.item || x.client} ${won(x.supply)}원`, d: x.date, nm: x.project, cl: x.client })),
+    ...(D.purchases || []).filter((x) => !x.projectId).map((x) => ({ k: 'purchase', x, t: `매입 · ${x.vendor} ${x.item || ''} ${won(x.supply)}원`, d: x.date, nm: x.project })),
+    ...(D.payments || []).filter((x) => !x.projectId).map((x) => ({ k: 'payment', x, t: `지급 · ${x.name} ${won(x.gross)}원`, d: x.payDate || x.ym, nm: x.project })),
+  ];
+  const near = free.filter((f) => { const n = normT(f.nm); return (n && n1 && (n.includes(n1) || n1.includes(n))) || (f.cl && c1 && normT(f.cl) === c1 && !f.nm); });
+  const rest = free.filter((f) => !near.includes(f)).sort((a, b) => String(b.d || '').localeCompare(String(a.d || ''))).slice(0, 150);
+  const freeCard = `<section class="rcard"><h3>프로젝트에 안 묶인 돈 기록</h3>
+    ${near.length ? near.map((f) => `<div class="ditem"><span class="k bud">제안</span><div class="t"><b>${esc(f.t)}</b><div class="dim" style="font-size:12px">${esc(f.d || '')}${f.nm ? ` · 적힌 프로젝트 '${esc(f.nm)}'` : ''}</div></div><button class="g sm" onclick="linkMoney('${f.k}',${f.x.id})">이 프로젝트에 묶기</button></div>`).join('')
+      : '<div class="dim" style="font-size:12.5px">이름이 비슷한 기록은 없어요.</div>'}
+    ${rest.length ? `<div class="bar" style="margin-top:10px"><select id="bFree" style="flex:1;min-width:220px"><option value="">다른 기록 고르기… (${rest.length}건)</option>${rest.map((f) => `<option value="${f.k}:${f.x.id}">${esc(f.d || '')} · ${esc(f.t)}${f.nm ? ` (${esc(f.nm)})` : ''}</option>`).join('')}</select>
+      <button class="g sm" onclick="const v=$('bFree').value;if(v){const[a,b]=v.split(':');linkMoney(a,Number(b))}">묶기</button></div>` : ''}</section>`;
+
+  $('rBud').innerHTML = stat + `<div class="rgrid" style="margin-top:16px"><div class="rmain">${inCard}${outCard}</div><div class="rside">${planCard}${freeCard}</div></div>`;
+}
+async function budApi(a, b, msg) {
+  try { await WCT.api(a, b); await WCT.load(true); CUR = WCT.data.projects.find((x) => x.id === CUR.id) || CUR; if (msg) toast(msg); renderRoom(); if (ROOM_TAB === 'bud') renderBudget(); return true; }
+  catch (e) { toast(e.message, true); return false; }
+}
+window.linkMoney = (kind, id) => budApi('budget.link', { kind, id, projectId: CUR.id }, '이 프로젝트에 묶었어요.');
+window.unlinkMoney = (kind, id) => { if (confirm('이 기록을 프로젝트에서 뗄까요? (기록 자체는 그대로 남아요)')) budApi('budget.link', { kind, id, projectId: 0 }, '떼어냈어요.'); };
+window.saleStep = (id, st) => {
+  const x = (WCT.data.sales || []).find((y) => y.id === id); if (!x) return;
+  const t0 = today();
+  budApi('sales.save', { id, date: x.date, project: x.project, client: x.client, item: x.item, supply: x.supply, vat: x.vat, total: x.total,
+    status: st, issuedAt: st === '발행완료' ? (x.issuedAt || t0) : (x.issuedAt || t0), paidAt: st === '입금완료' ? t0 : x.paidAt, proof: x.proof, memo: x.memo },
+    st === '입금완료' ? '입금 완료로 바꿨어요.' : '발행 완료로 바꿨어요.');
+};
+window.addSale = async () => {
+  const amt = numIn($('bsAmt').value);
+  if (!amt) { toast('공급가액을 적어 주세요.', true); return; }
+  const v = vatOf(amt, $('bsProof').value), st = $('bsSt').value, d = $('bsDate').value || today();
+  if (await budApi('sales.save', { date: d, project: CUR.name, projectId: CUR.id, client: CUR.client || '', item: $('bsItem').value.trim(),
+    supply: v.supply, vat: v.vat, total: v.total, status: st, issuedAt: st !== '발행예정' ? d : '', paidAt: st === '입금완료' ? d : '',
+    proof: $('bsProof').value, memo: '' }, '계산서를 추가했어요.')) { BUDF = ''; renderBudget(); }
+};
+window.addPur = async () => {
+  const amt = numIn($('bpAmt').value), vendor = $('bpVendor').value.trim();
+  if (!vendor || !amt) { toast('거래처와 공급가액을 적어 주세요.', true); return; }
+  const v = vatOf(amt, $('bpProof').value);
+  if (await budApi('purchase.save', { date: $('bpDate').value || today(), project: CUR.name, projectId: CUR.id, vendor, cat: $('bpCat').value,
+    item: $('bpItem').value.trim(), supply: v.supply, vat: v.vat, total: v.total, proof: $('bpProof').value,
+    deduct: NOVAT.includes($('bpProof').value) ? '불공제' : '공제', memo: '' }, '매입을 추가했어요.')) { BUDF = ''; renderBudget(); }
+};
+window.savePlan = () => budApi('project.plan', { id: CUR.id, plan: [...document.querySelectorAll('.planIn')].map((i) => ({ cat: i.dataset.cat, amount: numIn(i.value) })) }, '지출 계획을 저장했어요.');
+
+/* ══════════════ 기록 탭 (1.26.0) — 허브에서 한 일 + 코멘트·수령·파일·돈 ══════════════ */
+let HIST = null, HIST_PID = 0, histT = null, HKIND = '';
+function loadHist(now) {
+  clearTimeout(histT);
+  histT = setTimeout(async () => {
+    const pid = CUR && CUR.id; if (!pid || !roomOpen()) return;
+    try { const j = await WCT.api('project.history', { id: pid }); if (!CUR || CUR.id !== pid) return; HIST = j.items || []; HIST_PID = pid; renderLog(); }
+    catch (e) { if (HIST_PID !== pid) { HIST = []; HIST_PID = pid; } renderLog(); console.warn(e); }
+  }, now ? 0 : 400);
+}
+const WDK = ['일', '월', '화', '수', '목', '금', '토'];
+function hrow(x, day) {
+  const tm = day ? (x.at.length > 10 ? x.at.slice(11, 16) : '') : x.at.slice(5, 10).replace('-', '/');
+  return `<div class="hrow"><span class="tm">${esc(tm)}</span><div class="bd"><span class="hk ${esc(x.kind)}">${esc(x.kind)}</span>${esc(x.text)}${x.who ? ` <span class="dim" style="font-size:11.5px">— ${esc(x.who)}</span>` : ''}${x.sub ? `<div class="s">${esc(x.sub)}</div>` : ''}</div>${x.kind === '메모' && x.id && (WCT.isAdmin() || (WCT.me && x.who === WCT.me.name)) ? `<button class="x" title="메모 지우기" onclick="delNote(${x.id})">✕</button>` : ''}</div>`;
+}
+function renderLog() {
+  if (!CUR) return;
+  const items = HIST_PID === CUR.id ? HIST : null;
+  $('rLog').innerHTML = '<h3>최근 기록</h3>' + (!items ? '<div class="dim" style="font-size:13px">불러오는 중…</div>'
+    : items.length ? items.slice(0, 5).map((x) => hrow(x)).join('') + `<a href="#" onclick="setTab('log');return false" style="font-size:12.5px;display:inline-block;margin-top:8px">기록 전체 보기 →</a>`
+    : '<div class="dim" style="font-size:13px">아직 기록이 없어요.</div>');
+  if (ROOM_TAB !== 'log') return;
+  const box = $('rLogAll');
+  if (!items) { box.innerHTML = '<div class="dim">불러오는 중…</div>'; return; }
+  const kinds = [...new Set(items.map((x) => x.kind))];
+  const list = items.filter((x) => !HKIND || x.kind === HKIND);
+  const g = []; list.forEach((x) => { const d = x.at.slice(0, 10); if (!g.length || g[g.length - 1].d !== d) g.push({ d, l: [] }); g[g.length - 1].l.push(x); });
+  box.innerHTML = `<div class="bar" style="gap:6px;margin-bottom:4px">${['', ...kinds].map((k) => `<button class="${k === HKIND ? 'b' : 'g'} sm" type="button" onclick="HKIND='${k}';renderLog()">${k || '전체'}</button>`).join('')}</div>`
+    + (g.length ? g.map((x) => { const dt = new Date(x.d + 'T00:00:00');
+      return `<div class="hday">${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WDK[dt.getDay()]})${x.d === today() ? ' · 오늘' : ''}</div>` + x.l.map((y) => hrow(y, true)).join(''); }).join('')
+      : '<div class="dim" style="padding:12px 0">기록이 없어요.</div>')
+    + '<div class="dim" style="font-size:11.5px;margin-top:14px">단계·마감일 변경, 작업 완료, 폴더·리뷰 연결, 메모는 허브가 적어 두고, 코멘트·납품 수령·파일·돈·테이크 체크는 그때그때 모아 보여 줘요. 파일은 자료 찾기 목록 기준 최근 60일이에요.</div>';
+}
+window.addNote = async () => {
+  const t = $('hNote').value.trim(); if (!t) return;
+  try { await WCT.api('history.note', { projectId: CUR.id, text: t }); $('hNote').value = ''; loadHist(true); } catch (e) { toast(e.message, true); }
+};
+window.delNote = async (id) => {
+  if (!confirm('이 메모를 지울까요?')) return;
+  try { await WCT.api('history.delete', { id }); loadHist(true); } catch (e) { toast(e.message, true); }
+};
+$('hNote').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addNote(); } });
 
 /* ── 파일: 의뢰 폴더 둘러보기 (자료 찾기 목록 사용) */
 const FIND_VIEW = ['mp4', 'm4v', 'mov', 'webm', 'mp3', 'wav', 'm4a', 'aac', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'txt', 'md', 'csv', 'srt', 'edl', 'cube'];
@@ -1464,13 +1655,13 @@ $('dSave').onclick = async () => {
     await WCT.load(true); render();
     m.className = 'msg ok'; m.textContent = '저장했습니다.';
     delete $('dlg').dataset.dirty;
-    setTimeout(() => $('dlg').close(), 700);
+    setTimeout(() => { if (m.textContent === '저장했습니다.') m.className = 'msg hide'; }, 1800);
   } catch (e) { m.className = 'msg bad'; m.textContent = e.message; }
   finally { btn.disabled = false; btn.textContent = '저장'; }
 };
 
 $('dDelete').onclick = async () => {
-  const lb = laborOf(CUR.name);
+  const lb = laborOf(CUR);
   if (lb.count && !confirm(
     `이 프로젝트로 등록된 지급 기록이 ${lb.count}건 있습니다.\n` +
     `지급 기록은 남지만 프로젝트 연결이 끊깁니다.\n\n계속할까요?`)) return;

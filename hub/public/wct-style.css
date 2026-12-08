@@ -210,3 +210,11 @@ pre.out{white-space:pre-wrap;font-size:12.5px;line-height:1.8;background:var(--s
 /* 하단 표기 */
 .wct-foot{text-align:center;color:var(--faint);font-size:11px;margin-top:40px;line-height:1.8}
 .wct-foot b{font-family:var(--display);letter-spacing:.14em;font-weight:700}
+
+/* 결정할 일 한 줄 (프로젝트 방 개요 · 홈 결정할 일 모음, 1.26.0) */
+.ditem{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--note-bg);margin-bottom:8px;flex-wrap:wrap}
+.ditem .k{font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px;background:var(--soft);color:var(--dim);white-space:nowrap}
+.ditem .k.rev{background:#ECE6F5;color:var(--ci-c)} .ditem .k.dlv{background:var(--tint);color:var(--ci-b)}
+.ditem .k.task{background:var(--warn-bg);color:var(--warn)} .ditem .k.take{background:var(--ok-bg);color:var(--ok)}
+.ditem .k.bud{background:#FDE7EF;color:#C2185B}
+.ditem .t{flex:1;min-width:180px;font-size:13px}

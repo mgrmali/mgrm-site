@@ -28,7 +28,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.25.0';
+const VERSION = 'hub-store 1.26.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -85,7 +85,10 @@ const SHEETS = {
   '거래처': ['ID', '상호', '사업자번호', '대표자', '업태', '종목', '주소',
              '담당자', '이메일', '은행', '예금주', '계좌표시', '봉투ID', '등록일', '전화', '메모', '구분'],
   '프로젝트': ['ID', '이름', '클라이언트', '활성', '단계', '시작일', '마감일',
-             '계약금액', '담당', '메모', '등록일', '코드', '폴더', '회차표'],
+             '계약금액', '담당', '메모', '등록일', '코드', '폴더', '회차표',
+             '예산계획'],   // 예산계획: [{cat, amount}] JSON (1.26.0 예산 탭)
+  // 프로젝트 방 '기록' 탭 (1.26.0) — 허브에서 한 일. 코멘트·수령·파일 같은 바깥 일은 볼 때 모아서 붙임
+  '프로젝트기록': ['ID', '프로젝트ID', '시각', '누가', '종류', '내용'],
   '회차':   ['ID', '프로젝트ID', '회차', '날짜', '장소', '주소', '집합', '내용', '상태', '등록일', '장비'],
   // 견적서 (1.24.0) — 항목은 JSON 으로 두고 다시 고쳐 새 버전으로 저장
   '견적서': ['ID', '프로젝트ID', '버전', '일자', '받는곳', '제목', '항목', '부가세', '비고', '공급가액', '합계', '파일', '작성자', '등록일', '유효기간'],
@@ -93,14 +96,14 @@ const SHEETS = {
              '시작일', '캘린더이름'],
   '지급':   ['ID', '인력ID', '성명', '지급일', '귀속월', '프로젝트', '역할',
              '지급액', '소득세', '지방소득세', '실지급', '소액부징수', '상태', '메모', '등록일',
-             '소득구분', '소득금액'],
+             '소득구분', '소득금액', '프로젝트ID'],   // 프로젝트ID (1.26.0): 비면 프로젝트 이름으로 찾음, -1 은 '연결 안 함'
   '게시판': ['ID', '분류', '제목', '내용', '작성자', '작성일', '수정일', '고정'],
   '금고':   ['ID', '분류', '이름', '봉투ID', '메모', '수정일', '등록일'],
   '캘린더': ['키', '제목', '날짜', '캘린더', '이벤트ID', '동기시각', '지문'],
   '매출':   ['ID', '일자', '프로젝트', '거래처', '항목', '공급가액', '부가세', '합계',
-             '발행상태', '발행일', '입금일', '증빙', '메모', '등록일'],
+             '발행상태', '발행일', '입금일', '증빙', '메모', '등록일', '프로젝트ID'],
   '매입':   ['ID', '일자', '프로젝트', '거래처', '분류', '항목', '공급가액', '부가세', '합계',
-             '증빙', '공제여부', '메모', '등록일'],
+             '증빙', '공제여부', '메모', '등록일', '프로젝트ID'],
   '급여자': ['ID', '성명', '구분', '기본급여', '기본소득세', '메모', '활성', '등록일',
              '국민연금', '건강보험', '고용보험'],
   '급여':   ['ID', '지급연월', '급여자ID', '성명', '지급액', '소득세', '지방소득세', '메모', '등록일',
@@ -663,6 +666,27 @@ const DLV = (() => {
   }
   return { list, abs, exists, hash, dir, hashing: () => [...HASHING] };
 })();
+/** 납품 폴더에 넣었지만 아직 납품 목록에 연결 안 한 파일 (홈·프로젝트 방 '결정할 일'용, 폴더를 만들지 않음) */
+function dlvUnlinked_(key) {
+  try {
+    const d = DLV.dir(key, false);
+    if (!fs.existsSync(d)) return [];
+    const linked = new Set(rows_('납품파일').filter((x) => String(x['프로젝트키']).trim() === key).map((x) => String(x['링크'] || '').trim().normalize('NFC')));
+    const out = [];
+    const walk = (a, rel, depth) => {
+      let ents; try { ents = fs.readdirSync(a, { withFileTypes: true }); } catch { return; }
+      for (const e of ents) {
+        if (e.name.startsWith('.') || e.isSymbolicLink()) continue;
+        const r = rel ? rel + '/' + e.name.normalize('NFC') : e.name.normalize('NFC');
+        if (e.isDirectory()) { if (depth < 2) walk(path.join(a, e.name), r, depth + 1); continue; }
+        if (e.isFile() && !linked.has('nas:' + r)) out.push(r);
+        if (out.length >= 20) return;
+      }
+    };
+    walk(d, '', 0);
+    return out;
+  } catch { return []; }
+}
 function lastReceipt_(key) {
   const list = rows_('납품기록').filter((x) => String(x['프로젝트키']).trim() === key)
     .sort((a, b) => String(b['최근수령']).localeCompare(String(a['최근수령'])));
@@ -1968,8 +1992,13 @@ const SCRIPTER = (() => {
   /* 허브 첫 화면 배지용 (폴더는 훑지 않음) */
   function bundle() {
     const cms = rows_('스크립터코멘트');
-    return { pages: rows_('스크립터').filter((r) => isOn_(r['활성'])).length,
-      unread: cms.filter((c) => !isTrue_(c['읽음'])).length };
+    const pages = rows_('스크립터');
+    return { pages: pages.filter((r) => isOn_(r['활성'])).length,
+      unread: cms.filter((c) => !isTrue_(c['읽음'])).length,
+      // 1.26.0: 프로젝트 방·홈 '결정할 일' 에서 프로젝트별로 씀
+      byProject: pages.filter((r) => Number(r['프로젝트ID']) > 0).map((r) => { const k = String(r['키']).trim();
+        return { projectId: Number(r['프로젝트ID']), key: k, title: String(r['작품명'] || ''), active: isOn_(r['활성']),
+          unread: cms.filter((c) => String(c['키']).trim() === k && !isTrue_(c['읽음'])).length }; }) };
   }
 
 
@@ -2582,6 +2611,7 @@ const PD_ALLOWED = [
   'shoot.save', 'shoot.delete', 'shoot.bulk', 'shoot.import',
   'shoot.gear', 'gear.tpl', 'calendar.agenda',                  // 장비 체크 · 홈 오늘·내일 일정
   'find.search', 'find.status', 'find.link', 'find.refresh',   // 자료 찾기 (find.refresh 는 안에서 관리자만)
+  'project.history', 'history.note', 'history.delete',          // 프로젝트 방 기록 (1.26.0 — 돈·리뷰 기록은 안에서 빼고 줌)
 ];
 /* ══════════════════════════════════════════ 회사 서류 보내기 (1.15.0)
    사업자등록증·통장사본을 한 번 올려 두고, 보낼 때마다 받는 곳 이름을 적은 링크를 만듭니다.
@@ -3789,7 +3819,7 @@ const TAXDOC = (() => {
 
 
 const READ_ONLY = ['bootstrap', 'me', 'paper.list', 'review.videos', 'delivery.dir', 'envelope', 'envelopes', 'unlock', 'user.list',
-                   'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans'];
+                   'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans', 'project.history'];
 
 async function rpc_(b) {
   const who = b._who || {};
@@ -3901,6 +3931,142 @@ function normCode_(v) {
 }
 
 function byId_(name, id) { return rows_(name).find((r) => Number(r.ID) === Number(id)); }
+
+/* ══════════════ 프로젝트 방 2·3단계 (1.26.0) — 돈 기록 잇기 · 기록
+   매출·매입·지급의 '프로젝트ID' : 숫자면 그 프로젝트, 비면 '프로젝트' 이름이 같은 프로젝트, -1 은 '어느 프로젝트에도 안 묶음' */
+const won_ = (n) => (Math.round(Number(n) || 0)).toLocaleString('ko-KR');
+const nfc_ = (x) => String(x || '').trim().normalize('NFC');
+function projIdByName_(name) {
+  const n = nfc_(name);
+  if (!n) return 0;
+  const r = rows_('프로젝트').find((p) => nfc_(p['이름']) === n);
+  return r ? Number(r['ID']) : 0;
+}
+function pidMapper_() {
+  const m = {};
+  rows_('프로젝트').forEach((p) => { const n = nfc_(p['이름']); if (n && !m[n]) m[n] = Number(p['ID']); });
+  return (r) => { const v = Number(r['프로젝트ID']) || 0; return v > 0 ? v : v < 0 ? null : (m[nfc_(r['프로젝트'])] || null); };
+}
+/** 저장할 프로젝트ID — 화면이 보낸 값 우선 · 이름이 그대로면 예전 값 · 이름이 바뀌었으면 이름으로 찾기 */
+function pidIn_(b, old) {
+  if (b.projectId !== undefined && b.projectId !== null && b.projectId !== '') return Number(b.projectId) > 0 ? Number(b.projectId) : -1;
+  if (old && nfc_(old['프로젝트']) === nfc_(b.project)) return old['프로젝트ID'] === undefined ? '' : old['프로젝트ID'];
+  return projIdByName_(b.project) || '';
+}
+/** 기록 한 줄 (허브에서 한 일 중 날짜가 따로 남지 않는 것만 — 나머지는 볼 때 모음) */
+const HIST_ADMIN = ['예산', '리뷰', '납품', '테이크'];
+function hist_(pid, who, kind, text) {
+  pid = Number(pid);
+  if (!(pid > 0) || !text) return;
+  append_('프로젝트기록', { 'ID': nextId_('프로젝트기록'), '프로젝트ID': pid, '시각': nowStr_(),
+    '누가': (who && (who.name || who.user)) || '', '종류': kind, '내용': String(text).slice(0, 300) });
+}
+const PLAN_CATS = ['인건비', '장비·렌탈', '외주·기타'];
+function planIn_(v) {
+  const list = Array.isArray(v) ? v : [];
+  return PLAN_CATS.map((cat) => { const x = list.find((y) => y && y.cat === cat); return { cat, amount: Math.max(0, Math.round(Number(x && x.amount) || 0)) }; });
+}
+/** 돈 기록을 프로젝트에 묶기·떼기 */
+function budgetLink_(b, who) {
+  const T = { sales: ['매출', '세금계산서'], purchase: ['매입', '매입'], payment: ['지급', '인건비 지급'] }[b.kind];
+  if (!T) return { ok: false, error: '알 수 없는 종류예요.' };
+  const r = byId_(T[0], b.id);
+  if (!r) return { ok: false, error: '기록을 찾지 못했어요.' };
+  const pid = Number(b.projectId) || 0;
+  const p = pid > 0 ? byId_('프로젝트', pid) : null;
+  if (pid > 0 && !p) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
+  const oldPid = pidMapper_()(r);
+  const label = T[0] === '지급' ? `${r['성명']} ${won_(r['지급액'])}원` : T[0] === '매출' ? `${r['항목'] || r['거래처']} ${won_(r['공급가액'])}원` : `${r['거래처']} ${r['항목'] || ''} ${won_(r['공급가액'])}원`;
+  patch_(r, p ? { '프로젝트ID': pid, '프로젝트': String(p['이름']) } : { '프로젝트ID': -1 });
+  if (p) hist_(pid, who, '예산', `${T[1]} 연결 · ${label}`);
+  if (oldPid && oldPid !== pid) hist_(oldPid, who, '예산', `${T[1]} 떼어냄 · ${label}`);
+  return { ok: true };
+}
+
+/** 프로젝트 기록 — 허브 기록 + 코멘트·수령·파일·돈·테이크 체크를 날짜순으로 모음 */
+function projectHistory_(b, who) {
+  const pid = Number(b.id || b.projectId);
+  const pr = byId_('프로젝트', pid);
+  if (!pr) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
+  const admin = who.role === 'admin', ev = [], t0 = kst_().slice(0, 10);
+  const add = (at, kind, text, o) => { at = String(at || '').slice(0, 16); if (at && text) ev.push(Object.assign({ at, kind, text }, o || {})); };
+  const byDay = (list, atOf) => { const g = {}; list.forEach((x) => { const at = String(atOf(x) || ''); if (!at) return; const d = at.slice(0, 10); (g[d] = g[d] || []).push(x); g[d].last = !g[d].last || at > g[d].last ? at : g[d].last; }); return g; };
+
+  rows_('프로젝트기록').filter((r) => Number(r['프로젝트ID']) === pid).forEach((r) =>
+    add(fmt_(r['시각']), String(r['종류'] || ''), String(r['내용'] || ''), { who: String(r['누가'] || ''), id: Number(r['ID']) }));
+  add(fmt_(pr['등록일']), '프로젝트', '프로젝트 등록');
+
+  // 작업 추가 (하루에 한 줄)
+  const tg = byDay(rows_('작업').filter((r) => Number(r['프로젝트ID']) === pid), (r) => fmt_(r['등록일']));
+  Object.keys(tg).forEach((d) => { const l = tg[d]; add(l.last, '작업', `작업 ${l.length}개 추가`, { sub: l.slice(0, 4).map((r) => r['제목']).join(' · ') + (l.length > 4 ? ' …' : '') }); });
+  // 촬영 회차 (지난 날만)
+  rows_('회차').filter((r) => Number(r['프로젝트ID']) === pid && String(r['상태']) !== '취소').forEach((r) => {
+    const d = ymd_(r['날짜']);
+    if (d && d <= t0) add(d, '일정', `${r['회차']}회차 촬영`, { sub: [r['장소'], r['내용']].filter(Boolean).join(' · ').slice(0, 120) });
+  });
+  // 의뢰 폴더에서 바뀐 파일 (자료 찾기 목록 기준 · 최근 60일)
+  const folder = String(pr['폴더'] || '').replace(/^\/+|\/+$/g, '');
+  if (folder) {
+    try {
+      const root = 'MGRM-Qnap/1. 의뢰/' + folder;
+      const since = kst_(Date.now() - 60 * 86400e3).slice(0, 10);
+      const j = FINDX.search({ dir: root, since, sort: 'new', limit: 200 });
+      const files = (j.items || []).filter((x) => !x.isdir);
+      const g = {};
+      files.forEach((f) => {
+        const rel = f.dir.slice(root.length + 1).split('/').slice(0, 2).join('/') || '(맨 위)';
+        const k = f.modified.slice(0, 10) + '|' + rel;
+        (g[k] = g[k] || []).push(f);
+      });
+      Object.keys(g).forEach((k) => { const l = g[k], rel = k.split('|')[1];
+        add(l.map((f) => f.modified).sort().pop(), '파일', `파일 ${l.length}개 바뀜 · ${rel}`, { sub: l.slice(0, 3).map((f) => f.name).join(' · ') + (l.length > 3 ? ' …' : '') }); });
+    } catch {}
+  }
+  if (admin) {
+    // 리뷰 · 코멘트 · 납품 수령
+    const revs = rows_('리뷰프로젝트').filter((r) => Number(r['허브프로젝트']) === pid);
+    revs.forEach((r) => {
+      const k = String(r['키']).trim(), t = `${r['작품명'] || ''} ${r['버전'] || ''}`.trim();
+      add(fmt_(r['등록일']), '리뷰', `리뷰 '${t}' 만듦`);
+      const cg = byDay(rows_('리뷰코멘트').filter((c) => String(c['프로젝트키']).trim() === k), (c) => fmt_(c['접수시각']));
+      Object.keys(cg).forEach((d) => { const l = cg[d];
+        add(l.last, '리뷰', `'${t}' 코멘트 ${l.length}개`, { sub: [...new Set(l.map((c) => String(c['작성자'] || '익명')))].join(', ') }); });
+      rows_('납품기록').filter((c) => String(c['프로젝트키']).trim() === k).forEach((c) => {
+        const nm = `${c['이름']}${c['소속'] ? ` (${c['소속']})` : ''}`;
+        add(fmt_(c['최초수령']) || fmt_(c['최근수령']), '납품', `${nm} 님이 납품 파일을 받음`, { sub: String(c['받은파일'] || '').slice(0, 120) });
+        if ((Number(c['횟수']) || 0) > 1 && fmt_(c['최근수령']) !== fmt_(c['최초수령'])) add(fmt_(c['최근수령']), '납품', `${nm} 님이 다시 받음 (모두 ${c['횟수']}회)`);
+      });
+    });
+    // 돈
+    const pidOf = pidMapper_();
+    rows_('견적서').filter((r) => Number(r['프로젝트ID']) === pid).forEach((r) =>
+      add(fmt_(r['등록일']), '예산', `견적서 v${String(r['버전']).padStart(2, '0')} · ${won_(r['합계'])}원`, { who: String(r['작성자'] || '') }));
+    rows_('매출').filter((r) => pidOf(r) === pid).forEach((r) => {
+      const t = `${r['항목'] || r['거래처'] || '매출'} ${won_(r['공급가액'])}원`;
+      if (ymd_(r['발행일'])) add(ymd_(r['발행일']), '예산', `세금계산서 발행 · ${t}`);
+      if (ymd_(r['입금일'])) add(ymd_(r['입금일']), '예산', `입금 · ${t}`);
+      if (!ymd_(r['발행일']) && !ymd_(r['입금일'])) add(fmt_(r['등록일']) || ymd_(r['일자']), '예산', `받을 돈 기록 (${r['발행상태'] || '발행예정'}) · ${t}`);
+    });
+    rows_('매입').filter((r) => pidOf(r) === pid).forEach((r) =>
+      add(ymd_(r['일자']) || fmt_(r['등록일']), '예산', `매입 · ${r['거래처'] || ''} ${r['항목'] || r['분류'] || ''} ${won_(r['공급가액'])}원`.replace(/\s+/g, ' ')));
+    const pg = byDay(rows_('지급').filter((r) => pidOf(r) === pid), (r) => ymd_(r['지급일']) || fmt_(r['등록일']));
+    Object.keys(pg).forEach((d) => { const l = pg[d];
+      add(d, '예산', `인건비 지급 ${l.length}건 · ${won_(l.reduce((a, r) => a + (Number(r['지급액']) || 0), 0))}원`, { sub: l.map((r) => r['성명']).join(', ') }); });
+    // 테이크 체크
+    rows_('스크립터').filter((r) => Number(r['프로젝트ID']) === pid).forEach((r) => {
+      const k = String(r['키']).trim();
+      add(fmt_(r['등록일']), '테이크', `테이크 체크 '${r['작품명'] || ''}' 만듦`);
+      const cg = byDay(rows_('스크립터코멘트').filter((c) => String(c['키']).trim() === k), (c) => fmt_(c['작성시각']));
+      Object.keys(cg).forEach((d) => { const l = cg[d]; add(l.last, '테이크', `테이크 체크 코멘트 ${l.length}개`, { sub: [...new Set(l.map((c) => String(c['작성자'] || '')))].filter(Boolean).join(', ') }); });
+      const vg = byDay(rows_('키컷버전').filter((c) => String(c['키']).trim() === k), (c) => fmt_(c['올린시각']));
+      Object.keys(vg).forEach((d) => { const l = vg[d]; add(l.last, '테이크', `키컷 그림 ${l.length}장 올라옴`); });
+    });
+  }
+  const out = ev.filter((e) => admin || !HIST_ADMIN.includes(e.kind))
+    .sort((x, y) => y.at.localeCompare(x.at) || (y.id || 0) - (x.id || 0))
+    .slice(0, Math.min(500, Number(b.limit) || 300));
+  return { ok: true, items: out };
+}
 
 function admin_(a, b, who) {
   if (a.startsWith('paper.')) return PAPER.admin(a, b, who);
@@ -4088,6 +4254,33 @@ function admin_(a, b, who) {
       return { ok: true, items };
     }
 
+    /* ── 프로젝트 방 2·3단계 (1.26.0) */
+    case 'project.history': return projectHistory_(b, who);
+    case 'history.note': {
+      const t = String(b.text || '').trim();
+      if (!t) return { ok: false, error: '내용을 적어 주세요.' };
+      if (!byId_('프로젝트', b.projectId)) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
+      hist_(b.projectId, who, '메모', t);
+      return { ok: true };
+    }
+    case 'history.delete': {
+      const r = byId_('프로젝트기록', b.id);
+      if (!r) return { ok: true };
+      if (String(r['종류']) !== '메모') return { ok: false, error: '메모만 지울 수 있어요.' };
+      if (who.role !== 'admin' && String(r['누가']) !== String(who.name || who.user)) return { ok: false, error: '내가 쓴 메모만 지울 수 있어요.' };
+      remove_(r);
+      return { ok: true };
+    }
+    case 'budget.link': return budgetLink_(b, who);
+    case 'project.plan': {
+      const r = byId_('프로젝트', b.id);
+      if (!r) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
+      const plan = planIn_(b.plan);
+      patch_(r, { '예산계획': JSON.stringify(plan) });
+      hist_(b.id, who, '예산', `지출 계획 고침 · 합계 ${won_(plan.reduce((a, x) => a + x.amount, 0))}원`);
+      return { ok: true, plan };
+    }
+
     case 'project.add': {
       const code = normCode_(b.code);
       const id = nextId_('프로젝트');
@@ -4159,6 +4352,7 @@ function admin_(a, b, who) {
       });
       const missing = mine.filter((r) => !seen.has(String(r['회차'])))
         .map((r) => ({ id: Number(r['ID']), no: String(r['회차']), date: ymd_(r['날짜']) }));
+      if (added || updated) hist_(b.projectId, who, '일정', `회차표 반영 · 새 회차 ${added} · 바뀐 회차 ${updated}`);
       return { ok: true, added, updated, missing };
     }
 
@@ -4169,6 +4363,7 @@ function admin_(a, b, who) {
       const folder = FOLDER.make({ code: String(r['코드'] || ''), name: String(r['이름']),
         folderName: b.folderName, colorOnly: !!b.colorOnly });
       patch_(r, { '폴더': folder });
+      hist_(b.id, who, '파일', `의뢰 폴더 만듦 · ${folder}`);
       return { ok: true, folder };
     }
 
@@ -4176,15 +4371,29 @@ function admin_(a, b, who) {
       const r = byId_('프로젝트', b.id);
       if (!r) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
       const folder = b.folder ? FOLDER.check(b.folder) : '';
+      if (folder !== String(r['폴더'] || '')) hist_(b.id, who, '파일', folder ? `의뢰 폴더 연결 · ${folder}` : '의뢰 폴더 연결 끊음');
       patch_(r, { '폴더': folder });
       return { ok: true, folder };
     }
 
     case 'project.update': {
       const r = byId_('프로젝트', b.id);
-      if (r) patch_(r, { '이름': b.name, '클라이언트': b.client, '단계': b.stage, '시작일': b.start,
-        '마감일': b.due, '계약금액': b.amount, '담당': b.owner, '메모': b.memo, '활성': b.active,
+      if (!r) return { ok: true };
+      const old = { st: String(r['단계'] || '프리'), due: ymd_(r['마감일']), amt: Number(r['계약금액']) || 0, name: String(r['이름'] || '') };
+      patch_(r, { '이름': b.name, '클라이언트': b.client, '단계': b.stage, '시작일': b.start,
+        '마감일': b.due, '계약금액': who.role === 'admin' ? b.amount : undefined, '담당': b.owner, '메모': b.memo, '활성': b.active,
         '코드': b.code === undefined ? undefined : normCode_(b.code), '회차표': b.shootVer });
+      if (b.stage !== undefined && String(b.stage) !== old.st) hist_(b.id, who, '프로젝트', `단계 ${old.st} → ${b.stage}`);
+      if (b.due !== undefined && String(b.due || '') !== old.due) hist_(b.id, who, '프로젝트', `마감일 ${old.due || '없음'} → ${b.due || '없음'}`);
+      if (b.amount !== undefined && who.role === 'admin' && (Number(b.amount) || 0) !== old.amt) hist_(b.id, who, '예산', `계약금액 ${won_(old.amt)} → ${won_(b.amount)}원`);
+      if (b.name !== undefined && nfc_(b.name) && nfc_(b.name) !== nfc_(old.name)) {
+        hist_(b.id, who, '프로젝트', `이름 '${old.name}' → '${b.name}'`);
+        // 이름으로만 묶여 있던 돈 기록이 떨어지지 않게 새 이름·ID 로 고정
+        ['매출', '매입', '지급'].forEach((n) => rows_(n).forEach((x) => {
+          const v = Number(x['프로젝트ID']) || 0;
+          if (v === Number(b.id) || (!v && nfc_(x['프로젝트']) === nfc_(old.name))) patch_(x, { '프로젝트ID': Number(b.id), '프로젝트': String(b.name) });
+        }));
+      }
       return { ok: true };
     }
 
@@ -4205,6 +4414,8 @@ function admin_(a, b, who) {
 
     case 'task.set': {
       const r = byId_('작업', b.id);
+      if (r && b.done !== undefined && !!b.done !== isTrue_(r['완료']))
+        hist_(r['프로젝트ID'], who, '작업', `${b.done ? '작업 완료' : '작업 다시 열기'} · ${r['제목']}`);
       if (r) patch_(r, { '완료': b.done === undefined ? undefined : !!b.done, '제목': b.title,
         '담당': b.assignee, '마감일': b.due, '캘린더': b.cal === undefined ? undefined : !!b.cal,
         '시작일': b.start, '캘린더이름': b.calName });
@@ -4213,7 +4424,7 @@ function admin_(a, b, who) {
 
     case 'task.delete': {
       const r = byId_('작업', b.id);
-      if (r) remove_(r);
+      if (r) { hist_(r['프로젝트ID'], who, '작업', `작업 지움 · ${r['제목']}`); remove_(r); }
       return { ok: true };
     }
 
@@ -4221,7 +4432,7 @@ function admin_(a, b, who) {
       const id = nextId_('지급');
       append_('지급', [id, b.personId, b.name, String(b.payDate || ''), String(b.ym || ''),
         b.project || '', b.role || '', b.gross, b.incomeTax, b.localTax, b.net, !!b.isSmall,
-        b.status || '지급완료', b.memo || '', nowStr_(), b.incomeType || 'biz', Number(b.base) || 0]);
+        b.status || '지급완료', b.memo || '', nowStr_(), b.incomeType || 'biz', Number(b.base) || 0, pidIn_(b, null)]);
       return { ok: true, id };
     }
 
@@ -4263,6 +4474,7 @@ function admin_(a, b, who) {
         Number(b.supply) || 0, Number(b.vat) || 0, Number(b.total) || 0, b.status || '발행예정',
         b.issuedAt || '', b.paidAt || '', b.proof || '세금계산서', b.memo || '', nowStr_()];
       const r = b.id ? byId_('매출', b.id) : null;
+      row[14] = pidIn_(b, r);
       if (r) {
         row[0] = Number(b.id); row[13] = r['등록일'];
         Object.assign(r, obj_('매출', row)); save_(r);
@@ -4283,6 +4495,7 @@ function admin_(a, b, who) {
         Number(b.supply) || 0, Number(b.vat) || 0, Number(b.total) || 0,
         b.proof || '세금계산서', b.deduct || '공제', b.memo || '', nowStr_()];
       const r = b.id ? byId_('매입', b.id) : null;
+      row[13] = pidIn_(b, r);
       if (r) {
         row[0] = Number(b.id); row[12] = r['등록일'];
         Object.assign(r, obj_('매입', row)); save_(r);
@@ -4347,7 +4560,15 @@ function admin_(a, b, who) {
         'FPS': b.fps, '활성': b.active, '납품허용': b.deliver, '납품안내': b.dnote, '납품만료': b.duntil, '메모': b.memo,
         '컬러링크': b.color === undefined ? undefined : colorLink_(b.color),
         '허브프로젝트': b.projectId === undefined ? undefined : (Number(b.projectId) || '') };
-      if (r) { patch_(r, set); return { ok: true, key, link: REVIEW_BASE + key, dlink: DELIVERY_BASE + key }; }
+      if (r) {
+        const o = Number(r['허브프로젝트']) || 0, n = Number(b.projectId) || 0;
+        if (b.projectId !== undefined && o !== n) {
+          const t = `${r['작품명'] || ''} ${r['버전'] || ''}`.trim();
+          if (n) hist_(n, who, '리뷰', `리뷰 '${t}' 연결`);
+          if (o) hist_(o, who, '리뷰', `리뷰 '${t}' 떼어냄`);
+        }
+        patch_(r, set); return { ok: true, key, link: REVIEW_BASE + key, dlink: DELIVERY_BASE + key };
+      }
       if (!key) {
         do { key = crypto.randomBytes(4).toString('base64url').replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase(); }
         while (key.length < 5 || rows_('리뷰프로젝트').some((x) => String(x['키']).trim() === key));
@@ -4451,7 +4672,8 @@ const mapProject_ = (r) => ({ id: Number(r['ID']), name: String(r['이름']),
   client: String(r['클라이언트'] || ''), stage: String(r['단계'] || '프리'),
   start: ymd_(r['시작일']), due: ymd_(r['마감일']), amount: Number(r['계약금액']) || 0,
   owner: String(r['담당'] || ''), memo: String(r['메모'] || ''), active: notFalse_(r['활성']),
-  code: String(r['코드'] || ''), folder: String(r['폴더'] || ''), shootVer: String(r['회차표'] || '') });
+  code: String(r['코드'] || ''), folder: String(r['폴더'] || ''), shootVer: String(r['회차표'] || ''),
+  plan: json_(r['예산계획'], null) });
 const mapShoot_ = (r) => ({ id: Number(r['ID']), projectId: Number(r['프로젝트ID']), no: String(r['회차'] || ''),
   date: ymd_(r['날짜']), place: String(r['장소'] || ''), addr: String(r['주소'] || ''),
   call: String(r['집합'] || ''), note: String(r['내용'] || ''), status: String(r['상태'] || ''), gear: json_(r['장비'], null) });
@@ -4485,6 +4707,7 @@ const mapBoard_ = (r) => ({ id: Number(r['ID']), cat: String(r['분류'] || '일
   createdAt: fmt_(r['작성일']), pinned: isTrue_(r['고정']) });
 
 function bootstrapAdmin_(who) {
+  const pidOf = pidMapper_();
   return { ok: true,
     submissions: rows_('제출함').filter((r) => String(r['상태']) !== '삭제됨').map((r) => ({
       id: String(r['제출ID']), at: fmt_(r['수신시각']), kind: String(r['구분']),
@@ -4500,13 +4723,13 @@ function bootstrapAdmin_(who) {
     quotes: rows_('견적서').map(mapQuote_),
     gearTpl: gearTpl_(),
     projects: rows_('프로젝트').map(mapProject_),
-    payments: rows_('지급').map(mapPay_),
-    sales: rows_('매출').map((r) => ({ id: Number(r['ID']), date: ymd_(r['일자']),
+    payments: rows_('지급').map((r) => Object.assign(mapPay_(r), { projectId: pidOf(r) })),
+    sales: rows_('매출').map((r) => ({ id: Number(r['ID']), date: ymd_(r['일자']), projectId: pidOf(r),
       project: String(r['프로젝트'] || ''), client: String(r['거래처'] || ''), item: String(r['항목'] || ''),
       supply: Number(r['공급가액']) || 0, vat: Number(r['부가세']) || 0, total: Number(r['합계']) || 0,
       status: String(r['발행상태'] || '발행예정'), issuedAt: ymd_(r['발행일']), paidAt: ymd_(r['입금일']),
       proof: String(r['증빙'] || '세금계산서'), memo: String(r['메모'] || '') })),
-    purchases: rows_('매입').map((r) => ({ id: Number(r['ID']), date: ymd_(r['일자']),
+    purchases: rows_('매입').map((r) => ({ id: Number(r['ID']), date: ymd_(r['일자']), projectId: pidOf(r),
       project: String(r['프로젝트'] || ''), vendor: String(r['거래처'] || ''), cat: String(r['분류'] || '기타'),
       item: String(r['항목'] || ''), supply: Number(r['공급가액']) || 0, vat: Number(r['부가세']) || 0,
       total: Number(r['합계']) || 0, proof: String(r['증빙'] || '세금계산서'),
@@ -4549,6 +4772,7 @@ function reviewsBundle_() {
     deliver: isOn_(r['납품허용']), dnote: String(r['납품안내'] || ''), duntil: ymd_(r['납품만료']),
     memo: String(r['메모'] || ''), createdAt: fmt_(r['등록일']), color: colorLink_(r['컬러링크']),
     projectId: Number(r['허브프로젝트']) || null,
+    newFiles: Number(r['허브프로젝트']) && isOn_(r['활성']) ? dlvUnlinked_(String(r['키']).trim()) : [],
     link: REVIEW_BASE + String(r['키']).trim(), dlink: DELIVERY_BASE + String(r['키']).trim() }));
   const comments = rows_('리뷰코멘트').map((r) => ({ id: String(r['코멘트ID'] || ''), at: fmt_(r['접수시각']),
     key: String(r['프로젝트키'] || '').trim(), title: String(r['작품명'] || ''), ver: String(r['버전'] || ''),
@@ -4571,7 +4795,7 @@ function reviewsBundle_() {
 
 function bootstrapPd_(who) {
   return { ok: true, role: 'pd', me: { name: who.name || who.user, userId: who.user }, mustChange: false,
-    projects: rows_('프로젝트').map(mapProject_).map((p) => { p.amount = 0; return p; }),
+    projects: rows_('프로젝트').map(mapProject_).map((p) => { p.amount = 0; p.plan = null; return p; }),
     tasks: rows_('작업').map(mapTask_),
     shoots: rows_('회차').map(mapShoot_),
     board: rows_('게시판').map(mapBoard_),
