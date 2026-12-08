@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#131019">
-<title>색보정 사전 문진 | 컬러리버브 Color Reverb</title>
+<title>사전 문진 | 컬러리버브 Color Reverb</title>
 
 <link rel="alternate" hreflang="ko" href="https://mgrm.kr/intake.html">
 <link rel="alternate" hreflang="en" href="https://mgrm.kr/en/intake.html">
@@ -167,6 +167,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .callout b{color:var(--text);font-weight:600;display:block;margin-bottom:3px}
 
 /* 조건부 노출 */
+[data-show].off{display:none!important}
 .cond{display:none;border-left:2px solid var(--pink);padding-left:16px;margin:-8px 0 26px}
 .cond.on{display:block;animation:slide .3s ease}
 @keyframes slide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -266,11 +267,24 @@ footer a:hover{border-bottom-color:var(--accent-text)}
 
 <header>
     <p class="eyebrow">Color Reverb · Colorist ALI</p>
-  <h1>색보정 작업 전<br><em>사전 문진</em></h1>
-  <p class="lede">컬러리버브에 색보정을 의뢰해주셔서 감사합니다. 작업 방향과 납품 규격을 미리 맞추기 위한 질문입니다. <strong>모르는 항목은 "모르겠음"을 골라주세요.</strong> 촬영 담당자에게 확인하거나 파일을 보고 저희가 판독합니다. 작성에는 5~10분 정도 걸립니다.</p>
+  <h1>작업 전<br><em>사전 문진</em></h1>
+  <p class="lede">컬러리버브에 의뢰해주셔서 감사합니다. 색보정이나 현장 DIT를 시작하기 전에 일정과 방향을 맞추기 위한 질문입니다. 맡기실 작업을 먼저 고르시면 필요한 질문만 보입니다. <strong>모르는 항목은 "모르겠음"을 골라주세요.</strong> 촬영 담당자에게 확인하거나 파일을 보고 저희가 판독합니다. 작성에는 5~10분 정도 걸립니다.</p>
 </header>
 
 <form id="form" novalidate>
+
+<!-- TYPE ───────────────────────────────── -->
+<section>
+  <div class="sec__head"><h2>어떤 작업을 맡기시나요?</h2></div>
+  <p class="sec__note" style="margin-left:0">고르신 작업에 맞는 질문만 아래에 보입니다.</p>
+  <fieldset style="margin:0">
+    <div class="opts" data-req-group id="jobType">
+      <label class="opt"><input type="radio" name="작업 종류" value="색보정"><span>색보정</span></label>
+      <label class="opt"><input type="radio" name="작업 종류" value="현장 DIT"><span>현장 DIT</span></label>
+      <label class="opt"><input type="radio" name="작업 종류" value="현장 DIT + 색보정"><span>둘 다</span></label>
+    </div>
+  </fieldset>
+</section>
 
 <!-- 01 ───────────────────────────────── -->
 <section>
@@ -295,15 +309,19 @@ footer a:hover{border-bottom-color:var(--accent-text)}
     </div>
   </fieldset>
 
+  <div data-show="color both">
   <div class="f">
     <label for="length">최종 러닝타임<span class="req">필수</span>
       <span class="hint">여러 편이면 편수와 길이를 함께 적어주세요.</span></label>
     <input type="text" id="length" name="러닝타임" data-req placeholder="예: 본편 60초 + 15초 3종">
   </div>
+  </div>
 
+  <div data-show="color both">
   <div class="f">
     <label for="cuts">대략적인 컷 수 <span class="hint">모르시면 비워두셔도 됩니다.</span></label>
     <input type="text" id="cuts" name="컷 수" placeholder="예: 40컷 내외">
+  </div>
   </div>
 
   <fieldset>
@@ -318,7 +336,7 @@ footer a:hover{border-bottom-color:var(--accent-text)}
     </div>
   </fieldset>
 
-  <fieldset>
+  <fieldset data-show="color both">
     <span class="f__legend">편집 진행 상태<span class="req">필수</span>
       <span class="hint">편집이 확정되지 않은 상태에서 색보정을 시작하면 재작업이 생길 수 있습니다.</span></span>
     <div class="opts" data-req-group>
@@ -328,19 +346,136 @@ footer a:hover{border-bottom-color:var(--accent-text)}
     </div>
   </fieldset>
 
+  <div data-show="color both">
   <div class="f">
     <label for="due">납품 희망일<span class="req">필수</span></label>
     <input type="date" id="due" name="납품 희망일" data-req>
   </div>
+  </div>
 
+  <div data-show="color both">
   <div class="f">
     <label for="mid">중간 확인이 가능한 날 <span class="hint">1차 룩을 함께 보고 방향을 잡는 날입니다.</span></label>
     <input type="date" id="mid" name="중간 확인일">
   </div>
+  </div>
+</section>
+
+<!-- DIT ───────────────────────────────── -->
+<section data-show="dit both">
+  <div class="sec__head"><span class="sec__no">02</span><h2>현장 DIT</h2></div>
+  <p class="sec__note">장비와 인원, 저장장치 준비의 기준이 되는 항목입니다. 모르는 칸은 비워두셔도 됩니다.</p>
+
+  <div class="f">
+    <span class="f__legend">촬영 기간<span class="req">필수</span></span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <input type="date" id="shootStart" name="촬영 시작일" data-req aria-label="촬영 시작일">
+      <input type="date" id="shootEnd" name="촬영 종료일" aria-label="촬영 종료일">
+    </div>
+  </div>
+  <div class="f">
+    <label for="sessions">총 촬영 회차<span class="req">필수</span></label>
+    <input type="text" id="sessions" name="총 촬영 회차" data-req placeholder="예: 25회차">
+  </div>
+  <div class="f">
+    <label for="region">주 촬영 지역</label>
+    <input type="text" id="region" name="촬영 지역" placeholder="예: 부산 / 서울·경기">
+  </div>
+  <div class="f">
+    <label for="camset">카메라 기종과 대수<span class="req">필수</span></label>
+    <input type="text" id="camset" name="카메라 기종·대수" data-req placeholder="예: ARRI ALEXA 35 2대 / SONY FX9 1대">
+  </div>
+  <fieldset>
+    <span class="f__legend">녹화 포맷</span>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="녹화 포맷" value="RAW"><span>RAW</span></label>
+      <label class="opt"><input type="radio" name="녹화 포맷" value="ProRes"><span>ProRes</span></label>
+      <label class="opt"><input type="radio" name="녹화 포맷" value="기타"><span>기타</span></label>
+      <label class="opt"><input type="radio" name="녹화 포맷" value="모르겠음"><span>모르겠음</span></label>
+    </div>
+  </fieldset>
+  <div class="f">
+    <label for="daily">하루 예상 촬영 분량 <span class="hint">분 단위나 용량 어느 쪽이든 괜찮습니다.</span></label>
+    <input type="text" id="daily" name="하루 촬영 분량" placeholder="예: 하루 2시간 내외 / 1TB 내외">
+  </div>
+  <fieldset>
+    <span class="f__legend">백업 사본 수</span>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="백업 사본 수" value="2벌"><span>2벌</span></label>
+      <label class="opt"><input type="radio" name="백업 사본 수" value="3벌"><span>3벌</span></label>
+      <label class="opt"><input type="radio" name="백업 사본 수" value="맡기겠습니다"><span>맡기겠습니다</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <span class="f__legend">백업 저장장치 준비</span>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="저장장치 준비" value="제작사 준비"><span>제작사가 준비</span></label>
+      <label class="opt"><input type="radio" name="저장장치 준비" value="맹그라미 준비"><span>맹그라미가 준비</span></label>
+      <label class="opt"><input type="radio" name="저장장치 준비" value="협의"><span>협의 후 결정</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <span class="f__legend">편집용 저용량 파일 <span class="hint">편집실에 넘길 가벼운 파일입니다.</span></span>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="편집용 파일" value="필요"><span>필요</span></label>
+      <label class="opt"><input type="radio" name="편집용 파일" value="불필요"><span>필요 없음</span></label>
+      <label class="opt"><input type="radio" name="편집용 파일" value="모르겠음"><span>모르겠음</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <span class="f__legend">편집 프로그램</span>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="편집 프로그램" value="Premiere"><span>Premiere</span></label>
+      <label class="opt"><input type="radio" name="편집 프로그램" value="DaVinci Resolve"><span>DaVinci Resolve</span></label>
+      <label class="opt"><input type="radio" name="편집 프로그램" value="Avid"><span>Avid</span></label>
+      <label class="opt"><input type="radio" name="편집 프로그램" value="모르겠음"><span>모르겠음</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <span class="f__legend">현장 라이브 그레이딩 <span class="hint">촬영 중에 색을 입혀 감독 모니터로 보여드립니다.</span></span>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="라이브 그레이딩" value="필요"><span>필요</span></label>
+      <label class="opt"><input type="radio" name="라이브 그레이딩" value="불필요"><span>필요 없음</span></label>
+      <label class="opt"><input type="radio" name="라이브 그레이딩" value="상담 후 결정"><span>상담 후 결정</span></label>
+    </div>
+  </fieldset>
+  <div class="f">
+    <label for="monitors">현장 모니터 수 <span class="hint">어디에 몇 대가 필요한지 적어주세요.</span></label>
+    <input type="text" id="monitors" name="현장 모니터" placeholder="예: 감독 1, 포커스 1, 클라이언트 1">
+  </div>
+  <fieldset>
+    <span class="f__legend">무선 영상 송출</span>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="무선 송출" value="촬영팀 장비 있음"><span>촬영팀 장비 있음</span></label>
+      <label class="opt"><input type="radio" name="무선 송출" value="맹그라미 장비 필요"><span>맹그라미 장비 필요</span></label>
+      <label class="opt"><input type="radio" name="무선 송출" value="없음"><span>필요 없음</span></label>
+    </div>
+  </fieldset>
+  <div class="f" data-show="dit">
+    <label for="onsetlook">현장에서 보고 싶은 룩 <span class="hint">말로 적거나 참고 영상 링크를 붙여주세요.</span></label>
+    <textarea id="onsetlook" name="현장 룩 방향" placeholder="예: 차갑고 대비가 낮은 톤 / https://"></textarea>
+  </div>
+  <fieldset>
+    <span class="f__legend">테이크 체크 <span class="hint">촬영 클립을 저용량으로 올려 스크립터·감독이 OK·NG와 메모를 남기는 페이지입니다.</span></span>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="테이크 체크" value="사용"><span>사용</span></label>
+      <label class="opt"><input type="radio" name="테이크 체크" value="안 함"><span>안 함</span></label>
+      <label class="opt"><input type="radio" name="테이크 체크" value="설명 듣고 결정"><span>설명 듣고 결정</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <span class="f__legend">현장 여건 <span class="hint">해당하는 것을 모두 골라주세요.</span></span>
+    <div class="opts">
+      <label class="opt"><input type="checkbox" name="현장 여건" value="전기 사용 가능"><span>전기 사용 가능</span></label>
+      <label class="opt"><input type="checkbox" name="현장 여건" value="카트 차량 진입 가능"><span>카트 차량 진입 가능</span></label>
+      <label class="opt"><input type="checkbox" name="현장 여건" value="실내 위주"><span>실내 위주</span></label>
+      <label class="opt"><input type="checkbox" name="현장 여건" value="야외 위주"><span>야외 위주</span></label>
+    </div>
+  </fieldset>
 </section>
 
 <!-- 02 ───────────────────────────────── -->
-<section>
+<section data-show="color">
   <div class="sec__head"><span class="sec__no">02</span><h2>촬영 소스 상태</h2></div>
   <p class="sec__note">색보정으로 다룰 수 있는 폭이 여기서 정해집니다.</p>
 
@@ -436,7 +571,7 @@ footer a:hover{border-bottom-color:var(--accent-text)}
 </section>
 
 <!-- 03 ───────────────────────────────── -->
-<section>
+<section data-show="color both">
   <div class="sec__head"><span class="sec__no">03</span><h2>원하는 룩</h2></div>
   <p class="sec__note">가장 중요한 항목입니다. 말보다 그림이 정확합니다.</p>
 
@@ -513,7 +648,7 @@ footer a:hover{border-bottom-color:var(--accent-text)}
 </section>
 
 <!-- 04 ───────────────────────────────── -->
-<section>
+<section data-show="color both">
   <div class="sec__head"><span class="sec__no">04</span><h2>납품 규격</h2></div>
   <p class="sec__note">모르셔도 괜찮습니다. 규격이 없으면 표준안을 제안해 드립니다.</p>
 
@@ -548,7 +683,7 @@ footer a:hover{border-bottom-color:var(--accent-text)}
 </section>
 
 <!-- 05 ───────────────────────────────── -->
-<section>
+<section data-show="color both">
   <div class="sec__head"><span class="sec__no">05</span><h2>진행 방식</h2></div>
   <p class="sec__note">확인 방식과 시청 환경만 알려주시면 됩니다.</p>
 
@@ -601,11 +736,11 @@ footer a:hover{border-bottom-color:var(--accent-text)}
     <input type="email" id="email" name="이메일" data-req placeholder="name@example.com">
   </div>
 
-  <label class="check">
+  <label class="check" data-show="color both">
     <input type="checkbox" name="동의: 소스 보관" data-req value="동의">
     <span><b>전달 소스 보관 기간에 동의합니다.</b> 전달해주신 촬영 소스와 작업 데이터는 <b>작업 완료 후 3개월</b> 동안 보관하며, 이후 파기합니다.</span>
   </label>
-  <label class="check">
+  <label class="check" data-show="color both">
     <input type="checkbox" name="동의: 수정 범위" data-req value="동의">
     <span><b>수정 범위 안내를 확인했습니다.</b> 광고·홍보물은 1차 그레이딩과 수정 2회가 포함되며, 영화·드라마는 세션 단위로 별도 협의합니다.</span>
   </label>
@@ -677,14 +812,17 @@ const reqFields = [...form.querySelectorAll('[data-req]')];
 const reqGroups = [...form.querySelectorAll('[data-req-group]')];
 document.getElementById('tot').textContent = reqFields.length + reqGroups.length;
 
+function live(el){ return !el.closest('.off'); }
 function progress(){
   let done = 0;
-  reqFields.forEach(el=>{
+  const reqFields_ = reqFields.filter(live), reqGroups_ = reqGroups.filter(live);
+  reqFields_.forEach(el=>{
     if(el.type === 'checkbox'){ if(el.checked) done++; }
     else if(el.value.trim()) done++;
   });
-  reqGroups.forEach(g=>{ if(g.querySelector('input:checked')) done++; });
-  const total = reqFields.length + reqGroups.length;
+  reqGroups_.forEach(g=>{ if(g.querySelector('input:checked')) done++; });
+  const total = reqFields_.length + reqGroups_.length;
+  document.getElementById('tot').textContent = total;
   document.getElementById('cnt').textContent = done;
   document.getElementById('fill').style.width = (done/total*100) + '%';
   return done === total;
@@ -807,7 +945,7 @@ function buildText(){
     if(k === '첨부' || !String(v).trim()) continue;
     map.set(k, map.has(k) ? map.get(k)+', '+v : v);
   }
-  let out = '색보정 사전 문진 — 맹그라미 DI\n';
+  let out = '사전 문진 — 컬러리버브\n';
   out += '작성일 ' + new Date().toLocaleDateString('ko-KR') + '\n';
   out += '─'.repeat(34) + '\n';
   for(const [k,v] of map) out += `${k}: ${v}\n`;
@@ -836,8 +974,8 @@ form.addEventListener('submit', async e=>{
   if(!progress()){
     statusEl.className = 'status err';
     statusEl.textContent = '필수 항목이 비어 있습니다. 상단 표시를 확인해주세요.';
-    const missing = reqFields.find(el => el.type === 'checkbox' ? !el.checked : !el.value.trim())
-                 || reqGroups.find(g => !g.querySelector('input:checked'));
+    const missing = reqGroups.filter(live).find(g => !g.querySelector('input:checked'))
+                 || reqFields.filter(live).find(el => el.type === 'checkbox' ? !el.checked : !el.value.trim());
     if(missing) missing.scrollIntoView({block:'center', behavior:'smooth'});
     return;
   }
@@ -850,7 +988,7 @@ form.addEventListener('submit', async e=>{
     document.getElementById('summaryBox').classList.add('on');
     if(CONFIG.email){
       window.__sent = true;
-      location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent('[색보정 문진] ' + (document.getElementById('title').value || ''))}&body=${encodeURIComponent(text)}`;
+      location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent('[사전 문진] ' + (document.getElementById('title').value || ''))}&body=${encodeURIComponent(text)}`;
       statusEl.className = 'status';
       statusEl.textContent = '메일 앱이 열립니다. 첨부 파일은 메일에 직접 붙여주세요.';
     }else{
@@ -942,6 +1080,29 @@ form.addEventListener('submit', async e=>{
     }
   }
 });
+
+/* ── 작업 종류에 따라 질문 보이기 ── */
+const TYPE = {'색보정':'color','현장 DIT':'dit','현장 DIT + 색보정':'both'};
+function applyType(){
+  const v = (form.querySelector('[name="작업 종류"]:checked')||{}).value;
+  const t = TYPE[v];
+  form.querySelectorAll('[data-show]').forEach(el=>{
+    const on = t && el.dataset.show.split(' ').includes(t);
+    el.classList.toggle('off', !on);
+    el.querySelectorAll('input,select,textarea').forEach(i=>{ i.disabled = !on; });
+  });
+  let n = 0;
+  form.querySelectorAll('section').forEach(sec=>{
+    const no = sec.querySelector('.sec__no');
+    if(no && !sec.classList.contains('off')) no.textContent = String(++n).padStart(2,'0');
+  });
+  progress();
+}
+form.addEventListener('change', e=>{ if(e.target.name === '작업 종류') applyType(); });
+const qType = new URLSearchParams(location.search).get('type');
+const preset = {color:'색보정', dit:'현장 DIT', both:'현장 DIT + 색보정'}[qType];
+if(preset){ const r = form.querySelector(`[name="작업 종류"][value="${preset}"]`); if(r) r.checked = true; }
+applyType();
 
 progress();
 

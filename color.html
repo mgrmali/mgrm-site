@@ -69,12 +69,12 @@ a{color:inherit;text-decoration:none}
 }
 .eyebrow::before{content:"";width:26px;height:2px;border-radius:2px;background:var(--ci)}
 .sect-title{
-  font-family:var(--display);font-size:clamp(28px,4.4vw,50px);
+  font-family:var(--body);font-size:clamp(26px,3.6vw,40px);
   font-weight:800;line-height:1.1;letter-spacing:-.02em;margin-bottom:16px;
 }
 .lead{max-width:62ch;color:var(--ink-soft);font-size:clamp(14px,1.5vw,16.5px)}
 
-.rise{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.3,1)}
+.rise{opacity:1}
 .rise.in{opacity:1;transform:none}
 
 /* ── NAV ── */
@@ -98,7 +98,7 @@ header.scrolled{border-bottom-color:var(--line)}
 .nav a.active{color:var(--ink);font-weight:700}
 .nav a.active::after{content:'';display:block;height:2px;margin-top:5px;background:var(--ci)}
 .nav a.nav-cta{padding:7px 15px;border:1px solid currentColor;border-radius:999px;font-weight:600}
-.nav a.nav-cta:hover{background:var(--ci);color:#fff;border-color:transparent}
+.nav a.nav-cta:hover{color:var(--ink)}
 
 /* 언어 토글 */
 .nav a.lang{
@@ -124,11 +124,11 @@ header.scrolled{border-bottom-color:var(--line)}
 .herobg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0}
 .hero-inner{position:relative;z-index:1}
 .hero{
-  min-height:100svh;display:flex;align-items:center;padding-top:68px;
+  min-height:82svh;display:flex;align-items:center;padding-top:68px;
   position:relative;overflow:hidden;
 }
 .hero::before{
-  content:"";position:absolute;inset:0;
+  content:none;position:absolute;inset:0;
   background:
     radial-gradient(75% 55% at 18% 22%, rgba(232,68,120,.16), transparent 62%),
     radial-gradient(70% 60% at 84% 78%, rgba(123,94,167,.2), transparent 64%);
@@ -164,13 +164,13 @@ header.scrolled{border-bottom-color:var(--line)}
 .hero-desc{margin-top:clamp(26px,3vw,38px);max-width:30ch;color:var(--ink-soft);font-size:clamp(15px,1.9vw,21px);letter-spacing:-.01em}
 .hero-cta{margin-top:36px;display:flex;flex-wrap:wrap;gap:12px}
 .btn{
-  font-family:var(--display);font-size:12.5px;font-weight:700;letter-spacing:.1em;
-  text-transform:uppercase;padding:14px 26px;border-radius:999px;
+  font-family:var(--body);font-size:15px;font-weight:700;
+  padding:13px 24px;border-radius:8px;
   border:1px solid var(--line);transition:.25s;
 }
-.btn-fill{background:var(--ci);color:#fff;border-color:transparent}
-.btn-fill:hover{filter:brightness(1.08);transform:translateY(-2px)}
-.btn-line:hover{border-color:var(--ink);transform:translateY(-2px)}
+.btn-fill{background:var(--ink);color:var(--bg);border-color:transparent}
+.btn-fill:hover{background:#fff}
+.btn-line:hover{border-color:var(--ink)}
 
 /* ── STATEMENT ── */
 .statement{
@@ -261,8 +261,7 @@ header.scrolled{border-bottom-color:var(--line)}
 /* ── WORKS TABLE ── */
 .works{width:100%;border-collapse:collapse;font-size:14.5px}
 .works thead th{
-  font-family:var(--display);font-size:10.5px;font-weight:700;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--ink-faint);text-align:left;
+  font-size:13px;font-weight:700;color:var(--ink-faint);text-align:left;
   padding:0 16px 14px 0;border-bottom:1px solid var(--line);
 }
 .works td{padding:18px 16px 18px 0;border-bottom:1px solid var(--line);vertical-align:top}
@@ -273,8 +272,7 @@ header.scrolled{border-bottom-color:var(--line)}
 .works .m{color:var(--ink-soft)}
 .works .y{color:var(--ink-faint);font-family:var(--display);font-size:13px;font-weight:600;white-space:nowrap}
 .works .role{
-  display:inline-block;font-family:var(--display);font-size:10px;font-weight:700;
-  letter-spacing:.12em;text-transform:uppercase;color:var(--ci-a);margin-bottom:5px;
+  display:inline-block;font-size:12.5px;font-weight:400;color:var(--ink-faint);margin-bottom:2px;
 }
 .works .award{
   display:block;margin-top:6px;font-size:12.5px;font-weight:400;line-height:1.6;color:var(--ink-soft);
@@ -321,14 +319,10 @@ header.scrolled{border-bottom-color:var(--line)}
 @media(max-width:760px){.specs{grid-template-columns:1fr}}
 .specs .spec-group{margin-bottom:0}
 .spec-group h4{
-  font-family:var(--display);font-size:10.5px;font-weight:700;letter-spacing:.18em;
-  text-transform:uppercase;color:var(--ink-faint);margin-bottom:12px;
+  font-size:14px;font-weight:700;color:var(--ink-soft);margin-bottom:10px;
 }
-.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none}
-.chips li{
-  font-family:var(--display);font-size:11.5px;font-weight:600;letter-spacing:.06em;
-  padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink-soft);
-}
+.chips{display:flex;flex-wrap:wrap;gap:4px 0;list-style:none;font-size:14.5px;color:var(--ink-soft)}
+.chips li:not(:last-child)::after{content:"·";margin:0 9px;color:var(--ink-faint)}
 
 /* ── CONTACT ── */
 .contact{background:var(--bg-alt);border-top:1px solid var(--line)}
@@ -337,8 +331,7 @@ header.scrolled{border-bottom-color:var(--line)}
 .reach{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .reach div{background:var(--bg);padding:20px 24px}
 .reach dt{
-  font-family:var(--display);font-size:10.5px;font-weight:700;letter-spacing:.18em;
-  text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;
+  font-size:13px;font-weight:400;color:var(--ink-faint);margin-bottom:6px;
 }
 .reach dd{font-size:15px;font-weight:700}
 .reach dd span{display:block;font-size:13px;font-weight:400;color:var(--ink-soft);margin-top:3px}
@@ -409,32 +402,19 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
 
 <!-- ══ HERO ══ -->
 <section class="hero" id="top">
-  <canvas class="herobg" aria-hidden="true"></canvas>
   <div class="hero-inner">
     <p class="unit">맹그라미 미디어 콘텐츠 그룹 · DI 부문</p>
-    <p class="kicker tagline">Adding <b>Color</b> to Emotion.</p>
     <h1>
       <span class="script">Color</span>
       <span class="l2">Reverb</span>
     </h1>
     <p class="hero-desc">
-      감정에도 온도가 있습니다.
+      맹그라미 DI 부문입니다. 영화·드라마·광고의 색보정과 현장 DIT를 맡습니다.
     </p>
     <div class="hero-cta">
       <a href="#works" class="btn btn-fill">참여 작품</a>
       <a href="#contact" class="btn btn-line">DI 문의</a>
     </div>
-  </div>
-</section>
-
-<!-- ══ STATEMENT ══ -->
-<section class="sect statement">
-  <div class="wrap">
-    <p class="rise">색은 마지막에 오지만,<br><span class="grad">가장 오래 남습니다.</span></p>
-    <p class="sig rise">
-      관객은 조명 설계도, 렌즈 선택도 알지 못합니다.
-      다만 그 장면이 어떤 감정이었는지는 알고 있습니다.
-    </p>
   </div>
 </section>
 
@@ -457,9 +437,8 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
 <section class="sect" id="look" style="background:var(--bg-alt);border-block:1px solid var(--line)">
   <div class="wrap">
     <div class="rise">
-      <p class="eyebrow">Look</p>
-      <h2 class="sect-title">색이 없으면 감정도 없습니다</h2>
-      <p class="lead">촬영 원본은 판단을 미뤄둔 상태입니다. 이야기가 요구하는 색을 여기서 정합니다. 핸들을 끌어 확인해보세요.</p>
+      <h2 class="sect-title">색보정 전후</h2>
+      <p class="lead">가운데 핸들을 좌우로 끌면 색보정 전후를 비교할 수 있습니다.</p>
     </div>
 
     <div class="ba-list">
@@ -498,9 +477,7 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
 <section class="sect" id="works">
   <div class="wrap">
     <div class="rise">
-      <p class="eyebrow">Works</p>
-      <h2 class="sect-title">맡았던 색들</h2>
-      <p class="lead" style="margin-bottom:44px">어떤 작업을 했는지가 어떤 말보다 정확합니다.</p>
+      <h2 class="sect-title">참여작</h2>
     </div>
 
     <table class="works rise">
@@ -584,6 +561,13 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
           <td class="y">2026</td>
         </tr>
         <tr>
+          <td class="t"><span class="role">DIT · Color Grading</span><br>유해한 낮</td>
+          <td class="m">—</td>
+          <td class="m">—</td>
+          <td class="m">—</td>
+          <td class="y">2026</td>
+        </tr>
+        <tr>
           <td class="t"><span class="role">DIT</span><br>풀카운트</td>
           <td class="m">함준호</td>
           <td class="m">빈태환</td>
@@ -595,15 +579,59 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
   </div>
 </section>
 
+<!-- ══ ON-SET ══ -->
+<section class="sect" id="onset" style="border-top:1px solid var(--line)">
+  <div class="wrap setup">
+    <div class="rise">
+      <h2 class="sect-title">현장 DIT · 라이브 그레이딩</h2>
+      <p class="lead">
+        카메라 옆에 카트를 두고 촬영 중에 룩을 겁니다.
+        현장 모니터는 처음부터 그레이딩된 화면을 보고, 그 룩은 그대로 색보정실로 넘어옵니다.
+      </p>
+      <p class="lead" style="margin-top:18px">
+        데이터도 같이 맡습니다. 카드가 나오면 바로 이중 백업과 검증을 하고,
+        촬영이 끝날 때 리포트까지 정리해서 넘깁니다.
+      </p>
+      <p class="lead" style="margin-top:18px">
+        카트는 배터리 하나로 7~8시간 버팁니다. 콘센트 없는 야외에서도 그대로 세웁니다.
+      </p>
+      <p style="margin-top:30px"><a href="intake.html?type=dit&amp;from=colorreverb" class="btn btn-line">현장 DIT 문진 작성</a></p>
+    </div>
+
+    <div class="rise">
+      <div class="spec-group">
+        <h4>현장에서 하는 일</h4>
+        <ul class="gear">
+          <li>라이브 그레이딩 <span>촬영 중 룩을 걸어 현장 모니터 전부에 송출</span></li>
+          <li>리플레이 <span>로그로 녹화해 두고, 지금 룩으로 바로 다시 재생</span></li>
+          <li>데이터 매니지먼트 <span>이중 백업 · 체크섬 검증 · QC · 일일 리포트</span></li>
+          <li>스틸 <span>씬별 스틸을 뽑아 미술·의상·분장팀에 공유</span></li>
+          <li>모니터링 <span>감독·클라이언트 무선 모니터, 아이패드 레퍼런스</span></li>
+        </ul>
+      </div>
+      <div class="spec-group">
+        <h4>카트 구성</h4>
+        <ul class="gear">
+          <li>DJI SDR Transmission 2 <span>카메라 무선 수신 · 10bit</span></li>
+          <li>HyperDeck Studio HD Pro <span>로그 녹화 · 리플레이</span></li>
+          <li>UltraStudio 4K Mini · Resolve Live <span>라이브 그레이딩</span></li>
+          <li>SDI 1×8 분배 · CineView SE 4K <span>현장 모니터 · 무선 송출</span></li>
+          <li>iPad Pro 13 · SeeMo Pro <span>SDI 레퍼런스</span></li>
+          <li>EcoFlow DELTA 3 Max <span>배터리 단독 운용</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ══ COLOR MANAGEMENT ══ -->
 <section class="sect" id="color-management" style="background:var(--bg-alt);border-block:1px solid var(--line)">
   <div class="wrap setup">
     <div class="rise">
-      <p class="eyebrow">Color Management</p>
-      <h2 class="sect-title">현장부터 마스터까지,<br>ACES 하나로</h2>
+      <h2 class="sect-title">컬러 매니지먼트</h2>
       <p class="lead">
-        촬영장에서 내린 판단은 편집과 VFX를 거치는 동안 조금씩 어긋납니다.
-        그 어긋남을 만들지 않는 것이 이 일의 절반입니다.
+        촬영장에서 정한 색은 편집과 VFX를 거치면서 조금씩 틀어지기 쉽습니다.
+        그래서 작업 전에 색 기준을 먼저 정해 둡니다.
       </p>
       <p class="lead" style="margin-top:18px">
         ACES를 기준 색공간으로 씁니다. 카메라가 담아온 색역을 마지막까지 좁히지 않고 들고 가다가,
@@ -662,7 +690,7 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
 
     <div class="rise">
       <div class="spec-group">
-        <h4>Working Space</h4>
+        <h4>작업 색공간</h4>
         <ul class="gear">
           <li>ACEScct <span>그레이딩 작업 색공간</span></li>
           <li>ACES 2065-1 (AP0) <span>부서 간 교환 · 아카이브</span></li>
@@ -690,12 +718,135 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
 
 </section>
 
-<!-- ══ REVIEW ══ -->
-<section class="sect" id="review">
+<!-- ══ TAKE CHECK ══ -->
+<section class="sect" id="take" style="border-top:1px solid var(--line)">
   <div class="wrap">
     <div class="rise review-head">
-    <p class="eyebrow">Review</p>
-    <h2 class="sect-title">확인은 링크 하나로</h2>
+    <h2 class="sect-title">테이크 체크</h2>
+    <p class="lead" style="margin-top:26px">
+      촬영한 클립을 저용량으로 올려 두면, 스크립터와 감독·조감독이 현장 밖에서도 바로 찾아볼 수 있습니다.
+      씬·컷·테이크로 찾고, 촬영 회차나 날짜별로도 정렬됩니다.
+    </p>
+    <p class="lead" style="margin-top:18px">
+      스크립터는 보면서 OK·NG를 표시하고, 다른 분들은 테이크마다 메모를 남깁니다.
+      색보정을 시작한 컷은 원본과 바꿔 보거나 화면을 나눠 비교할 수 있습니다.
+    </p>
+    <p class="lead" style="margin-top:18px">
+      명단에 있는 사람만 이름과 개인 비밀번호로 들어옵니다.
+      재생 화면에는 보는 사람 이름이 옅게 찍히고, 다운로드는 허가된 사람만 할 수 있습니다.
+    </p>
+    </div>
+
+    <figure class="shot rise">
+      <svg viewBox="0 0 1200 540" role="img" aria-labelledby="tk-t tk-d">
+        <title id="tk-t">테이크 체크 화면</title>
+        <desc id="tk-d">왼쪽에 씬·컷·테이크 목록과 OK·NG 표시, 가운데에 이름 워터마크가 찍힌 영상 플레이어와 원본·색보정 전환, 오른쪽에 테이크 판정과 메모 목록이 있는 화면.</desc>
+        <defs>
+          <linearGradient id="tk-ci" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#E84478"/><stop offset="1" stop-color="#7B5EA7"/>
+          </linearGradient>
+          <linearGradient id="tk-still" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2A2620"/><stop offset=".55" stop-color="#1C1F26"/><stop offset="1" stop-color="#0F1013"/>
+          </linearGradient>
+          <clipPath id="tk-frame"><rect x="336" y="68" width="540" height="304" rx="7"/></clipPath>
+        </defs>
+
+        <rect x="1" y="1" width="1198" height="538" rx="15" fill="#08080B" stroke="#26262E"/>
+        <path d="M1 52 H1199" stroke="#26262E"/>
+        <rect x="26" y="18" width="30" height="19" rx="4" fill="none" stroke="url(#tk-ci)" stroke-width="1.6"/>
+        <text x="68" y="32" font-family="Montserrat,sans-serif" font-size="11" font-weight="700" letter-spacing="2.6" fill="#9C9CAC">COLOR REVERB · TAKE CHECK</text>
+        <text x="1174" y="26" text-anchor="end" font-family="'NanumSquare',sans-serif" font-size="12" font-weight="700" fill="#F0F0F5">프로젝트명</text>
+        <text x="1174" y="42" text-anchor="end" font-family="'NanumSquare',sans-serif" font-size="10.5" fill="#6A6A78">12회차 · 12월 4일</text>
+
+        <!-- list -->
+        <rect x="24" y="68" width="296" height="456" rx="10" fill="#101015" stroke="#26262E"/>
+        <rect x="36" y="82" width="272" height="32" rx="7" fill="#16161C" stroke="#26262E"/>
+        <text x="50" y="103" font-family="'NanumSquare',sans-serif" font-size="11.5" fill="#6A6A78">씬 · 컷 · 테이크 검색</text>
+        <g font-family="'NanumSquare',sans-serif" font-size="11.5">
+          <rect x="36" y="128" width="72" height="28" rx="14" fill="#F0F0F5"/><text x="72" y="146" text-anchor="middle" font-weight="700" fill="#08080B">씬별</text>
+          <rect x="114" y="128" width="72" height="28" rx="14" fill="none" stroke="#26262E"/><text x="150" y="146" text-anchor="middle" fill="#9C9CAC">회차별</text>
+          <rect x="192" y="128" width="72" height="28" rx="14" fill="none" stroke="#26262E"/><text x="228" y="146" text-anchor="middle" fill="#9C9CAC">날짜별</text>
+        </g>
+        <text x="36" y="182" font-family="'NanumSquare',sans-serif" font-size="10.5" fill="#6A6A78">클립 6개</text>
+        <rect x="36" y="196" width="272" height="46" rx="7" fill="#16161C" stroke="#26262E"/>
+        <rect x="48" y="205" width="48" height="28" rx="4" fill="#2A2A34"/>
+        <text x="108" y="224" font-family="Montserrat,sans-serif" font-size="12.5" font-weight="700" fill="#F0F0F5">S#12  C3  T1</text>
+        <rect x="256" y="209" width="40" height="20" rx="4" fill="none" stroke="#6A6A78"/><text x="276" y="223" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="10.5" font-weight="700" fill="#9C9CAC">NG</text>
+        <rect x="36" y="248" width="272" height="46" rx="7" fill="#1E1E26" stroke="#E84478"/>
+        <rect x="48" y="257" width="48" height="28" rx="4" fill="#2A2A34"/>
+        <text x="108" y="276" font-family="Montserrat,sans-serif" font-size="12.5" font-weight="700" fill="#F0F0F5">S#12  C3  T2</text>
+        <rect x="256" y="261" width="40" height="20" rx="4" fill="#F0F0F5"/><text x="276" y="275" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="10.5" font-weight="700" fill="#08080B">OK</text>
+        <rect x="36" y="300" width="272" height="46" rx="7" fill="#16161C" stroke="#26262E"/>
+        <rect x="48" y="309" width="48" height="28" rx="4" fill="#2A2A34"/>
+        <text x="108" y="328" font-family="Montserrat,sans-serif" font-size="12.5" font-weight="700" fill="#F0F0F5">S#12  C4  T1</text>
+        <rect x="36" y="352" width="272" height="46" rx="7" fill="#16161C" stroke="#26262E"/>
+        <rect x="48" y="361" width="48" height="28" rx="4" fill="#2A2A34"/>
+        <text x="108" y="380" font-family="Montserrat,sans-serif" font-size="12.5" font-weight="700" fill="#F0F0F5">S#14  C1  T1</text>
+        <rect x="256" y="365" width="40" height="20" rx="4" fill="#F0F0F5"/><text x="276" y="379" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="10.5" font-weight="700" fill="#08080B">OK</text>
+        <rect x="36" y="404" width="272" height="46" rx="7" fill="#16161C" stroke="#26262E"/>
+        <rect x="48" y="413" width="48" height="28" rx="4" fill="#2A2A34"/>
+        <text x="108" y="432" font-family="Montserrat,sans-serif" font-size="12.5" font-weight="700" fill="#F0F0F5">S#14  C1  T2</text>
+        <rect x="256" y="417" width="40" height="20" rx="4" fill="none" stroke="#6A6A78"/><text x="276" y="431" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="10.5" font-weight="700" fill="#9C9CAC">NG</text>
+        <rect x="36" y="456" width="272" height="46" rx="7" fill="#16161C" stroke="#26262E"/>
+        <rect x="48" y="465" width="48" height="28" rx="4" fill="#2A2A34"/>
+        <text x="108" y="484" font-family="Montserrat,sans-serif" font-size="12.5" font-weight="700" fill="#F0F0F5">S#14  C2  T1</text>
+
+        <!-- player -->
+        <g clip-path="url(#tk-frame)">
+          <rect x="336" y="68" width="540" height="304" fill="url(#tk-still)"/>
+          <circle cx="470" cy="170" r="130" fill="#E8A45C" opacity=".14"/>
+          <circle cx="780" cy="320" r="160" fill="#3E6BE0" opacity=".12"/>
+          <text x="606" y="226" text-anchor="middle" font-family="'NanumSquare',sans-serif" font-size="15" fill="#F0F0F5" opacity=".2">스크립터 · 제작부 · 12/04 14:32</text>
+          <rect x="336" y="330" width="540" height="42" fill="#000" opacity=".55"/>
+          <path d="M354 358 l0 -14 12 7 Z" fill="#F0F0F5"/>
+          <text x="380" y="356" font-family="Montserrat,sans-serif" font-size="11" fill="#C8C8D2">0:08 / 0:41</text>
+          <rect x="452" y="349" width="400" height="3" rx="1.5" fill="#3A3A44"/>
+          <rect x="452" y="349" width="78" height="3" rx="1.5" fill="url(#tk-ci)"/>
+        </g>
+        <rect x="336" y="68" width="540" height="304" rx="7" fill="none" stroke="#26262E"/>
+        <text x="338" y="410" font-family="Montserrat,sans-serif" font-size="19" font-weight="600" letter-spacing="3" fill="#F0F0F5">S#12  C3  T2</text>
+        <g font-family="'NanumSquare',sans-serif" font-size="11.5">
+          <rect x="626" y="390" width="70" height="30" rx="15" fill="#F0F0F5"/><text x="661" y="409" text-anchor="middle" font-weight="700" fill="#08080B">원본</text>
+          <rect x="702" y="390" width="70" height="30" rx="15" fill="none" stroke="#26262E"/><text x="737" y="409" text-anchor="middle" fill="#9C9CAC">색보정</text>
+          <rect x="778" y="390" width="98" height="30" rx="15" fill="none" stroke="#26262E"/><text x="827" y="409" text-anchor="middle" fill="#9C9CAC">나눠 보기</text>
+        </g>
+        <text x="338" y="446" font-family="'NanumSquare',sans-serif" font-size="11.5" fill="#6A6A78">A캠 · A045C012 · 23.98fps · 카메라 TC 14:31:52:10</text>
+
+        <!-- judge + memo -->
+        <rect x="896" y="68" width="280" height="456" rx="10" fill="#101015" stroke="#26262E"/>
+        <text x="916" y="96" font-family="'NanumSquare',sans-serif" font-size="13.5" font-weight="800" fill="#F0F0F5">판정</text>
+        <g font-family="Montserrat,sans-serif" font-size="12" font-weight="700">
+          <rect x="916" y="110" width="116" height="36" rx="8" fill="#F0F0F5"/><text x="974" y="133" text-anchor="middle" fill="#08080B">OK</text>
+          <rect x="1040" y="110" width="116" height="36" rx="8" fill="none" stroke="#3A3A44"/><text x="1098" y="133" text-anchor="middle" fill="#9C9CAC">NG</text>
+        </g>
+        <path d="M896 166 H1176" stroke="#26262E"/>
+        <text x="916" y="192" font-family="'NanumSquare',sans-serif" font-size="13.5" font-weight="800" fill="#F0F0F5">메모</text>
+        <g font-family="'NanumSquare',sans-serif">
+          <rect x="912" y="206" width="248" height="72" rx="8" fill="#16161C" stroke="#26262E"/>
+          <text x="926" y="228" font-family="Montserrat,sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#E84478">0:21</text>
+          <text x="926" y="248" font-size="11.5" fill="#F0F0F5">대사 끝 호흡이 좋습니다</text>
+          <text x="926" y="266" font-size="10" fill="#6A6A78">감독</text>
+          <rect x="912" y="290" width="248" height="72" rx="8" fill="#16161C" stroke="#26262E"/>
+          <text x="926" y="312" font-family="Montserrat,sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#E84478">0:34</text>
+          <text x="926" y="332" font-size="11.5" fill="#F0F0F5">컵 위치가 앞 테이크와 다름</text>
+          <text x="926" y="350" font-size="10" fill="#6A6A78">조감독</text>
+        </g>
+        <path d="M896 412 H1176" stroke="#26262E"/>
+        <rect x="912" y="426" width="248" height="34" rx="7" fill="#16161C" stroke="#26262E"/>
+        <text x="926" y="448" font-family="'NanumSquare',sans-serif" font-size="11" fill="#6A6A78">메모 남기기</text>
+        <rect x="1060" y="470" width="100" height="24" rx="12" fill="#F0F0F5"/>
+        <text x="1110" y="486" text-anchor="middle" font-family="'NanumSquare',sans-serif" font-size="11" font-weight="800" fill="#08080B">보내기</text>
+      </svg>
+      <figcaption>테이크 체크 화면 예시. 영화 〈유해한 낮〉 현장에서 쓰고 있습니다.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ══ REVIEW ══ -->
+<section class="sect" id="review" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="rise review-head">
+    <h2 class="sect-title">리뷰</h2>
     <p class="lead" style="margin-top:26px">
       작업본은 링크로 보내드립니다. 설치도 로그인도 없이 브라우저에서 바로 열립니다.
     </p>
@@ -808,16 +959,12 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
 <section class="sect" id="setup">
   <div class="wrap">
     <div class="rise setup-head">
-      <p class="eyebrow">Setup</p>
-      <h2 class="sect-title">무엇으로 보느냐</h2>
-      <p class="lead">
-        색을 판단하려면 판단할 수 있는 환경이 있어야 합니다. 아래는 그 조건입니다.
-      </p>
+      <h2 class="sect-title">장비</h2>
     </div>
 
     <div class="specs">
       <div class="spec-group rise">
-        <h4>Monitoring</h4>
+        <h4>모니터</h4>
         <ul class="gear">
           <li>ASUS ProArt PA32UCG <span>HDR 레퍼런스</span></li>
           <li>EIZO ColorEdge CG2700X <span>SDR 레퍼런스</span></li>
@@ -826,7 +973,7 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
         </ul>
       </div>
       <div class="spec-group rise">
-        <h4>Grading Suite</h4>
+        <h4>색보정실</h4>
         <ul class="gear">
           <li>DaVinci Resolve Studio <span>Mini Panel</span></li>
           <li>DeckLink 8K Pro G2 <span>레퍼런스 출력</span></li>
@@ -834,7 +981,7 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
         </ul>
       </div>
       <div class="spec-group rise">
-        <h4>On-set</h4>
+        <h4>현장</h4>
         <ul class="gear">
           <li>UltraStudio 4K Mini <span>현장 라이브 그레이딩</span></li>
           <li>Livegrade Pro <span>ASC CDL · Show LUT</span></li>
@@ -857,9 +1004,7 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
 <section class="sect" id="credentials">
   <div class="wrap">
     <div class="rise">
-      <p class="eyebrow">Credentials</p>
-      <h2 class="sect-title">배운 자리</h2>
-      <p class="lead">감으로만 하지 않기 위해, 기준이 있는 곳에서 배웠습니다.</p>
+      <h2 class="sect-title">수료</h2>
     </div>
 
     <ul class="creds">
@@ -905,8 +1050,7 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
 <section class="sect contact" id="contact">
   <div class="wrap contact-grid">
     <div class="rise">
-      <p class="eyebrow">Contact</p>
-      <h2 class="sect-title">색을 맡기신다면</h2>
+      <h2 class="sect-title">문의</h2>
       <p class="lead">
         어떤 장면인지, 어떤 느낌이었으면 하는지부터 이야기해 주세요.
         나머지는 저희가 여쭤보겠습니다.
@@ -923,11 +1067,11 @@ footer{padding-block:40px;border-top:1px solid var(--line)}
     </div>
 
     <dl class="reach rise">
-      <div><dt>Colorist</dt><dd>ALI<span>맹그라미 DI센터</span></dd></div>
-      <div><dt>Email</dt><dd><a href="mailto:wlsdnr601@mgrm.kr">wlsdnr601@mgrm.kr</a></dd></div>
-      <div><dt>Tel</dt><dd>054-853-6231<span>Mobile 010-9982-6230</span></dd></div>
-      <div><dt>DI Center</dt><dd>서울 금천구 문성로 22-3<span>103호</span></dd></div>
-      <div><dt>Instagram</dt><dd><a href="https://instagram.com/Colorist_ali" target="_blank" rel="noopener">@Colorist_ali ↗</a><br><a href="https://instagram.com/mgrm_official" target="_blank" rel="noopener">@mgrm_official ↗</a></dd></div>
+      <div><dt>컬러리스트</dt><dd>ALI<span>맹그라미 DI센터</span></dd></div>
+      <div><dt>이메일</dt><dd><a href="mailto:wlsdnr601@mgrm.kr">wlsdnr601@mgrm.kr</a></dd></div>
+      <div><dt>전화</dt><dd>054-853-6231<span>Mobile 010-9982-6230</span></dd></div>
+      <div><dt>DI 센터</dt><dd>서울 금천구 문성로 22-3<span>103호</span></dd></div>
+      <div><dt>인스타그램</dt><dd><a href="https://instagram.com/Colorist_ali" target="_blank" rel="noopener">@Colorist_ali ↗</a><br><a href="https://instagram.com/mgrm_official" target="_blank" rel="noopener">@mgrm_official ↗</a></dd></div>
     </dl>
   </div>
 </section>
@@ -985,70 +1129,6 @@ document.querySelectorAll('[data-ba]').forEach(ba=>{
 });
 </script>
 
-<script>
-/* 히어로 배경 — scope */
-(function(){
-  const cv=document.querySelector('.herobg');
-  if(!cv||!cv.getContext) return;
-  const ctx=cv.getContext('2d'); if(!ctx) return;
-  const A=[232,68,120], B=[123,94,167], DARK=true;
-  const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let W=0,H=0,t=0,raf=null;
-  function resize(){
-    const D=Math.min(devicePixelRatio||1,2);
-    W=cv.clientWidth;H=cv.clientHeight;
-    cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);
-  }
-  addEventListener('resize',resize);
-
-  function draw(){
-    ctx.clearRect(0,0,W,H);
-    const cx=W*.74,cy=H*.46,R=Math.min(W,H)*.30;
-    ctx.lineWidth=1;
-    ctx.strokeStyle=DARK?'rgba(240,240,245,.055)':'rgba(16,16,20,.055)';
-    [1,.66,.33].forEach(k=>{ctx.beginPath();ctx.arc(cx,cy,R*k,0,7);ctx.stroke();});
-    for(let i=0;i<6;i++){
-      const a=i*Math.PI/3+.18;
-      ctx.beginPath();
-      ctx.moveTo(cx+Math.cos(a)*R*.2,cy+Math.sin(a)*R*.2);
-      ctx.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);
-      ctx.stroke();
-    }
-    ctx.lineWidth=1.6;
-    for(let k=0;k<3;k++){
-      ctx.beginPath();
-      for(let i=0;i<=140;i++){
-        const u=i/140,a=u*Math.PI*2+t*.00012+k*2.1;
-        const rr=R*(.42+.34*Math.sin(a*3+t*.00028+k)+.06*Math.sin(a*7-t*.0002));
-        const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;
-        i?ctx.lineTo(x,y):ctx.moveTo(x,y);
-      }
-      const c=k%2?B:A;
-      ctx.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${DARK?.20:.13})`;
-      ctx.stroke();
-    }
-    ctx.lineWidth=1.2;
-    for(let k=0;k<3;k++){
-      ctx.beginPath();
-      const base=H*(.80+k*.045);
-      for(let x=0;x<=W;x+=6){
-        const u=x/W;
-        const y=base-(Math.sin(u*9+t*.0004+k)*.5+.5)*H*.05-Math.sin(u*23-t*.0006+k*2)*H*.012;
-        x?ctx.lineTo(x,y):ctx.moveTo(x,y);
-      }
-      const c=k===1?A:B;
-      ctx.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${DARK?.16:.10})`;
-      ctx.stroke();
-    }
-  }
-  function loop(){t+=16;draw();raf=requestAnimationFrame(loop);}
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden)cancelAnimationFrame(raf);else if(!reduce)loop();
-  });
-  resize();
-  if(reduce){t=4000;draw();}else loop();
-})();
-</script>
 <div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="수료증 원본 보기">
   <button class="x" type="button" aria-label="닫기">&times;</button>
   <img src="" alt="">

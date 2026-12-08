@@ -113,7 +113,7 @@
   <section id="tab-intakes" class="hide">
     <div class="card">
       <div class="bar">
-        <h2 style="margin:0;flex:1">색보정 사전 문진</h2>
+        <h2 style="margin:0;flex:1">사전 문진</h2>
         <button class="g" id="btnReadIntakes">모두 읽음</button>
       </div>
       <div id="intakeList"></div>
@@ -591,12 +591,21 @@ function renderRecords() {
 
 /* ══ 문진 · 문의 ══ */
 const INTAKE_MAIN = ['프로젝트명', '담당자', '회사명', '연락처', '이메일', '영상 종류', '러닝타임', '납품 희망일', '진행 상태'];
+/* 목록 한 줄 요약 — 현장 DIT 는 촬영 기간·회차·카메라, 색보정은 러닝타임·납품 희망일 (1.28.0) */
+function intakeLine(i) {
+  const dit = /DIT/.test(i['작업 종류'] || '');
+  const parts = dit
+    ? [i['영상 종류'], (i['촬영 시작일'] || i['촬영 종료일']) ? '촬영 ' + [i['촬영 시작일'], i['촬영 종료일']].filter(Boolean).join(' ~ ') : '',
+       i['총 촬영 회차'], i['카메라 기종·대수'], i['라이브 그레이딩'] === '필요' ? '라이브 그레이딩' : '']
+    : [i['영상 종류'], i['러닝타임'], i['납품 희망일'] ? '납품 희망 ' + i['납품 희망일'] : ''];
+  return parts.filter(Boolean).map(esc).join(' · ');
+}
 function renderIntakes() {
   const list = R().intakes.slice().reverse();
   $('intakeList').innerHTML = list.length ? list.map((i) => `<div class="cm ${i['읽음'] ? '' : 'unread'}" style="cursor:pointer" onclick="openIntake('intake','${esc(i['접수번호'])}')">
-    <b>${esc(i['프로젝트명'] || '(제목 없음)')}</b> <span class="pill">${esc(i['진행 상태'] || '접수')}</span>
+    <b>${esc(i['프로젝트명'] || '(제목 없음)')}</b> <span class="pill">${esc(i['작업 종류'] || '색보정')}</span> <span class="pill">${esc(i['진행 상태'] || '접수')}</span>
     <span class="who"> · ${esc(i['담당자'])}${i['회사명'] ? ' / ' + esc(i['회사명']) : ''} · ${esc(i['접수시각'])} · ${esc(i['접수번호'])}</span>
-    <div class="small" style="margin-top:4px">${esc(i['영상 종류'])}${i['러닝타임'] ? ' · ' + esc(i['러닝타임']) : ''}${i['납품 희망일'] ? ' · 납품 희망 ' + esc(i['납품 희망일']) : ''}</div></div>`).join('')
+    <div class="small" style="margin-top:4px">${intakeLine(i)}</div></div>`).join('')
     : '<div class="dim">접수된 문진이 없습니다.</div>';
 }
 function renderInquiries() {

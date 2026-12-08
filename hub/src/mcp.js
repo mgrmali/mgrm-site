@@ -529,7 +529,8 @@ async function load(env, who, req, h) {
   const rv = (admin && r.reviews) || {};
   // 문진·문의: 연락처·이메일은 빼고 무엇이 들어왔는지만
   const intakes = (rv.intakes || []).filter((x) => !x['읽음']).map((x) => ({ no: x['접수번호'], at: x['접수시각'],
-    company: x['회사명'], project: x['프로젝트명'], kind: x['영상 종류'], runtime: x['러닝타임'],
+    company: x['회사명'], project: x['프로젝트명'], job: x['작업 종류'] || '색보정', kind: x['영상 종류'], runtime: x['러닝타임'],
+    shoot: [x['촬영 시작일'], x['촬영 종료일']].filter(Boolean).join(' ~ ') || undefined,
     wantDate: x['납품 희망일'], status: x['진행 상태'] }));
   const inquiries = (rv.inquiries || []).filter((x) => !x['읽음']).map((x) => ({ no: x['접수번호'], at: x['접수시각'],
     from: x['이름/회사'], field: x['문의 분야'], summary: String(x['내용'] || '').replace(/\s+/g, ' ').slice(0, 120),
@@ -733,7 +734,8 @@ const RUN = {
     const q = String(a.query || '').trim().toLowerCase();
     const one = (x, kind) => kind === '문진'
       ? { no: String(x['접수번호']), kind, at: x['접수시각'], from: [x['회사명'], x['담당자']].filter(Boolean).join(' · '),
-        title: x['프로젝트명'], videoKind: x['영상 종류'], wantDate: x['납품 희망일'], status: x['진행 상태'] || '접수', read: !!x['읽음'] }
+        title: x['프로젝트명'], job: x['작업 종류'] || '색보정', videoKind: x['영상 종류'], wantDate: x['납품 희망일'],
+        shoot: [x['촬영 시작일'], x['촬영 종료일']].filter(Boolean).join(' ~ ') || undefined, status: x['진행 상태'] || '접수', read: !!x['읽음'] }
       : { no: String(x['접수번호']), kind, at: x['접수시각'], from: x['이름/회사'], title: x['문의 분야'],
         summary: String(x['내용'] || '').replace(/\s+/g, ' ').slice(0, 160), status: x['진행 상태'] || '접수', read: !!x['읽음'] };
     let list = [];
