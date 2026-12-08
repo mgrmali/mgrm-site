@@ -238,6 +238,7 @@
 <script>
 /* 프로젝트 방 위에 창으로 띄울 때 (?embed=1 · 1.26.0): 목록은 숨기고 고른 창만, 창을 닫으면 방에 알림 */
 const EMB = new URLSearchParams(location.search).get('embed') === '1';
+const INQ = new URLSearchParams(location.search).has('inq');
 if (EMB) {
   document.documentElement.style.background = 'transparent';
   document.body.style.background = 'transparent';
@@ -248,7 +249,7 @@ if (EMB) {
 }
 (async function boot() {
   if (!await WCT.requireAuth(true)) return;
-  if (!EMB) mountHeader('외부 접속');
+  if (!EMB) mountHeader(INQ ? '문의 · 문진' : '리뷰 · 납품');
   await WCT.loadThenRefresh(renderAll);
   window.__onReload = renderAll;
   // 프로젝트 방에서 온 경우: ?open=키 (편집) · ?files=키 (납품 파일) · ?new=프로젝트ID (그 프로젝트로 새 리뷰)
@@ -272,6 +273,11 @@ document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
   ['projects', 'comments', 'records', 'intakes', 'inquiries'].forEach((t) => $('tab-' + t).classList.toggle('hide', t !== TAB));
 });
 if (location.hash) { const b = document.querySelector(`.tabs button[data-tab="${location.hash.slice(1)}"]`); if (b) b.click(); }
+// 왼쪽 메뉴 '문의 · 문진' (?inq) — 홈페이지에서 들어온 문진·문의만 (리뷰·납품은 프로젝트 방 › 외부 접속에서, 1.27.0)
+if (INQ) {
+  ['projects', 'comments', 'records'].forEach((t) => document.querySelector(`.tabs button[data-tab="${t}"]`).classList.add('hide'));
+  if (!['intakes', 'inquiries'].includes(TAB)) document.querySelector('.tabs button[data-tab="intakes"]').click();
+}
 
 function renderAll() {
   const u = R().unread || {};

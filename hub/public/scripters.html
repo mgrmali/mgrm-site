@@ -277,15 +277,16 @@ function render() {
               <button class="g sm" onclick="editMember('${esc(p.key)}',${m.id})">편집</button>
               <button class="g sm" style="color:var(--bad)" onclick="delMember('${esc(p.key)}',${m.id})">빼기</button></td></tr>`).join('')}
         </tbody></table>` : '<div class="dim" style="font-size:12.5px">아직 아무도 없어요. 아래에서 사람을 추가하세요.</div>'}
-        <div class="addrow">
+        ${EMB ? `<div class="dim" style="font-size:12.5px;margin-top:8px">사람 넣기·빼기는 프로젝트 방 <b>사람</b> 탭에서 해요 (연락처에서 골라 켜기).</div>` : ''}
+        <div class="addrow${EMB ? ' hide' : ''}">
           <input id="nm-${esc(p.key)}" placeholder="이름 (예: 김수연)" maxlength="40" onkeydown="if(event.key==='Enter')addMember('${esc(p.key)}')">
           <input id="og-${esc(p.key)}" placeholder="소속 (예: 연출부)" maxlength="30" style="max-width:160px" onkeydown="if(event.key==='Enter')addMember('${esc(p.key)}')">
           <select id="rl-${esc(p.key)}"><option value="scripter">스크립터</option><option value="viewer" selected>보기·코멘트</option></select>
           <button class="b sm" onclick="addMember('${esc(p.key)}')">＋ 사람 추가</button>
         </div>
         <div class="addrow" style="margin-top:6px">
-          <button class="g sm" onclick="xlTemplate()">엑셀 양식 받기</button>
-          <button class="g sm" onclick="xlPick('${esc(p.key)}')">엑셀로 명단 올리기</button>
+          ${EMB ? '' : `<button class="g sm" onclick="xlTemplate()">엑셀 양식 받기</button>
+          <button class="g sm" onclick="xlPick('${esc(p.key)}')">엑셀로 명단 올리기</button>`}
           <button class="g sm" onclick="xlResult('${esc(p.key)}')" ${(p.members || []).length ? '' : 'disabled'}>명단 엑셀 받기 (비밀번호 포함)</button>
           <span style="flex:1"></span>
           <button class="g sm" onclick="openLog('${esc(p.key)}','')">접속·재생 기록</button>

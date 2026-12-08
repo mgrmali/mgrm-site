@@ -180,6 +180,14 @@
   /* 리뷰 편집·납품 파일: 화면을 덮는 창 대신 오른쪽 옆 창 (1.26.0) */
   .hframe{position:fixed;top:0;right:0;bottom:0;width:min(500px,100vw);z-index:95;background:#FFFFFF;border-left:1.5px solid var(--fg);box-shadow:-10px 0 30px rgba(16,16,20,.08)}
   .hframe iframe{width:100%;height:100%;border:0;background:#FFFFFF}
+  /* 사람 탭 (1.27.0) */
+  .ptab{width:100%;border-collapse:collapse;font-size:13px}
+  .ptab th{font-size:11.5px;color:var(--dim);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+  .ptab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .ptab .prole{padding:5px 8px;font-size:12.5px;min-width:110px}
+  .tsel2{width:auto;padding:4px 6px;font-size:12px}
+  .tchk{display:inline-flex;gap:4px;align-items:center;margin:0;font-size:12px;color:var(--fg)}
+  .tchk input{width:auto;margin:0}
   /* 기록 탭 (1.26.0) */
   .hday{font-size:12px;font-weight:800;color:var(--dim);margin:16px 0 4px;padding-bottom:4px;border-bottom:1.5px solid var(--fg)}
   .hrow{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}
@@ -330,6 +338,9 @@
     <div class="sub" data-sub="take"><iframe id="rTakeF" class="tframe" title="테이크 체크"></iframe></div>
   </div>
 
+  <!-- 사람 (관리자, 1.27.0) — 연락처에서 연결, 테이크 체크는 여기서 켬 -->
+  <div class="pane" data-pane="ppl"><div id="rPpl"></div></div>
+
   <!-- 예산 (관리자) -->
   <div class="pane" data-pane="bud">
     <div id="rBud"></div>
@@ -345,6 +356,22 @@
     <div id="rLogAll"></div>
   </div>
 </dialog>
+
+<!-- 연락처에서 연결 (오른쪽 옆 창) -->
+<aside class="sdrawer" id="pplDr" aria-label="연락처에서 연결">
+  <div class="dh"><h2>연락처에서 연결</h2><button class="g sm" type="button" onclick="closePplDr()">닫기</button></div>
+  <input id="pplQ" placeholder="이름 · 소속으로 찾기">
+  <div class="plist" id="pplList" style="margin-top:8px"></div>
+  <div class="row r2" style="margin-top:12px"><div><label>쪽</label><select id="pplSide"><option>스태프</option><option>클라이언트</option></select></div>
+    <div><label>맡은 일</label><input id="pplRole" placeholder="예: 조명, 촬영 B캠"></div></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--fg)"><input type="checkbox" id="pplTake" style="width:auto"> 테이크 체크도 켜기 (보기·코멘트)</label>
+  <div class="bar" style="margin-top:12px"><button class="b sm" id="pplGo" onclick="pplLink()">연결</button><span style="flex:1"></span><button class="g sm" onclick="pplNew()">＋ 새 사람</button></div>
+  <div id="pplNewBox" class="hide" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+    <div class="row r2"><div><label>이름 *</label><input id="pnName"></div><div><label>소속</label><input id="pnOrg"></div></div>
+    <div class="row r2"><div><label>전화</label><input id="pnPhone" inputmode="tel"></div><div><label>메일</label><input id="pnEmail" inputmode="email"></div></div>
+    <div class="bar" style="margin-top:8px"><button class="b sm" onclick="pplCreate()">연락처에 넣고 연결</button></div>
+  </div>
+</aside>
 
 <!-- 새 프로젝트 -->
 <dialog id="newDlg">
@@ -797,7 +824,7 @@ window.openProject = (id) => {
    프로젝트를 누르면 팝업 대신 이 화면 전체가 그 프로젝트의 '방'이 되고, 탭으로 나눠 봅니다.
    개요(확인할 것 · 다음 할 일 · 외부 접속 · 프로젝트 정보) / 일정·회차 / 작업 / 파일 / 리뷰·납품 / 예산
    주소: projects.html#p12 (개요) · #p12/files · #p12/rev … — 홈이나 다른 화면에서 바로 그 탭으로 올 수 있어요 */
-const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['task', '작업'], ['files', '파일'], ['ext', '외부 접속', 1], ['bud', '예산', 1], ['log', '기록']];
+const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['task', '작업'], ['files', '파일'], ['ppl', '사람', 1], ['ext', '외부 접속', 1], ['bud', '예산', 1], ['log', '기록']];
 // 리뷰·납품과 테이크 체크는 '외부 접속' 한 곳에서 (예전 주소 #p1/rev · #p1/take 도 그대로 열림)
 const TAB_ALIAS = { rev: 'rev', take: 'take' };
 let EXT_SUB = 'rev';
@@ -819,6 +846,7 @@ function setTab(t, keepScroll) {
   if (CUR) history.replaceState(null, '', '#p' + CUR.id + (t === 'ov' ? '' : t === 'ext' ? '/' + EXT_SUB : '/' + t));
   if (t === 'files') renderFiles();
   if (t === 'ext') renderExtTab();
+  if (t === 'ppl') renderPpl();
   if (t === 'bud') renderBudget();
   if (t === 'log') { renderLog(); loadHist(); }
   if (!keepScroll) window.scrollTo(0, 0);
@@ -848,6 +876,7 @@ function renderRoom() {
   if (!roomOpen()) return;
   renderStage(); renderTabs(); renderDecide(); renderNext(); renderExt(); renderBudSide(); renderLog();
   if (ROOM_TAB === 'ext') renderExtTab(true);
+  if (ROOM_TAB === 'ppl') renderPpl();
   if (ROOM_TAB === 'bud') renderBudget();
   loadHist();
   stickTop();
@@ -917,7 +946,7 @@ function renderExt() {
       <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px">${(TAKE.people || []).filter((m) => m.active).map((m) => `<div class="prow"><span>${esc(m.name)} <span class="dim">${m.org ? '· ' + esc(m.org) : ''}</span></span>
         <span class="ptag ${TAG[m.role][1]}">${TAG[m.role][0]}</span>${m.kc === '승인' ? '<span class="ptag kc">키컷 승인</span>' : ''}${m.dl ? '<span class="ptag dl">받기</span>' : ''}</div>`).join('') || '<span class="dim">지정한 사람이 없어요</span>'}</div>
       <div class="acts"><button class="g sm" type="button" onclick="copyText('${esc(TAKE.link || '')}').then(()=>toast('테이크 체크 링크를 복사했어요.'))">링크 복사</button>
-        <a class="g sm lbtn" href="scripters.html?open=${encodeURIComponent(TAKE.key)}">사람 관리</a></div></div>`
+        <button class="g sm" type="button" onclick="setTab('ppl')">사람 관리</button></div></div>`
     : `<div class="xcard"><div class="h"><b>테이크 체크</b><span class="pill">없음</span></div>
       <div class="acts"><a class="g sm lbtn" href="scripters.html?new=${CUR.id}">테이크 체크 만들기</a></div></div>`;
   const cards = (revHtml || `<div class="xcard"><div class="h"><b>리뷰 · 납품</b><span class="pill">연결 안 됨</span></div>
@@ -935,6 +964,94 @@ function renderExtTab(soft) {
   if (EXT_SUB === 'rev') renderRev();
   else if (!soft) loadTakeFrame();
 }
+
+/* ══════════════ 사람 탭 (관리자, 1.27.0) ══════════════
+   연락처(사람)에서 이 프로젝트에 연결 → 클라이언트 / 우리 쪽 스태프. 테이크 체크는 여기서 켠 사람만 명단에 들어감 */
+const takePage = () => takeOf(CUR.id) || ((WCT.data.scripter || {}).byProject || []).find((x) => x.projectId === CUR.id);
+function renderPpl() {
+  if (!WCT.isAdmin() || !CUR) return;
+  const D = WCT.data, links = (D.projPeople || []).filter((x) => x.projectId === CUR.id);
+  const per = (id) => (D.persons || []).find((p) => p.id === id) || { name: '(지운 사람)', org: '', phone: '', email: '', tags: [] };
+  const tp = takePage(), mem = (pid) => tp && (tp.members || []).find((m) => m.personId === pid);
+  const row = (x) => { const p = per(x.personId), m = mem(x.personId), on = m && m.active;
+    const take = on ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <select class="tsel2" onchange="takeRole(${m.id}, this.value)"><option value="viewer" ${m.role !== 'scripter' ? 'selected' : ''}>보기·코멘트</option><option value="scripter" ${m.role === 'scripter' ? 'selected' : ''}>스크립터</option></select>
+        <select class="tsel2" onchange="takeKc(${m.id}, this.value)" title="키컷"><option value="" ${!m.kc ? 'selected' : ''}>키컷 —</option><option value="승인" ${m.kc === '승인' ? 'selected' : ''}>키컷 승인</option><option value="보기" ${m.kc === '보기' ? 'selected' : ''}>키컷 보기</option></select>
+        <label class="tchk"><input type="checkbox" ${m.dl ? 'checked' : ''} onchange="takeDl(${m.id}, this.checked)"> 받기</label>
+        <button class="g sm" onclick="takeSet(${x.personId}, false)">끄기</button></div>`
+      : `<button class="g sm" onclick="takeSet(${x.personId}, true)">켜기</button>`;
+    return `<tr><td><a href="contacts.html#s${x.personId}"><b>${esc(p.name)}</b></a> <span class="dim" style="font-size:12px">${esc(p.org || '')}</span></td>
+      <td><input class="prole" value="${esc(x.role)}" placeholder="맡은 일" onchange="ppRole(${x.id}, this.value)"></td>
+      <td>${p.phone ? `<a class="num" href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}">${esc(p.phone)}</a>` : ''}${p.email ? `<div style="font-size:12px"><a class="dim" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}</td>
+      <td>${take}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="g sm" onclick="ppSide(${x.id}, '${x.side === '클라이언트' ? '스태프' : '클라이언트'}')" title="쪽 바꾸기">${x.side === '클라이언트' ? '스태프로' : '클라이언트로'}</button>
+        <button class="g sm" onclick="ppUnlink(${x.id})">해제</button></td></tr>`; };
+  const tbl = (side, list) => `<div class="stagehd">${side === '클라이언트' ? '클라이언트' : '우리 쪽 스태프'} <span class="dim" style="font-weight:400">${list.length}</span><span class="ln"></span></div>
+    ${list.length ? `<table class="ptab stk"><thead><tr><th>이름</th><th>맡은 일</th><th>연락처</th><th>테이크 체크</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>`
+      : '<div class="dim" style="font-size:12.5px;padding:4px 0 8px">아직 없어요.</div>'}`;
+  $('rPpl').innerHTML = `<div class="bar" style="margin-bottom:4px"><span class="dim" style="flex:1;font-size:12.5px">테이크 체크는 여기서 켠 사람만 들어와요${tp ? '' : ' · 아직 테이크 체크 페이지가 없어요 (켜면 만들어져요)'}</span>
+      <button class="b sm" onclick="openPplDr()">＋ 연락처에서 연결</button></div>
+    ${tbl('클라이언트', links.filter((x) => x.side === '클라이언트'))}${tbl('스태프', links.filter((x) => x.side !== '클라이언트'))}`;
+}
+async function pplApi(a, b, msg) {
+  try { const j = await WCT.api(a, b); await WCT.load(true); TAKE = null; renderTake(); renderRoom(); if (msg) toast(msg); return j; }
+  catch (e) { toast(e.message, true); return null; }
+}
+window.ppRole = (id, v) => pplApi('pp.save', { id, role: v.trim() });
+window.ppSide = (id, side) => pplApi('pp.save', { id, side });
+window.ppUnlink = async (id) => {
+  const x = (WCT.data.projPeople || []).find((y) => y.id === id);
+  const m = x && takePage() && (takePage().members || []).find((k) => k.personId === x.personId && k.active);
+  if (!confirm('이 사람을 프로젝트에서 뗄까요? (연락처에는 그대로 남아요)')) return;
+  pplApi('pp.unlink', { id, takeOff: !!(m && confirm('테이크 체크에서도 막을까요?')) }, '떼어냈어요.');
+};
+window.takeSet = async (personId, on) => {
+  let j;
+  try { j = await WCT.api('pp.take', { projectId: CUR.id, personId, on }); }
+  catch (e) {
+    if (/페이지가 없어요/.test(e.message) && confirm('이 프로젝트에 테이크 체크 페이지가 없어요. 만들고 켤까요?\n(NAS Web/take 안에 작품 폴더가 생겨요)')) j = await pplApi('pp.take', { projectId: CUR.id, personId, on, create: true }, '테이크 체크를 켰어요.');
+    else toast(e.message, true);
+    return;
+  }
+  await WCT.load(true); TAKE = null; renderTake(); renderRoom(); toast(on ? '테이크 체크를 켰어요. [외부 접속 › 테이크 체크]에서 안내를 복사해 보내 주세요.' : '테이크 체크에서 막았어요.');
+};
+const tmem = (mid) => (takePage().members || []).find((m) => m.id === mid);
+window.takeRole = (mid, role) => { const m = tmem(mid); pplApi('scripter.member.save', { key: takePage().key, id: mid, name: m.name, org: m.org, role, active: true }); };
+window.takeKc = (mid, kc) => pplApi('keycut.member', { key: takePage().key, mid, kc });
+window.takeDl = (mid, on) => pplApi('scripter.member.dl', { key: takePage().key, mid, on });
+// 연락처에서 연결 (오른쪽 옆 창)
+let PPLSEL = new Set();
+window.openPplDr = () => { PPLSEL = new Set(); $('pplQ').value = ''; $('pplRole').value = ''; $('pplTake').checked = false; $('pplNewBox').classList.add('hide'); renderPplList(); $('pplDr').classList.add('on'); $('pplQ').focus(); };
+window.closePplDr = () => $('pplDr').classList.remove('on');
+function renderPplList() {
+  const q = $('pplQ').value.trim().toLowerCase(), linked = new Set((WCT.data.projPeople || []).filter((x) => x.projectId === CUR.id).map((x) => x.personId));
+  const nc = (v) => String(v || '').replace(/\(주\)|㈜|주식회사|\s+/g, '').toLowerCase();
+  const list = (WCT.data.persons || []).filter((p) => !q || [p.name, p.org, p.phone].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (nc(b.org) === nc(CUR.client)) - (nc(a.org) === nc(CUR.client)) || a.name.localeCompare(b.name, 'ko')).slice(0, 80);
+  const TG = { '프리랜서': 'pur', '현장 스태프': 'pink', '거래처 담당': '' };
+  $('pplList').innerHTML = list.map((p) => `<label class="pk${linked.has(p.id) ? ' in' : ''}"><input type="checkbox" data-id="${p.id}" ${linked.has(p.id) ? 'disabled' : PPLSEL.has(p.id) ? 'checked' : ''}>
+      <span style="flex:1"><b>${esc(p.name)}</b> <span class="dim" style="font-size:12px">${esc(p.org || '')}</span></span>
+      ${(p.tags || []).map((t) => `<span class="pill ${TG[t] || ''}">${esc(t)}</span>`).join(' ')}${linked.has(p.id) ? '<span class="dim" style="font-size:11.5px">연결됨</span>' : ''}</label>`).join('')
+    || '<div class="dim" style="font-size:12.5px;padding:8px 0">찾는 사람이 없어요. [＋ 새 사람]으로 만들어 주세요.</div>';
+  $('pplList').querySelectorAll('input[data-id]').forEach((c) => { c.onchange = () => { const id = Number(c.dataset.id); c.checked ? PPLSEL.add(id) : PPLSEL.delete(id); $('pplGo').textContent = PPLSEL.size ? `${PPLSEL.size}명 연결` : '연결'; }; });
+  $('pplGo').textContent = PPLSEL.size ? `${PPLSEL.size}명 연결` : '연결';
+}
+$('pplQ').addEventListener('input', renderPplList);
+window.pplLink = async (ids) => {
+  ids = ids || [...PPLSEL];
+  if (!ids.length) { toast('연결할 사람을 골라 주세요.', true); return; }
+  const j = await pplApi('pp.link', { projectId: CUR.id, personIds: ids, side: $('pplSide').value, role: $('pplRole').value.trim(), take: $('pplTake').checked });
+  if (!j) return;
+  closePplDr();
+  toast(j.fails && j.fails.length ? '연결했지만 테이크 체크는 못 켰어요: ' + j.fails.join(', ') : `${j.linked}명 연결했어요.`, !!(j.fails && j.fails.length));
+};
+window.pplNew = () => { $('pplNewBox').classList.toggle('hide'); $('pnName').value = $('pplQ').value.trim(); $('pnName').focus(); };
+window.pplCreate = async () => {
+  const name = $('pnName').value.trim();
+  if (!name) { toast('이름을 적어 주세요.', true); return; }
+  try { const j = await WCT.api('person.save', { name, org: $('pnOrg').value.trim(), phone: $('pnPhone').value.trim(), email: $('pnEmail').value.trim() }); await pplLink([j.id]); }
+  catch (e) { toast(e.message, true); }
+};
 
 /* ══════════════ 테이크 체크 · 리뷰·납품을 프로젝트 방 안에서 (1.26.0) ══════════════
    권한은 그대로 (관리자만). 테이크 체크는 탭 안에, 리뷰 편집·납품 파일·새 리뷰는 방 위에 창으로 띄움.

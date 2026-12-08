@@ -661,18 +661,19 @@ const SIDE_MENU = [
   { items: [{ h: 'admin.html', t: '홈', b: 'badgeHome' }] },
   { g: '업무', items: [
     { h: 'projects.html', t: '프로젝트', b: 'badgeProj' },
+    { h: 'reviews.html?inq', t: '문의 · 문진', b: 'badgeInq', a: 1 },
     { h: 'board.html', t: '게시판', b: 'badgeBoard' },
     { h: 'find.html', t: '자료 찾기' }] },
-  { g: '촬영 · 후반', items: [
-    // 1.26.0: 테이크 체크 + 리뷰·납품 → '외부 접속' 하나 (두 화면 위에 나눔 줄)
-    { h: 'reviews.html', t: '외부 접속', b: 'badgeExt', a: 1, alt: ['scripters.html'] },
-    { h: 'https://diary.mgrm.kr/', t: '컬러 다이어리', ext: 1 }] },
+  { g: '사람', a: 1, items: [
+    { h: 'contacts.html', t: '연락처', b: 'badgeCon' }] },
   { g: '경영 · 세무', a: 1, items: [
     { h: 'invoices.html', t: '세금계산서', b: 'badgeInv' },
-    { h: 'contacts.html', t: '거래처 · 연락처', b: 'badgeCon' },
     { h: 'withholding.html', t: '원천징수', b: 'badgeWht' },
     { h: 'papers.html', t: '회사 서류', b: 'badgePap' },
     { h: 'vault.html', t: '금고', b: 'badgeVault' }] },
+  // 1.27.0: 테이크 체크·리뷰·납품은 프로젝트 방 › 외부 접속에서 (메뉴에는 홈페이지 문의·문진만)
+  { g: '도구', items: [
+    { h: 'https://diary.mgrm.kr/', t: '컬러 다이어리', ext: 1 }] },
 ];
 function mountSide() {
   if ($('__side')) return;
@@ -687,7 +688,7 @@ function mountSide() {
     <button class="sfind" id="__find" type="button"><span>찾기</span><kbd>${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
     <div class="sgroups">${SIDE_MENU.filter((g) => admin || !g.a).map((g) => `
       <div class="sg">${g.g ? `<div class="sgh">${esc(g.g)}</div>` : ''}
-        ${g.items.filter((x) => admin || !x.a).map((x) => `<a class="si${x.h === here || (x.alt || []).includes(here) ? ' on' : ''}" href="${x.h}"${x.ext ? ' target="_blank" rel="noopener"' : ''}>
+        ${g.items.filter((x) => admin || !x.a).map((x) => `<a class="si${x.h.split('?')[0] === here && (x.h.includes('?') === /[?&]inq/.test(location.search)) ? ' on' : ''}" href="${x.h}"${x.ext ? ' target="_blank" rel="noopener"' : ''}>
           <b>${esc(x.t)}${x.ext ? ' <i class="ext">↗</i>' : ''}</b>${x.b ? `<em id="${x.b}">${saved[x.b] || ''}</em>` : ''}</a>${x.h === 'projects.html' ? '<div class="ssub" id="__sproj"></div>' : ''}`).join('')}
       </div>`).join('')}
     </div>
@@ -791,7 +792,8 @@ function sideBadges(D) {
   const plan = (D.sales || []).filter((x) => x.status === '발행예정');
   o.badgeInv = plan.length ? _bd(`미발행 ${plan.length}건`, 'bad')
     : unpaid.length ? _bd(`미수 ${won(unpaid.reduce((a, x) => a + x.total, 0))}원`, 'hot') : '';
-  o.badgeCon = (D.vendors || []).length ? _bd(`${D.vendors.length}곳`) : '';
+  o.badgeCon = (D.persons || []).length || (D.vendors || []).length ? _bd(`사람 ${(D.persons || []).length} · 거래처 ${(D.vendors || []).length}`) : '';
+  o.badgeInq = (u.intakes || u.inquiries) ? _bd(`새 ${[u.intakes ? `문진 ${u.intakes}` : '', u.inquiries ? `문의 ${u.inquiries}` : ''].filter(Boolean).join(' · ')}`, 'hot') : '';
   if (admin) {
     const items = [];
     const done = new Set((D.wht || []).filter((w) => w.hometax).map((w) => w.payYm));
@@ -918,18 +920,6 @@ function mountHeader(title, backTo = 'admin.html') {
   // 위 제목줄 높이 — 프로젝트 방 탭 줄이 그 아래에 붙도록 (겹침 정리, 1.26.0)
   const apph = () => document.documentElement.style.setProperty('--apph', el.offsetHeight + 'px');
   apph(); window.addEventListener('resize', apph);
-  // 외부 접속 = 리뷰·납품 + 테이크 체크: 두 화면 위에 나눔 줄
-  const here = (location.pathname.split('/').pop() || '');
-  if (['reviews.html', 'scripters.html'].includes(here)) {
-    const w = document.querySelector('.wrap');
-    if (w) {
-      const nav = document.createElement('nav');
-      nav.className = 'subnav'; nav.setAttribute('aria-label', '외부 접속');
-      nav.innerHTML = [['reviews.html', '리뷰 · 납품'], ['scripters.html', '테이크 체크']]
-        .map(([h, t]) => `<a href="${h}" class="${h === here ? 'on' : ''}">${t}</a>`).join('');
-      w.insertBefore(nav, w.firstChild);
-    }
-  }
   $('__burger').onclick = () => document.body.classList.toggle('side-open');
   $('__reload').onclick = async () => {
     const b = $('__reload');

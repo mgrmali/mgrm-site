@@ -249,3 +249,14 @@ td.n,th.n{text-align:right}
 .subnav a{padding:8px 0;font-size:14px;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}
 .subnav a.on{color:var(--fg);font-weight:800;border-bottom-color:var(--fg)}
 .stat b,.due .ym,.bstat b,.btab td.n,.btab tfoot td{font-family:var(--display);font-variant-numeric:tabular-nums}
+/* 오른쪽 옆 창 (연락처 · 프로젝트 방 사람 탭, 1.27.0) — 화면을 덮지 않고 오른쪽에 붙음 */
+.sdrawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:90;background:#FFFFFF;border-left:1.5px solid var(--fg);
+  box-shadow:-10px 0 30px rgba(16,16,20,.08);padding:20px 22px 40px;overflow:auto;display:none}
+.sdrawer.on{display:block}
+.sdrawer .dh{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sdrawer .dh h2{margin:0;font-size:16px;font-weight:800;flex:1;letter-spacing:0}
+.pill.pur{color:#482583;border-color:#482583;background:#ECE6F5}
+.pill.pink{color:#A63285;border-color:#A63285;background:#FBEAF1}
+.plist label.pk{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;margin:0;color:var(--fg);cursor:pointer}
+.plist label.pk input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--ci-b)}
+.plist label.pk.in{opacity:.5;cursor:default}

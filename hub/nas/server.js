@@ -28,7 +28,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.26.0';
+const VERSION = 'hub-store 1.27.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -89,6 +89,10 @@ const SHEETS = {
              '예산계획'],   // 예산계획: [{cat, amount}] JSON (1.26.0 예산 탭)
   // 프로젝트 방 '기록' 탭 (1.26.0) — 허브에서 한 일. 코멘트·수령·파일 같은 바깥 일은 볼 때 모아서 붙임
   '프로젝트기록': ['ID', '프로젝트ID', '시각', '누가', '종류', '내용'],
+  // 연락처 · 사람 (1.27.0) — 회사가 아는 모든 사람을 한 번씩. 프리랜서(인력)·거래처 담당·테이크 체크 명단과 이어 둠
+  '사람':         ['ID', '이름', '소속', '전화', '메일', '거래처ID', '인력ID', '메모', '등록일'],
+  // 프로젝트마다 연결된 사람 (쪽: 클라이언트 | 스태프)
+  '프로젝트사람': ['ID', '프로젝트ID', '사람ID', '맡은일', '쪽', '등록일'],
   '회차':   ['ID', '프로젝트ID', '회차', '날짜', '장소', '주소', '집합', '내용', '상태', '등록일', '장비'],
   // 견적서 (1.24.0) — 항목은 JSON 으로 두고 다시 고쳐 새 버전으로 저장
   '견적서': ['ID', '프로젝트ID', '버전', '일자', '받는곳', '제목', '항목', '부가세', '비고', '공급가액', '합계', '파일', '작성자', '등록일', '유효기간'],
@@ -132,7 +136,7 @@ const SHEETS = {
   '스크립터클립':   ['키', '회차폴더', '클립', '씬', '컷', '테이크', '상태', '메모', '수정자', '수정시각'],
   '스크립터코멘트': ['ID', '키', '회차폴더', '클립', '작성자', '내용', '작성시각', '기기', '읽음'],
   // 1.6.0: 사람마다 이름 + 비밀번호 (이름이 곧 아이디). 페이지의 스크립터비번·보기비번은 더 이상 안 씀
-  '스크립터명단':   ['ID', '키', '이름', '역할', '비번', '활성', '등록일', '마지막접속', '소속', '키컷', '다운로드'],   // 다운로드: 원본 클립 받기 허락 (1.21.0)
+  '스크립터명단':   ['ID', '키', '이름', '역할', '비번', '활성', '등록일', '마지막접속', '소속', '키컷', '다운로드', '사람ID'],   // 사람ID: 연락처의 그 사람 (1.27.0)   // 다운로드: 원본 클립 받기 허락 (1.21.0)
   // 키컷 리뷰 (1.13.0) — 테이크 체크 페이지(키)마다
   '키컷':           ['ID', '키', '회차폴더', '클립', '씬', '컷', '테이크', '상태', '상태자', '상태시각', '메모', '등록일',
                     '타임코드', '보낸이'],   // 1.19.0: 테이크 체크에서 멈춘 장면의 TC · 보낸 사람
@@ -1998,7 +2002,11 @@ const SCRIPTER = (() => {
       // 1.26.0: 프로젝트 방·홈 '결정할 일' 에서 프로젝트별로 씀
       byProject: pages.filter((r) => Number(r['프로젝트ID']) > 0).map((r) => { const k = String(r['키']).trim();
         return { projectId: Number(r['프로젝트ID']), key: k, title: String(r['작품명'] || ''), active: isOn_(r['활성']),
-          unread: cms.filter((c) => String(c['키']).trim() === k && !isTrue_(c['읽음'])).length }; }) };
+          unread: cms.filter((c) => String(c['키']).trim() === k && !isTrue_(c['읽음'])).length,
+          // 1.27.0: 프로젝트 방 '사람' 탭의 테이크 체크 칸 (비밀번호는 빼고)
+          members: rows_('스크립터명단').filter((m) => String(m['키']).trim() === k).map((m) => ({ id: Number(m['ID']), personId: Number(m['사람ID']) || 0,
+            name: String(m['이름'] || ''), org: String(m['소속'] || ''), role: String(m['역할'] || 'viewer'), active: isOn_(m['활성']),
+            kc: String(m['키컷'] || ''), dl: isTrue_(m['다운로드']) })) }; }) };
   }
 
 
@@ -3954,7 +3962,7 @@ function pidIn_(b, old) {
   return projIdByName_(b.project) || '';
 }
 /** 기록 한 줄 (허브에서 한 일 중 날짜가 따로 남지 않는 것만 — 나머지는 볼 때 모음) */
-const HIST_ADMIN = ['예산', '리뷰', '납품', '테이크'];
+const HIST_ADMIN = ['예산', '리뷰', '납품', '테이크', '사람'];
 function hist_(pid, who, kind, text) {
   pid = Number(pid);
   if (!(pid > 0) || !text) return;
@@ -3982,6 +3990,146 @@ function budgetLink_(b, who) {
   if (oldPid && oldPid !== pid) hist_(oldPid, who, '예산', `${T[1]} 떼어냄 · ${label}`);
   return { ok: true };
 }
+
+/* ══════════════ 연락처 · 사람 (1.27.0) ══════════════
+   사람은 연락처에 한 번만. 프로젝트 방 '사람' 탭에서 연결하고, 테이크 체크는 거기서 켠 사람만 명단에 들어감.
+   원천징수(인력)의 계좌·주민번호는 그대로 잠가 두고 여기선 인력ID 로만 이어 둠. */
+const PEOPLE = (() => {
+  const nk = (v) => String(v || '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+  const nco = (v) => String(v || '').replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|\s+/g, '').toLowerCase();
+  const map = (r) => ({ id: Number(r['ID']), name: String(r['이름'] || ''), org: String(r['소속'] || ''), phone: String(r['전화'] || ''),
+    email: String(r['메일'] || ''), vendorId: Number(r['거래처ID']) || 0, staffId: Number(r['인력ID']) || 0, memo: String(r['메모'] || '') });
+  function add(o) {
+    const id = nextId_('사람');
+    append_('사람', Object.assign({ 'ID': id, '이름': '', '소속': '', '전화': '', '메일': '', '거래처ID': '', '인력ID': '', '메모': '', '등록일': nowStr_() }, o));
+    return byId_('사람', id);
+  }
+  function link(pid, sid, role, side) {
+    if (rows_('프로젝트사람').some((x) => Number(x['프로젝트ID']) === Number(pid) && Number(x['사람ID']) === Number(sid))) return false;
+    append_('프로젝트사람', { 'ID': nextId_('프로젝트사람'), '프로젝트ID': Number(pid), '사람ID': Number(sid), '맡은일': String(role || '').slice(0, 40),
+      '쪽': side === '클라이언트' ? '클라이언트' : '스태프', '등록일': nowStr_() });
+    return true;
+  }
+  /** 인력·거래처 담당·테이크 체크 명단 중 아직 사람이 없는 것을 이어 붙임 (처음 한 번은 프로젝트 연결까지) */
+  function sync() {
+    const ppl = rows_('사람'), staff = rows_('인력'), vend = rows_('거래처'), mem = rows_('스크립터명단');
+    const byStaff = new Set(ppl.map((r) => Number(r['인력ID'])).filter(Boolean));
+    const byVend = new Set(ppl.map((r) => Number(r['거래처ID'])).filter(Boolean));
+    const first = !cfgGet_('사람이사');
+    const need = staff.some((r) => String(r['성명'] || '').trim() && !byStaff.has(Number(r['ID'])))
+      || vend.some((r) => String(r['담당자'] || '').trim() && !byVend.has(Number(r['ID'])))
+      || mem.some((r) => !Number(r['사람ID'])) || first;
+    if (!need) return;
+    tx_(() => {
+      const all = rows_('사람');
+      const find = (name, org) => all.find((r) => nk(r['이름']) === nk(name) && (!org || !String(r['소속'] || '') || nco(r['소속']) === nco(org)));
+      const put = (name, set) => {
+        let r = find(name, set['소속']);
+        if (!r) { r = add(Object.assign({ '이름': String(name).trim() }, set)); all.push(r); return r; }
+        const fill = {}; Object.keys(set).forEach((k) => { if (set[k] && !String(r[k] || '')) fill[k] = set[k]; });
+        if (Object.keys(fill).length) patch_(r, fill);
+        return r;
+      };
+      rows_('인력').forEach((r) => { const n = String(r['성명'] || '').trim(); if (n && !byStaff.has(Number(r['ID']))) put(n, { '인력ID': Number(r['ID']) }); });
+      rows_('거래처').forEach((r) => { const n = String(r['담당자'] || '').trim(); if (n && !byVend.has(Number(r['ID'])))
+        put(n, { '소속': String(r['상호'] || ''), '전화': String(r['전화'] || ''), '메일': String(r['이메일'] || ''), '거래처ID': Number(r['ID']) }); });
+      const pages = {}; rows_('스크립터').forEach((r) => { pages[String(r['키']).trim()] = Number(r['프로젝트ID']) || 0; });
+      rows_('스크립터명단').filter((r) => !Number(r['사람ID'])).forEach((m) => {
+        const p = put(String(m['이름'] || ''), { '소속': String(m['소속'] || '') });
+        patch_(m, { '사람ID': Number(p['ID']) });
+        const pid = pages[String(m['키']).trim()];
+        if (pid) link(pid, p['ID'], String(m['역할']) === 'scripter' ? '스크립터' : '', '스태프');
+      });
+      if (first) {
+        // 처음 한 번: 지급한 프리랜서 → 그 프로젝트 스태프, 거래처 담당 → 그 회사 프로젝트 클라이언트
+        const pidOf = pidMapper_(), people = rows_('사람');
+        rows_('지급').forEach((r) => { const pid = pidOf(r); const p = people.find((x) => Number(x['인력ID']) === Number(r['인력ID']));
+          if (pid && p) link(pid, p['ID'], String(r['역할'] || ''), '스태프'); });
+        rows_('프로젝트').forEach((pr) => { const c = nco(pr['클라이언트']); if (!c) return;
+          people.filter((x) => Number(x['거래처ID']) && nco(x['소속']) === c).forEach((x) => link(pr['ID'], x['ID'], '담당', '클라이언트')); });
+        cfgSet_('사람이사', nowStr_());
+      }
+    });
+  }
+  function list() {
+    try { sync(); } catch (e) { console.error('[사람] 이어 붙이기', e.message); }
+    const take = new Set(rows_('스크립터명단').map((r) => Number(r['사람ID'])).filter(Boolean));
+    return rows_('사람').map((r) => { const o = map(r);
+      o.tags = [o.staffId ? '프리랜서' : '', o.vendorId ? '거래처 담당' : '', take.has(o.id) || (!o.staffId && !o.vendorId) ? '현장 스태프' : ''].filter(Boolean);
+      return o; });
+  }
+  const links = () => rows_('프로젝트사람').map((r) => ({ id: Number(r['ID']), projectId: Number(r['프로젝트ID']), personId: Number(r['사람ID']),
+    role: String(r['맡은일'] || ''), side: String(r['쪽'] || '스태프') }));
+  /** 테이크 체크 켜기·끄기 — 프로젝트의 테이크 체크 페이지 명단에 그 사람을 넣거나 막음 */
+  function take(b) {
+    const person = byId_('사람', b.personId);
+    if (!person) return { ok: false, error: '사람을 찾지 못했어요.' };
+    let page = rows_('스크립터').find((r) => Number(r['프로젝트ID']) === Number(b.projectId));
+    if (!page && b.on) {
+      if (!b.create) return { ok: false, needPage: true, error: '이 프로젝트에 테이크 체크 페이지가 없어요.' };
+      const j = SCRIPTER.admin('scripter.save', { projectId: b.projectId });
+      if (!j.ok) return j;
+      page = rows_('스크립터').find((r) => String(r['키']).trim() === j.key);
+    }
+    if (!page) return { ok: true };
+    const key = String(page['키']).trim();
+    const list = rows_('스크립터명단').filter((r) => String(r['키']).trim() === key);
+    let m = list.find((r) => Number(r['사람ID']) === Number(b.personId)) || list.find((r) => !Number(r['사람ID']) && nk(r['이름']) === nk(person['이름']));
+    if (!b.on) { if (m) patch_(m, { '활성': false }); return { ok: true, key }; }
+    if (m) { patch_(m, { '활성': true, '사람ID': Number(b.personId) }); return { ok: true, key, mid: Number(m['ID']) }; }
+    const j = SCRIPTER.admin('scripter.member.save', { key, name: person['이름'], org: person['소속'], role: b.role === 'scripter' ? 'scripter' : 'viewer' });
+    if (!j.ok) return j;
+    const nm = rows_('스크립터명단').find((r) => Number(r['ID']) === Number(j.id));
+    if (nm) patch_(nm, { '사람ID': Number(b.personId) });
+    return { ok: true, key, mid: j.id };
+  }
+  function admin(a, b, who) {
+    if (a === 'person.save') {
+      const name = String(b.name || '').trim().slice(0, 40);
+      if (!name) return { ok: false, error: '이름을 적어 주세요.' };
+      const set = { '이름': name, '소속': String(b.org || '').trim().slice(0, 40), '전화': String(b.phone || '').trim().slice(0, 30),
+        '메일': String(b.email || '').trim().slice(0, 80), '거래처ID': Number(b.vendorId) || '', '메모': String(b.memo || '').slice(0, 500) };
+      if (b.id) { const r = byId_('사람', b.id); if (!r) return { ok: false, error: '사람을 찾지 못했어요.' }; patch_(r, set); return { ok: true, id: Number(b.id) }; }
+      const r = add(set);
+      return { ok: true, id: Number(r['ID']) };
+    }
+    if (a === 'person.delete') {
+      const r = byId_('사람', b.id); if (!r) return { ok: true };
+      rows_('프로젝트사람').filter((x) => Number(x['사람ID']) === Number(b.id)).forEach(remove_);
+      rows_('스크립터명단').filter((x) => Number(x['사람ID']) === Number(b.id)).forEach((x) => patch_(x, { '사람ID': '' }));
+      remove_(r);
+      return { ok: true };
+    }
+    if (a === 'pp.link') {
+      if (!byId_('프로젝트', b.projectId)) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
+      const ids = (Array.isArray(b.personIds) ? b.personIds : [b.personId]).map(Number).filter(Boolean);
+      const names = [], fails = [];
+      ids.forEach((id) => {
+        const p = byId_('사람', id); if (!p) return;
+        if (link(b.projectId, id, b.role, b.side)) names.push(String(p['이름']));
+        if (b.take) { const j = take({ projectId: b.projectId, personId: id, on: true, create: true }); if (!j.ok) fails.push(`${p['이름']}: ${j.error}`); }
+      });
+      if (names.length) hist_(b.projectId, who, '사람', `${b.side === '클라이언트' ? '클라이언트' : '스태프'} 연결 · ${names.join(', ')}`);
+      return { ok: true, linked: names.length, fails };
+    }
+    if (a === 'pp.save') {
+      const r = byId_('프로젝트사람', b.id); if (!r) return { ok: false, error: '연결을 찾지 못했어요.' };
+      patch_(r, { '맡은일': b.role === undefined ? undefined : String(b.role || '').slice(0, 40), '쪽': b.side === undefined ? undefined : (b.side === '클라이언트' ? '클라이언트' : '스태프') });
+      return { ok: true };
+    }
+    if (a === 'pp.unlink') {
+      const r = byId_('프로젝트사람', b.id); if (!r) return { ok: true };
+      const p = byId_('사람', r['사람ID']);
+      if (b.takeOff) take({ projectId: r['프로젝트ID'], personId: r['사람ID'], on: false });
+      hist_(r['프로젝트ID'], who, '사람', `연결 해제 · ${p ? p['이름'] : ''}`);
+      remove_(r);
+      return { ok: true };
+    }
+    if (a === 'pp.take') return take(b);
+    return { ok: false, error: 'unknown action' };
+  }
+  return { list, links, admin, sync };
+})();
 
 /** 프로젝트 기록 — 허브 기록 + 코멘트·수령·파일·돈·테이크 체크를 날짜순으로 모음 */
 function projectHistory_(b, who) {
@@ -4272,6 +4420,8 @@ function admin_(a, b, who) {
       return { ok: true };
     }
     case 'budget.link': return budgetLink_(b, who);
+    case 'person.save': case 'person.delete': case 'pp.link': case 'pp.save': case 'pp.unlink': case 'pp.take':
+      return PEOPLE.admin(a, b, who);
     case 'project.plan': {
       const r = byId_('프로젝트', b.id);
       if (!r) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
@@ -4720,6 +4870,8 @@ function bootstrapAdmin_(who) {
       count: Number(r['제출수']) || (r['사용'] ? (Number(r['정원']) || 1) : 0) })),
     people: rows_('인력').map(mapPerson_),
     vendors: rows_('거래처').map(mapVendor_),
+    persons: PEOPLE.list(),
+    projPeople: PEOPLE.links(),
     quotes: rows_('견적서').map(mapQuote_),
     gearTpl: gearTpl_(),
     projects: rows_('프로젝트').map(mapProject_),

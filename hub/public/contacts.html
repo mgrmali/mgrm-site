@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>거래처 · 연락처 · 맹그라미</title>
+<title>연락처 · 맹그라미</title>
 <link rel="stylesheet" href="wct-style.css">
 <style>
   .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -36,6 +36,26 @@
 </head>
 <body>
 <div class="wrap">
+  <nav class="subnav" aria-label="연락처 나누기"><a href="#people" id="navP">사람</a><a href="#vendors" id="navV">거래처</a></nav>
+
+  <!-- 사람 (1.27.0) -->
+  <div id="pplView">
+    <div class="bar">
+      <button class="b" id="pAdd">＋ 사람 추가</button>
+      <input id="pq" placeholder="이름 · 소속 · 전화 · 메일" style="max-width:260px">
+      <div class="chips" id="pchips">
+        <button data-k="" class="on">전체</button><button data-k="프리랜서">프리랜서</button><button data-k="현장 스태프">현장 스태프</button><button data-k="거래처 담당">거래처 담당</button>
+      </div>
+      <span style="flex:1"></span><span class="dim" id="pcnt" style="font-size:12px"></span>
+    </div>
+    <table>
+      <thead><tr><th>이름</th><th>소속</th><th>연락처</th><th class="hm">연결된 프로젝트</th></tr></thead>
+      <tbody id="ptb"></tbody>
+    </table>
+    <p class="dim" style="font-size:11.5px;margin-top:14px">프리랜서는 원천징수에 등록된 사람이에요. 계좌·주민번호는 원천징수에만 있어요.</p>
+  </div>
+
+  <div id="venView" class="hide">
   <div class="bar">
     <button class="b" id="addBtn">＋ 거래처 추가</button>
     <input id="q" placeholder="상호 · 담당자 · 전화 · 이메일" style="max-width:260px">
@@ -53,7 +73,21 @@
   <p class="dim" style="font-size:11.5px;margin-top:18px;line-height:1.7">
     프로젝트 · 매출 · 매입은 <b>상호 이름이 같은 것</b>끼리 이어 보여 줘요. ((주) · 주식회사 · 띄어쓰기는 무시)<br>
     계좌 정보는 원천징수 화면에서 잠금 상태로 따로 관리해요. 여기서는 연락처만 고칩니다.</p>
+  </div>
 </div>
+
+<!-- 사람 자세히 (오른쪽 옆 창) -->
+<aside class="sdrawer" id="pDr" aria-label="사람 자세히">
+  <div class="dh"><h2 id="pTitle">사람</h2><button class="g sm" type="button" onclick="closeP()">닫기</button></div>
+  <div class="dim" id="pSub" style="font-size:12px;margin:-6px 0 10px"></div>
+  <div class="row r2"><div><label>이름 *</label><input id="pName"></div><div><label>소속</label><input id="pOrg" placeholder="예: 연출부, 한국남부발전"></div></div>
+  <div class="row r2"><div><label>전화</label><input id="pPhone" inputmode="tel" placeholder="010-0000-0000"></div><div><label>메일</label><input id="pEmail" inputmode="email"></div></div>
+  <label>거래처 (담당자일 때)</label><select id="pVendor"></select>
+  <label>메모</label><textarea id="pMemo" style="min-height:50px"></textarea>
+  <div class="bar" style="margin-top:12px"><button class="b sm" id="pSave">저장</button><span style="flex:1"></span><button class="g sm" id="pDel">지우기</button></div>
+  <div class="msg hide" id="pMsg"></div>
+  <div id="pProj"></div>
+</aside>
 
 <dialog id="vDlg">
   <div style="display:flex;gap:10px;align-items:flex-start">
@@ -167,10 +201,94 @@ async function save() {
   finally { $('vSave').disabled = false; }
 }
 
+/* ══ 사람 (1.27.0) ══ */
+const P = { k: '', cur: null, view: 'people' };
+const PTAG = { '프리랜서': 'pur', '현장 스태프': 'pink', '거래처 담당': '' };
+const tagsOf = (p) => (p.tags || []).map((t) => `<span class="pill ${PTAG[t] || ''}">${esc(t)}</span>`).join(' ');
+const linksOfP = (pid) => (WCT.data.projPeople || []).filter((x) => x.personId === pid)
+  .map((x) => Object.assign({ p: (WCT.data.projects || []).find((q) => q.id === x.projectId) }, x)).filter((x) => x.p);
+function renderPeople() {
+  const D = WCT.data, q = $('pq').value.trim().toLowerCase();
+  const rows = (D.persons || []).filter((p) => !P.k || (p.tags || []).includes(P.k))
+    .filter((p) => !q || [p.name, p.org, p.phone, p.email, p.memo].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  $('pcnt').textContent = `${rows.length}명`;
+  $('ptb').innerHTML = rows.length ? rows.map((p) => { const L = linksOfP(p.id);
+    return `<tr onclick="openP(${p.id})"><td><b>${esc(p.name)}</b><div style="margin-top:3px">${tagsOf(p)}</div></td><td>${esc(p.org || '')}</td>
+      <td>${p.phone ? `<a class="ct num" href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}" onclick="event.stopPropagation()">${esc(p.phone)}</a>` : ''}${p.email ? `<div class="sub"><a class="ct" href="mailto:${esc(p.email)}" onclick="event.stopPropagation()">${esc(p.email)}</a></div>` : ''}</td>
+      <td class="hm">${L.length ? esc(L.slice(0, 3).map((x) => x.p.code || x.p.name).join(' · ')) + (L.length > 3 ? ` 외 ${L.length - 3}` : '') : '<span class="dim">—</span>'}</td></tr>`; }).join('')
+    : '<tr><td colspan="4" class="dim">사람이 없어요.</td></tr>';
+}
+function renderPProj() {
+  const p = P.cur;
+  if (!p) { $('pProj').innerHTML = ''; return; }
+  const L = linksOfP(p.id);
+  const act = (WCT.data.projects || []).filter((x) => x.active !== false && x.stage !== '완료' && !L.some((y) => y.projectId === x.id));
+  $('pProj').innerHTML = `<div class="sec">연결된 프로젝트 ${L.length}</div>
+    ${L.map((x) => `<div class="lk"><a href="projects.html#p${x.p.id}/ppl">${x.p.code ? `[${esc(x.p.code)}] ` : ''}${esc(x.p.name)} <span class="dim">· ${esc(x.side)}${x.role ? ' · ' + esc(x.role) : ''}</span></a>
+      <button class="g sm" onclick="unlinkP(${x.id})">해제</button></div>`).join('') || '<div class="dim" style="font-size:12.5px;padding:6px 0">연결된 프로젝트가 없어요.</div>'}
+    <div class="sec">프로젝트에 연결</div>
+    <div class="row r2"><div><label>프로젝트</label><select id="lpProj">${act.map((x) => `<option value="${x.id}">${x.code ? `[${esc(x.code)}] ` : ''}${esc(x.name)}</option>`).join('')}</select></div>
+      <div><label>쪽</label><select id="lpSide"><option ${p.vendorId ? '' : 'selected'}>스태프</option><option ${p.vendorId ? 'selected' : ''}>클라이언트</option></select></div></div>
+    <label>맡은 일</label><input id="lpRole" placeholder="예: 감독, 조명, 담당">
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--fg)"><input type="checkbox" id="lpTake" style="width:auto"> 테이크 체크도 켜기 (보기·코멘트)</label>
+    <div class="bar" style="margin-top:10px"><button class="b sm" onclick="linkP()" ${act.length ? '' : 'disabled'}>연결</button></div>`;
+}
+window.openP = (id) => {
+  const p = id ? (WCT.data.persons || []).find((x) => x.id === id) : null;
+  P.cur = p;
+  $('pTitle').textContent = p ? p.name : '새 사람';
+  $('pSub').innerHTML = p ? tagsOf(p) + (p.staffId ? ' <span>원천징수 프리랜서 (계좌는 원천징수에서)</span>' : '') : '';
+  $('pName').value = p ? p.name : ''; $('pOrg').value = p ? p.org : ''; $('pPhone').value = p ? p.phone : ''; $('pEmail').value = p ? p.email : '';
+  $('pMemo').value = p ? p.memo : '';
+  $('pVendor').innerHTML = '<option value="0">없음</option>' + (WCT.data.vendors || []).map((v) => `<option value="${v.id}">${esc(v.company)}</option>`).join('');
+  $('pVendor').value = String(p ? p.vendorId : 0);
+  $('pDel').style.display = p ? '' : 'none';
+  $('pMsg').className = 'msg hide';
+  renderPProj();
+  $('pDr').classList.add('on');
+  history.replaceState(null, '', p ? '#s' + p.id : '#people');
+  if (!p) $('pName').focus();
+};
+window.closeP = () => { $('pDr').classList.remove('on'); P.cur = null; history.replaceState(null, '', '#people'); };
+async function saveP() {
+  const b = { id: P.cur ? P.cur.id : 0, name: $('pName').value.trim(), org: $('pOrg').value.trim(), phone: $('pPhone').value.trim(),
+    email: $('pEmail').value.trim(), vendorId: Number($('pVendor').value) || 0, memo: $('pMemo').value };
+  if (!b.name) { showMsg('pMsg', '이름을 적어 주세요.', 'err'); return; }
+  try { const j = await WCT.api('person.save', b); await WCT.load(true); renderPeople(); openP(j.id); toast('저장했어요.'); }
+  catch (e) { showMsg('pMsg', e.message, 'err'); }
+}
+window.linkP = async () => {
+  try {
+    const j = await WCT.api('pp.link', { projectId: Number($('lpProj').value), personIds: [P.cur.id], side: $('lpSide').value, role: $('lpRole').value.trim(), take: $('lpTake').checked });
+    await WCT.load(true); P.cur = WCT.data.persons.find((x) => x.id === P.cur.id); renderPeople(); renderPProj();
+    toast(j.fails && j.fails.length ? '연결했지만 테이크 체크는 못 켰어요: ' + j.fails.join(', ') : '연결했어요.', !!(j.fails && j.fails.length));
+  } catch (e) { toast(e.message, true); }
+};
+window.unlinkP = async (id) => {
+  if (!confirm('이 프로젝트에서 연결을 끊을까요? (테이크 체크 명단은 그대로 남아요)')) return;
+  try { await WCT.api('pp.unlink', { id }); await WCT.load(true); renderPeople(); renderPProj(); } catch (e) { toast(e.message, true); }
+};
+function showView(v) {
+  P.view = v;
+  $('pplView').classList.toggle('hide', v !== 'people'); $('venView').classList.toggle('hide', v !== 'vendors');
+  $('navP').classList.toggle('on', v === 'people'); $('navV').classList.toggle('on', v === 'vendors');
+  if (v !== 'people') $('pDr').classList.remove('on');
+}
+
 (async function init() {
   if (!await WCT.requireAuth(true)) return;
-  mountHeader('거래처 · 연락처');
-  window.__onReload = render;
+  mountHeader('연락처');
+  window.__onReload = () => { render(); renderPeople(); };
+  $('pq').addEventListener('input', renderPeople);
+  $('pchips').onclick = (e) => { const c = e.target.closest('button'); if (!c) return; P.k = c.dataset.k;
+    $('pchips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === c)); renderPeople(); };
+  $('pAdd').onclick = () => openP(0);
+  $('pSave').onclick = saveP;
+  $('pDel').onclick = async () => {
+    if (!P.cur || !confirm(`'${P.cur.name}' 을 연락처에서 지울까요?\n프로젝트 연결도 끊겨요. (테이크 체크 명단·원천징수 기록은 그대로)`)) return;
+    try { await WCT.api('person.delete', { id: P.cur.id }); await WCT.load(true); closeP(); renderPeople(); toast('지웠어요.'); } catch (e) { toast(e.message, true); }
+  };
   $('q').addEventListener('input', render);
   $('chips').onclick = (e) => { const c = e.target.closest('button'); if (!c) return; S.k = c.dataset.k;
     $('chips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === c)); render(); };
@@ -182,10 +300,15 @@ async function save() {
     try { await WCT.api('vendor.delete', { id: S.cur.id }); await WCT.load(true); render(); $('vDlg').close(); toast('지웠어요.'); }
     catch (e) { showMsg('vMsg', e.message, 'err'); }
   };
-  await WCT.loadThenRefresh(render);
-  const hashOpen = () => { const m = location.hash.match(/^#v(\d+)/); if (m) openV(+m[1]); };
+  await WCT.loadThenRefresh(() => { render(); renderPeople(); });
+  const hashOpen = () => {
+    const h = location.hash;
+    if (/^#(vendors|v\d+)/.test(h)) showView('vendors'); else showView('people');
+    const m = h.match(/^#v(\d+)/); if (m) openV(+m[1]);
+    const s2 = h.match(/^#s(\d+)/); if (s2) openP(+s2[1]);
+  };
   hashOpen(); window.addEventListener('hashchange', hashOpen);
-  $('vDlg').addEventListener('close', () => { if (location.hash) history.replaceState(null, '', location.pathname); });
+  $('vDlg').addEventListener('close', () => { if (/^#v\d/.test(location.hash)) history.replaceState(null, '', '#vendors'); });
 })();
 </script>
 </body>
