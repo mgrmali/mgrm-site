@@ -222,7 +222,7 @@ async function dispatch(m, env, who, req, h) {
         serverInfo: { name: 'mgrm-hub', title: '맹그라미 업무 허브', version: '1.3.0' },
         instructions: '맹그라미 업무 허브(hub.mgrm.kr)와 회사 NAS(QNAP)를 다룹니다. 날짜는 한국 시간(YYYY-MM-DD).\n'
           + '· 허브: 하루 요약 hub_today, 프로젝트 hub_projects/hub_project/hub_add_project/hub_update_project, 작업 hub_add_task/hub_update_task, '
-          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_comment, '
+          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_comment/hub_delivery_files, '
           + '회사 서류 링크 hub_papers/hub_paper_link/hub_paper_set, 세무 자료를 MGRM-Doc 에 엑셀로 저장 hub_taxdoc.\n'
           + '· NAS 파일: 경로는 "공유폴더/하위/파일". 처음엔 nas_list(경로 비움)로 공유 폴더를 보세요. 찾기 nas_find, 읽기 nas_read, '
           + '텍스트 저장 nas_write, 큰 파일(PDF·워드·영상)은 작업 공간에서 nas_upload_link 로 올리고 nas_download_link 로 가져옵니다. '
@@ -394,6 +394,20 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['ids'], properties: {
       ids: { type: 'array', items: { type: 'string' } },
       done: { type: 'boolean' }, read: { type: 'boolean' } } },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+
+  { name: 'hub_delivery_files', title: '납품 파일 연결·관리',
+    description: '납품 페이지(delivery.html)에 보이는 파일을 다룸. action: list = 납품 폴더(Web/delivery/<키>/)의 파일과 등록된 납품 파일 목록, '
+      + 'add = 폴더 안 파일(rel)을 납품 파일로 연결, set = 등록 항목 켜기·끄기·이름·구분·규격 고치기(id), delete = 등록 항목 지우기(id, 파일은 그대로), '
+      + 'hash = 체크섬(MD5) 계산 시작(id). 새 파일은 nas_upload_link·nas_copy 로 Web/delivery/<키>/ 에 먼저 넣으세요. 관리자 계정만.',
+    inputSchema: { type: 'object', required: ['key', 'action'], properties: {
+      key: { type: 'string', description: '리뷰 키 (hub_reviews 의 key)' },
+      action: { type: 'string', enum: ['list', 'add', 'set', 'delete', 'hash'] },
+      rel: { type: 'string', description: 'add: 납품 폴더 안 경로 (list 의 folderFiles[].rel)' },
+      id: { type: 'number', description: 'set·delete·hash: 등록 항목 id (list 의 files[].id)' },
+      name: { type: 'string', description: '보이는 파일 이름 (add 기본값: 파일 이름)' },
+      kind: { type: 'string', description: '구분 (예 웹용, 방송용, 원본)' }, spec: { type: 'string', description: '규격 (예 1080p H.264)' },
+      active: { type: 'boolean', description: 'set: 납품 페이지에 보이기·숨기기' } } },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
 
   /* ── 1.2.0 회사 서류 (관리자) */
@@ -842,6 +856,41 @@ const RUN = {
       if (r.ok) n++;
     }
     return { ok: true, updated: n, notFound: miss.length ? miss : undefined };
+  },
+
+  async hub_delivery_files(a, env, who, req, h) {
+    const d = await load(env, who, req, h);
+    if (!d.admin) return ADMIN_ONLY;
+    const key = String(a.key || '').trim();
+    const p = (d.rv.projects || []).find((x) => x.key === key);
+    if (!p) return { error: `리뷰 키 ${key} 를 찾지 못했어요. hub_reviews 로 확인해 주세요.` };
+    const mine = () => (d.rv.files || []).filter((f) => f.key === key);
+    const has = (id) => mine().some((f) => String(f.id) === String(id));
+    const act = String(a.action || '');
+    if (act === 'list') {
+      const r = await call(env, who, req, h, { action: 'delivery.dir', key });
+      return { key, deliver: p.deliver, deliveryLink: p.dlink, folder: r.folder || 'Web/delivery/' + key,
+        folderFiles: (r.files || []).map((f) => ({ rel: f.rel, size: f.sizeText, at: f.at, linked: f.linked })),
+        files: mine(), error: r.ok === false ? r.error : undefined };
+    }
+    if (act === 'add') {
+      const rel = String(a.rel || '').trim().replace(/^\/+/, '');
+      if (!rel) return { error: 'rel(납품 폴더 안 경로)이 필요해요. action=list 로 확인해 주세요.' };
+      const r = await call(env, who, req, h, { action: 'delivery.dir', key });
+      const f = (r.files || []).find((x) => x.rel === rel.normalize('NFC'));
+      if (!f) return { error: `납품 폴더(Web/delivery/${key}/)에 ${rel} 이 없어요.` };
+      if (f.linked) return { error: '이미 연결된 파일이에요.', files: mine() };
+      const s = await call(env, who, req, h, { action: 'review.file.save', key, name: a.name || f.name, kind: a.kind || '',
+        spec: a.spec || '', size: f.sizeText, hash: '', url: 'nas:' + f.rel, active: a.active !== false });
+      return s.ok ? { ok: true, id: s.id, note: '체크섬이 필요하면 action=hash 로 계산을 시작하세요.' } : s;
+    }
+    if (!['set', 'delete', 'hash'].includes(act)) return { error: 'action 은 list·add·set·delete·hash 중 하나예요.' };
+    if (!has(a.id)) return { error: `이 리뷰에 id ${a.id} 납품 파일이 없어요. action=list 로 확인해 주세요.` };
+    if (act === 'delete') return call(env, who, req, h, { action: 'review.file.delete', id: a.id });
+    if (act === 'hash') return call(env, who, req, h, { action: 'delivery.hash', id: a.id });
+    const b = { action: 'review.file.save', id: a.id };
+    for (const k of ['name', 'kind', 'spec', 'active']) if (a[k] !== undefined) b[k] = a[k];
+    return call(env, who, req, h, b);
   },
 
   /* ── 1.2.0 회사 서류 */
