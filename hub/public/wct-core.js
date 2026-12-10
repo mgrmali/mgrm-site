@@ -10,6 +10,20 @@
 
 const API = '/api';   // hub.mgrm.kr Worker → NAS 저장 서버
 
+/* 아이패드 창 모드 (1.32.0) — 홈 화면 앱을 창으로 띄우면 왼쪽 위에 창 버튼(점 세 개)이 머리줄을 덮어서,
+   그때만 머리줄 왼쪽을 비워 둠. 전체 화면일 땐 그대로. */
+(() => {
+  const ipad = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const app = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!ipad || !app) return;
+  const fit = () => {
+    const sw = screen.width, sh = screen.height, land = innerWidth > innerHeight;
+    const full = Math.abs(innerWidth - (land ? Math.max(sw, sh) : Math.min(sw, sh))) < 4;
+    document.documentElement.classList.toggle('ipadwin', !full);
+  };
+  fit(); addEventListener('resize', fit);
+})();
+
 const ITER = 600000;
 const IDLE_LIMIT = 30 * 60 * 1000;   // 30분 무활동 시 자동 잠금
 
