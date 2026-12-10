@@ -16,6 +16,8 @@
     11. 세금계산서 자동 등록 (1.28.0)         홈택스 목록 엑셀 → 매출·매입(승인번호로 중복 막음, 거래처 자동 등록)
                                               메일 알림 → '계산서메일' (Gmail 읽기 전용, 워크스페이스 도메인 전체 위임 필요, 30분마다)
     12. 문진 현장 DIT 나눔 (1.28.0 PR) + 세금계산서 자동 등록을 한 파일로 합침 (1.29.0)
+    13. 자료 받기 (1.30.0)                    프로젝트 명단의 사람마다 업로드 링크 hub.mgrm.kr/up/<토큰> → /inbox/up (조각·이어 올리기)
+                                              → 1. 의뢰/<프로젝트 폴더>/20_IN/28_INBOX_수신함/<날짜>_<보낸사람>/
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -31,7 +33,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.29.0';
+const VERSION = 'hub-store 1.30.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -162,6 +164,9 @@ const SHEETS = {
   // NAS 파일 (1.16.0) — Claude 커넥터가 한 파일 작업 기록, 휴지통(_to_delete)으로 옮긴 것
   'NAS기록':        ['시각', '누가', '동작', '경로', '대상', '결과', '메모'],
   'NAS휴지통':      ['ID', '원래경로', '휴지통경로', '시각', '누가', '이유', '되돌림'],
+  // 자료 받기 (1.30.0) — 프로젝트 명단의 사람마다 업로드 링크(hub.mgrm.kr/up/<토큰>) → 의뢰 폴더 20_IN/28_INBOX_수신함
+  '업로드링크':     ['ID', '토큰', '프로젝트ID', '사람ID', '받는사람', '소속', '비밀번호', '만료', '만든이', '만든시각', '닫음', '올린수', '올린용량', '마지막업로드'],
+  '업로드기록':     ['ID', '링크ID', '프로젝트ID', '시각', '보낸사람', '소속', '파일수', '용량', '폴더', '메모', '읽음'],
 };
 const VIDEO_BASE = process.env.VIDEO_BASE || 'https://mgrm.myqnapcloud.com:8081/review/';
 /* 리뷰 영상 올리기: 허브에서 올린 파일을 이 폴더에 저장합니다.
@@ -480,6 +485,7 @@ function public_(b) {
   }
   if (a === 'check') return checkToken_(b.t);
   if (a === 'paper.open' || a === 'paper.file') return PAPER.pub(a, b);
+  if (a === 'upload.open' || a === 'upload.done') return INBOX.pub(a, b);
   if (a.startsWith('scripter.') || a.startsWith('keycut.')) return SCRIPTER.pub(b);
   if (a === 'submit' || (!a && b.token && b.envelope)) return tx_(() => submit_(b));
   // 컬러리버브 — 예전 폼은 action 없이 '_폼종류' 로 구분해 보냈습니다
@@ -856,6 +862,8 @@ const FOLDER = (() => {
     const dst = inside_(path.join(yearDir, fname));
     if (real_(yearDir, fname)) throw new Error(`같은 이름의 폴더가 이미 있어요: ${year}/${fname}`);
     copy_(tpl, dst, '', colorOnly);
+    // 자료 받기 수신함 (템플릿에 없어도 만들어 둠)
+    if (fs.existsSync(path.join(dst, '20_IN'))) { try { mkdir_(path.join(dst, '20_IN', '28_INBOX_수신함')); } catch {} }
     return `${year}/${fname}`;
   }
   function list(year) {
@@ -2996,6 +3004,244 @@ const PAPER = (() => {
    지우기     : 완전 삭제는 없음. 그 공유 폴더의 _to_delete/날짜시각/원래경로 로 옮기고, 되돌릴 수 있음
    덮어쓰기   : 기존 파일을 먼저 _to_delete 로 옮긴 뒤 저장
    큰 파일    : 1회용 주소(1시간)로 올리기(hub.mgrm.kr/u/…) · 가져오기(hub.mgrm.kr/f/…) */
+/* ══════════════════════════════════════════ 자료 받기 · 업로드 링크 (1.30.0)
+   프로젝트 명단(클라이언트·스태프)의 사람마다 전용 업로드 링크를 만듭니다: hub.mgrm.kr/up/<토큰>
+   받는 사람은 로그인 없이 링크를 열고 파일·폴더를 끌어다 놓음 → 50MB 조각으로 올라감 (끊기면 이어서)
+   저장 위치: 1. 의뢰/<프로젝트 폴더>/20_IN/28_INBOX_수신함/<YYMMDD>_<보낸사람>/<원래 폴더 구조>
+   확인한 뒤 21_FOOTAGE · 26_DOC 같은 폴더로 옮기는 건 사람이 합니다. */
+const INBOX = (() => {
+  const SUB = process.env.INBOX_SUB || '20_IN/28_INBOX_수신함';
+  const MAX_FILE = Number(process.env.INBOX_MAX_GB || 200) * 1024 ** 3;   // 파일 하나 최대 (기본 200GB)
+  const B62 = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const token_ = () => Array.from(crypto.randomBytes(20), (x) => B62[x % B62.length]).join('');
+  const today_ = () => kst_().slice(0, 10);
+  const N = (s) => String(s || '').normalize('NFC');
+  const fmtB = (n) => n >= 1e12 ? (n / 1e12).toFixed(2) + ' TB' : n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? (n / 1e3).toFixed(0) + ' KB' : n + ' B';
+  const seg_ = (s) => N(s).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 120);
+  const SKIP = /^(\.DS_Store|Thumbs\.db|desktop\.ini|\._.*)$/i;
+
+  function state_(r) {
+    if (r['닫음']) return 'closed';
+    const exp = String(r['만료'] || '');
+    if (exp && today_() > exp) return 'expired';
+    return 'open';
+  }
+  const byToken_ = (t) => /^[A-Za-z0-9]{12,32}$/.test(String(t || '')) ? rows_('업로드링크').find((r) => String(r['토큰']) === String(t)) : null;
+  function out_(r) {
+    return { id: Number(r.ID), token: String(r['토큰']), projectId: Number(r['프로젝트ID']), personId: Number(r['사람ID']) || 0,
+      to: String(r['받는사람'] || ''), org: String(r['소속'] || ''), pw: String(r['비밀번호'] || ''), exp: String(r['만료'] || ''),
+      by: String(r['만든이'] || ''), at: fmt_(r['만든시각']), count: Number(r['올린수']) || 0, bytes: Number(r['올린용량']) || 0,
+      last: fmt_(r['마지막업로드']), state: state_(r) };
+  }
+  /** 프로젝트 의뢰 폴더의 수신함 (없으면 만듦) */
+  function inboxDir_(pid) {
+    const p = byId_('프로젝트', pid);
+    if (!p) throw new Error('프로젝트를 찾지 못했어요.');
+    const rel = N(p['폴더']);
+    if (!/^\d{4}\/[^/]+$/.test(rel)) throw new Error('이 프로젝트에 NAS 의뢰 폴더가 연결되지 않았어요. 프로젝트 방에서 폴더를 먼저 연결해 주세요.');
+    FOLDER.check(rel);
+    const [yy, nm] = rel.split('/');
+    const yearDir = path.join(FOLDER.ROOT, yy);
+    const hit = fs.readdirSync(yearDir).find((n) => N(n) === nm) || nm;
+    const dir = path.join(yearDir, hit, ...SUB.split('/'));
+    fs.mkdirSync(dir, { recursive: true });
+    try { fs.chmodSync(dir, 0o777); } catch {}
+    return { dir, label: `${rel}/${SUB}` };
+  }
+  /** 링크 확인 (공개 요청마다) — 비밀번호는 5번 틀리면 15분 잠금 */
+  function gate_(b) {
+    const r = byToken_(b.t);
+    if (!r) return { err: { ok: false, error: 'none' } };
+    const st = state_(r);
+    if (st !== 'open') return { err: { ok: false, error: st } };
+    const pw = String(r['비밀번호'] || '');
+    if (pw) {
+      const k = 'up:' + r['토큰'];
+      if (lockedFor_(k)) return { err: { ok: false, needPw: true, error: '비밀번호를 여러 번 틀렸어요. 15분 뒤 다시 해 주세요.' } };
+      if (!b.pw) return { err: { ok: false, needPw: true } };
+      if (String(b.pw).trim() !== pw) { failed_(k); return { err: { ok: false, needPw: true, error: '비밀번호가 맞지 않아요.' } }; }
+    }
+    return { r };
+  }
+  /** 안내 문자 — 링크를 만들 때 같이 돌려줌 */
+  function message_(r, origin) {
+    const p = byId_('프로젝트', r['프로젝트ID']) || {};
+    const c = companyInfo_();
+    const url = `${origin || HUB_ORIGIN}/up/${r['토큰']}`;
+    const lines = [`[맹그라미] 자료 전달 안내`, `안녕하세요${r['받는사람'] ? `, ${r['받는사람']} 님` : ''}. 주식회사 맹그라미입니다.`,
+      `'${p['이름'] || ''}' 작업에 필요한 자료를 아래 링크로 보내주세요.`, '',
+      `▶ 업로드 주소: ${url}`];
+    if (r['비밀번호']) lines.push(`▶ 비밀번호: ${r['비밀번호']}`);
+    if (r['만료']) lines.push(`▶ 이용 기한: ${String(r['만료']).slice(5).replace('-', '월 ')}일까지`);
+    lines.push('', '파일이나 폴더를 끌어다 놓으면 올라가요. 촬영 원본처럼 큰 영상은 따로 연락 주시면 전달 방법을 안내해 드릴게요.',
+      `문의: ${r['만든이'] || '맹그라미'} ${c['대표전화'] || ''}`.trim());
+    return lines.join('\n');
+  }
+
+  function pub(a, b) {
+    const g = gate_(b);
+    if (g.err) return g.err;
+    const r = g.r;
+    if (a === 'upload.open') {
+      try { inboxDir_(r['프로젝트ID']); } catch (e) { return { ok: false, error: 'folder', detail: String(e.message) }; }
+      const p = byId_('프로젝트', r['프로젝트ID']) || {};
+      const c = companyInfo_();
+      return { ok: true, project: String(p['이름'] || ''), to: String(r['받는사람'] || ''), name: String(r['받는사람'] || ''),
+        org: String(r['소속'] || ''), exp: String(r['만료'] || ''), contact: `${r['만든이'] || '맹그라미'} ${c['대표전화'] || ''}`.trim(),
+        maxFile: MAX_FILE };
+    }
+    if (a === 'upload.done') {
+      const files = (Array.isArray(b.files) ? b.files : []).slice(0, 5000);
+      const bytes = files.reduce((s, f) => s + (Number(f.size) || 0), 0);
+      const who = String(b.name || r['받는사람'] || '').trim().slice(0, 40), org = String(b.org || '').trim().slice(0, 40);
+      const folder = String(files.find((f) => f.saved) ? String(files.find((f) => f.saved).saved).split('/')[0] : '');
+      tx_(() => {
+        append_('업로드기록', { 'ID': nextId_('업로드기록'), '링크ID': Number(r.ID), '프로젝트ID': Number(r['프로젝트ID']), '시각': nowStr_(),
+          '보낸사람': who, '소속': org, '파일수': files.length, '용량': bytes, '폴더': folder, '메모': String(b.memo || '').slice(0, 1000), '읽음': false });
+        patch_(r, { '올린수': (Number(r['올린수']) || 0) + files.length, '올린용량': (Number(r['올린용량']) || 0) + bytes, '마지막업로드': nowStr_() });
+        hist_(r['프로젝트ID'], { name: who || '외부' }, '자료',
+          `자료 받음 · ${who}${org ? ` (${org})` : ''} · ${files.length}개 ${fmtB(bytes)} → ${SUB.split('/').pop()}/${folder}${b.memo ? ` · "${String(b.memo).slice(0, 80)}"` : ''}`);
+      });
+      return { ok: true };
+    }
+    return { ok: false, error: 'unknown action' };
+  }
+
+  /** HTTP /inbox/up?t=&pw=&op=start|chunk|status|finish|cancel
+      start : name, rel, size, who  → id (같은 사람·경로·크기면 같은 id — 서버를 다시 켜도, 페이지를 새로 열어도 이어 올라감)
+      chunk : id, offset (본문 = 조각, 100MB 미만) */
+  async function http(req, res, url) {
+    const q = Object.fromEntries(url.searchParams);
+    const j = (code, o) => send(res, code, o);
+    const g = gate_(q);
+    if (g.err) return j(200, g.err);
+    const r = g.r, op = q.op;
+    let box;
+    try { box = inboxDir_(r['프로젝트ID']); } catch (e) { return j(200, { ok: false, error: String(e.message) }); }
+    const who = seg_(q.who || r['받는사람'] || '보낸분').slice(0, 30) || '보낸분';
+    const sess = path.join(box.dir, `${today_().slice(2).replace(/-/g, '')}_${who}`);
+    if (op === 'start') {
+      const size = Number(q.size);
+      if (!(size > 0)) return j(200, { ok: false, error: '빈 파일은 올릴 수 없어요.' });
+      if (size > MAX_FILE) return j(200, { ok: false, error: `파일 하나가 ${fmtB(MAX_FILE)}보다 커요. 담당자에게 연락 주세요.` });
+      const parts = String(q.rel || q.name || '').split('/').map(seg_).filter(Boolean).slice(-6);
+      if (!parts.length || SKIP.test(parts[parts.length - 1])) return j(200, { ok: false, error: '파일 이름을 알 수 없어요.' });
+      const id = crypto.createHash('sha256').update([r['토큰'], who, parts.join('/'), size].join('|')).digest('hex').slice(0, 24);
+      fs.mkdirSync(sess, { recursive: true });
+      try { fs.chmodSync(sess, 0o777); } catch {}
+      const part = path.join(sess, `.up_${id}.part`);
+      let have = 0;
+      try { have = fs.statSync(part).size; } catch { fs.writeFileSync(part, ''); }
+      fs.writeFileSync(part + '.json', JSON.stringify({ rel: parts.join('/'), size }));
+      return j(200, { ok: true, id, have: Math.min(have, size) });
+    }
+    if (!/^[a-f0-9]{24}$/.test(String(q.id || ''))) return j(200, { ok: false, error: 'id' });
+    const part = path.join(sess, `.up_${q.id}.part`);
+    let meta;
+    try { meta = JSON.parse(fs.readFileSync(part + '.json', 'utf8')); } catch { return j(200, { ok: false, error: '올리기가 끊겼어요. 다시 보내기를 눌러 주세요.', restart: true }); }
+    if (op === 'status') return j(200, { ok: true, have: fs.statSync(part).size });
+    if (op === 'cancel') { try { fs.unlinkSync(part); fs.unlinkSync(part + '.json'); } catch {} return j(200, { ok: true }); }
+    if (op === 'chunk') {
+      const offset = Number(q.offset || 0);
+      const have = fs.statSync(part).size;
+      if (offset > have) return j(200, { ok: false, error: 'offset', have });
+      if (offset < have) fs.truncateSync(part, offset);
+      try {
+        await new Promise((resolve, reject) => {
+          const ws = fs.createWriteStream(part, { flags: 'a' });
+          let n = 0;
+          req.on('data', (c) => { n += c.length; if (n > 100 * 1024 * 1024 || offset + n > meta.size) { req.destroy(); reject(new Error('조각이 너무 커요')); } });
+          req.pipe(ws); ws.on('finish', resolve); ws.on('error', reject); req.on('error', reject);
+        });
+      } catch (e) { return j(200, { ok: false, error: String(e.message), have: fs.statSync(part).size }); }
+      return j(200, { ok: true, have: fs.statSync(part).size });
+    }
+    if (op === 'finish') {
+      const have = fs.statSync(part).size;
+      if (have !== meta.size) return j(200, { ok: false, error: `크기가 맞지 않아요 (${have} / ${meta.size})`, have });
+      const segs = meta.rel.split('/');
+      const dir = path.join(sess, ...segs.slice(0, -1));
+      if (!path.resolve(dir).startsWith(path.resolve(box.dir) + path.sep)) return j(200, { ok: false, error: '잘못된 경로예요.' });
+      fs.mkdirSync(dir, { recursive: true });
+      let name = segs[segs.length - 1];
+      const ext = path.extname(name), base = name.slice(0, name.length - ext.length);
+      for (let i = 2; fs.existsSync(path.join(dir, name)); i++) name = `${base}_${i}${ext}`;
+      fs.renameSync(part, path.join(dir, name));
+      try { fs.unlinkSync(part + '.json'); fs.chmodSync(path.join(dir, name), 0o666); } catch {}
+      const saved = path.relative(box.dir, path.join(dir, name)).split(path.sep).join('/');
+      console.log(`[수신함] ${who} → ${box.label}/${saved} (${fmtB(have)})`);
+      return j(200, { ok: true, path: saved, size: have });
+    }
+    return j(400, { ok: false, error: 'op' });
+  }
+
+  /** 하루 넘게 손대지 않은 반쪽 파일(.part) 정리 — 7일 */
+  function sweep() {
+    for (const r of rows_('업로드링크')) {
+      let dir; try { dir = inboxDir_(r['프로젝트ID']).dir; } catch { continue; }
+      try {
+        for (const s of fs.readdirSync(dir)) {
+          const sd = path.join(dir, s);
+          if (!fs.statSync(sd).isDirectory()) continue;
+          for (const f of fs.readdirSync(sd)) if (/^\.up_[a-f0-9]{24}\.part(\.json)?$/.test(f)) {
+            const fp = path.join(sd, f); if (Date.now() - fs.statSync(fp).mtimeMs > 7 * 864e5) fs.unlinkSync(fp);
+          }
+        }
+      } catch {}
+    }
+  }
+
+  function admin(a, b, who) {
+    if (a === 'upload.links') {
+      const recs = rows_('업로드기록');
+      return { ok: true, links: rows_('업로드링크').filter((r) => !b.projectId || Number(r['프로젝트ID']) === Number(b.projectId)).map(out_),
+        records: recs.filter((r) => !b.projectId || Number(r['프로젝트ID']) === Number(b.projectId)).slice(-200).reverse()
+          .map((r) => ({ id: Number(r.ID), linkId: Number(r['링크ID']), projectId: Number(r['프로젝트ID']), at: fmt_(r['시각']),
+            name: String(r['보낸사람'] || ''), org: String(r['소속'] || ''), count: Number(r['파일수']) || 0, bytes: Number(r['용량']) || 0,
+            folder: String(r['폴더'] || ''), memo: String(r['메모'] || ''), read: isTrue_(r['읽음']) })) };
+    }
+    if (a === 'upload.link') {
+      const p = byId_('프로젝트', b.projectId);
+      if (!p) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
+      inboxDir_(b.projectId);   // 폴더가 연결 안 돼 있으면 여기서 막음
+      const person = b.personId ? byId_('사람', b.personId) : null;
+      const days = Math.min(Math.max(Number(b.days) || 7, 1), 365);
+      const exp = kst_(Date.now() + days * 864e5).slice(0, 10);
+      const pw = b.pw ? String(Math.floor(1000 + Math.random() * 9000)) : '';
+      // 같은 사람·프로젝트의 열린 링크가 있으면 기한만 늘려 다시 씀 (안내 문자를 또 보내도 같은 주소)
+      let r = rows_('업로드링크').find((x) => Number(x['프로젝트ID']) === Number(b.projectId) && person && Number(x['사람ID']) === Number(person.ID) && state_(x) === 'open');
+      if (r) patch_(r, { '만료': exp > String(r['만료']) ? exp : r['만료'], '비밀번호': b.pw ? (r['비밀번호'] || pw) : '' });
+      else {
+        const id = nextId_('업로드링크');
+        append_('업로드링크', { 'ID': id, '토큰': token_(), '프로젝트ID': Number(b.projectId), '사람ID': person ? Number(person.ID) : '',
+          '받는사람': person ? String(person['이름'] || '') : String(b.to || '').slice(0, 40), '소속': person ? String(person['소속'] || '') : String(b.org || '').slice(0, 40),
+          '비밀번호': pw, '만료': exp, '만든이': who.name || who.user, '만든시각': nowStr_(), '닫음': '', '올린수': 0, '올린용량': 0, '마지막업로드': '' });
+        r = byId_('업로드링크', id);
+        hist_(b.projectId, who, '자료', `업로드 링크 · ${r['받는사람'] || '이름 없음'} (${exp}까지)`);
+      }
+      return { ok: true, link: out_(r), url: `${HUB_ORIGIN}/up/${r['토큰']}`, message: message_(r) };
+    }
+    if (a === 'upload.message') {
+      const r = byId_('업로드링크', b.id); if (!r) return { ok: false, error: '링크를 찾지 못했어요.' };
+      return { ok: true, message: message_(r), url: `${HUB_ORIGIN}/up/${r['토큰']}` };
+    }
+    if (a === 'upload.close') {
+      const r = byId_('업로드링크', b.id); if (!r) return { ok: true };
+      patch_(r, { '닫음': nowStr_() });
+      hist_(r['프로젝트ID'], who, '자료', `업로드 링크 닫음 · ${r['받는사람'] || ''}`);
+      return { ok: true };
+    }
+    if (a === 'upload.read') {
+      rows_('업로드기록').filter((r) => (b.id ? Number(r.ID) === Number(b.id) : Number(r['프로젝트ID']) === Number(b.projectId)) && !isTrue_(r['읽음']))
+        .forEach((r) => patch_(r, { '읽음': true }));
+      return { ok: true };
+    }
+    return { ok: false, error: 'unknown action' };
+  }
+  return { pub, http, admin, sweep, SUB };
+})();
+setInterval(() => { try { INBOX.sweep(); } catch {} }, 6 * 3600e3);
+
 const NASF = (() => {
   const ROOT = path.resolve(process.env.NAS_ROOT || '/share');
   const SMB_FILES = String(process.env.SMB_CONF || '/qnap/config/smb.conf,/etc/config/smb.conf').split(',').map((s) => s.trim()).filter(Boolean);
@@ -4061,7 +4307,7 @@ const TAXDOC = (() => {
 
 
 const READ_ONLY = ['bootstrap', 'me', 'paper.list', 'review.videos', 'delivery.dir', 'envelope', 'envelopes', 'unlock', 'user.list',
-                   'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans', 'project.history'];
+                   'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans', 'project.history', 'upload.links', 'upload.message'];
 
 async function rpc_(b) {
   const who = b._who || {};
@@ -4616,6 +4862,7 @@ function admin_(a, b, who) {
     }
 
     /* 견적서 (1.24.0) — 브라우저가 만든 PDF 를 의뢰 폴더 00_ADMIN/01_CONTRACT_견적계약 에 저장 */
+    case 'upload.links': case 'upload.link': case 'upload.message': case 'upload.close': case 'upload.read': return INBOX.admin(a, b, who);
     case 'quote.save': return QUOTE_save_(b, who);
     case 'quote.delete': {
       const r = byId_('견적서', b.id);
@@ -5123,6 +5370,7 @@ function bootstrapAdmin_(who) {
     vendors: rows_('거래처').map(mapVendor_),
     persons: PEOPLE.list(),
     projPeople: PEOPLE.links(),
+    uploads: INBOX.admin('upload.links', {}, who),
     quotes: rows_('견적서').map(mapQuote_),
     gearTpl: gearTpl_(),
     projects: rows_('프로젝트').map(mapProject_),
@@ -5407,6 +5655,8 @@ const server = http.createServer(async (req, res) => {
     }
     // NAS 파일 1회용 주소 (Worker 가 hub.mgrm.kr/u/<토큰>, /f/<토큰> 을 이리로 넘김)
     if (url.pathname === '/xfer/up' || url.pathname === '/xfer/down') return await NASF.http(req, res, url);
+    // 자료 받기 조각 (Worker 가 hub.mgrm.kr/up/<토큰>/x 를 이리로 넘김)
+    if (url.pathname === '/inbox/up') return await INBOX.http(req, res, url);
     // 컬러 다이어리 연동 (1.18.0)
     if (req.method === 'GET' && url.pathname === '/diary/projects') return send(res, 200, DIARY.projects());
     if (req.method === 'GET' && url.pathname === '/diary/sources') return send(res, 200, await DIARY.sources(url.searchParams.get('id')));

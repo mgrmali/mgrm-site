@@ -18,7 +18,7 @@ const PUBLIC_FILES = ['/submit.html', '/wct-style.css', '/wct-core.js', '/favico
                       '/login.html', '/login', '/take.html', '/scripter.html', '/keycut.html', '/mgrm-symbol.svg',
                       '/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
                       '/favicon.ico', '/favicon-32.png', '/favicon-16.png', '/docs.html',
-                      '/vendor/pdf-lib.min.js'];   // docs.html: 회사 서류 링크 (받는 사람은 로그인 없음)
+                      '/vendor/pdf-lib.min.js', '/upload.html'];   // docs.html: 회사 서류 링크 (받는 사람은 로그인 없음)
                       // manifest·아이콘: 폰 홈 화면 앱 아이콘 (로그인 전에도 보여야 함)
                       // take.html: 테이크 체크 (명단 이름·비밀번호로 엶), scripter.html: 예전 주소 → take.html 로 넘김
 const enc = new TextEncoder();
@@ -62,6 +62,9 @@ async function handle(req, env, ctx) {
   if (isMcpPath(p)) return handleMcp(req, env, url, { store, hmac, b64e, b64d, same, json });
   // NAS 파일 1회용 주소 (Claude 커넥터가 만든 것): 올리기 /u/<토큰>, 가져오기 /f/<토큰> — 토큰이 곧 열쇠 (1시간)
   if (/^\/[uf]\/[A-Za-z0-9]{24}$/.test(p)) return xfer(req, env, url, p);
+  // 자료 받기 (클라이언트·스태프 업로드 링크): 화면 hub.mgrm.kr/up/<토큰>, 조각 /up/<토큰>/x — 로그인 없음, 토큰이 열쇠
+  if (/^\/up\/[A-Za-z0-9]{12,32}$/.test(p)) return env.ASSETS.fetch(new Request(new URL('/upload.html', url), req));
+  if (/^\/up\/[A-Za-z0-9]{12,32}\/x$/.test(p)) return inboxUp(req, env, url, p.split('/')[2]);
   if (p === '/' ) return Response.redirect(new URL('/admin.html', url).toString(), 302);
   if (p === '/login') return env.ASSETS.fetch(new Request(new URL('/login.html', url), req));
   // 회사 서류 링크 (사업자등록증·통장사본): hub.mgrm.kr/d/<토큰> — 로그인 없이 엶
@@ -128,6 +131,20 @@ async function xfer(req, env, url, p) {
     const v = r.headers.get(k); if (v) out.set(k, v);
   });
   return new Response(r.body, { status: r.status, headers: out });
+}
+
+/* ───────── 자료 받기 조각 — 본문을 읽지 않고 NAS 로 그대로 흘려보냄 (Cloudflare 한 번에 100MB 까지라 50MB 조각) */
+async function inboxUp(req, env, url, t) {
+  if (!['PUT', 'POST'].includes(req.method)) return json({ ok: false, error: 'method' }, 405);
+  const q = new URLSearchParams(url.search); q.set('t', t);
+  let r;
+  try {
+    r = await fetch(env.STORE_URL.replace(/\/$/, '') + '/inbox/up?' + q.toString(), {
+      method: 'POST', body: req.method === 'PUT' ? req.body : undefined, duplex: req.method === 'PUT' ? 'half' : undefined,
+      headers: { 'x-store-token': env.STORE_TOKEN, 'content-type': 'application/octet-stream' } });
+  } catch { return json(NAS_DOWN, 503); }
+  if ([502, 503, 504, 530].includes(r.status)) return json(NAS_DOWN, 503);
+  return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
 /* ───────── 로그인 */
@@ -221,8 +238,8 @@ async function pub(req, env, ctx) {
   const a = pubAction(b);
   // 테이크 체크 · 키컷: 비밀번호 잠금과 접속 기록 때문에 NAS 가 IP·기기를 알아야 함.
   // 허브에 로그인한 관리자면 _admin 을 붙임 (NAS 가 QNAP 그룹으로 다시 확인). 브라우저가 보낸 _admin 은 덮어씀
-  if (a.startsWith('scripter.') || a.startsWith('keycut.') || a.startsWith('paper.')) {
-    const s = a.startsWith('paper.') ? null : await session(env, getCookie(req, COOKIE)).catch(() => null);
+  if (a.startsWith('scripter.') || a.startsWith('keycut.') || a.startsWith('paper.') || a.startsWith('upload.')) {
+    const s = a.startsWith('paper.') || a.startsWith('upload.') ? null : await session(env, getCookie(req, COOKIE)).catch(() => null);
     const _admin = s && s.role === 'admin' ? { user: s.user, name: s.name } : null;
     try { return json(await (await store(env, '/public', Object.assign({}, b, { action: a, _admin,
       _ip: req.headers.get('cf-connecting-ip') || '', _ua: (req.headers.get('user-agent') || '').slice(0, 300) }))).json()); }

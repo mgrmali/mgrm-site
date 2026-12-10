@@ -977,15 +977,50 @@ function renderPpl() {
       <td><input class="prole" value="${esc(x.role)}" placeholder="맡은 일" onchange="ppRole(${x.id}, this.value)"></td>
       <td>${p.phone ? `<a class="num" href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}">${esc(p.phone)}</a>` : ''}${p.email ? `<div style="font-size:12px"><a class="dim" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}</td>
       <td>${take}</td>
+      <td>${upCell(x.personId)}</td>
       <td style="text-align:right;white-space:nowrap"><button class="g sm" onclick="ppSide(${x.id}, '${x.side === '클라이언트' ? '스태프' : '클라이언트'}')" title="쪽 바꾸기">${x.side === '클라이언트' ? '스태프로' : '클라이언트로'}</button>
         <button class="g sm" onclick="ppUnlink(${x.id})">해제</button></td></tr>`; };
   const tbl = (side, list) => `<div class="stagehd">${side === '클라이언트' ? '클라이언트' : '우리 쪽 스태프'} <span class="dim" style="font-weight:400">${list.length}</span><span class="ln"></span></div>
-    ${list.length ? `<table class="ptab stk"><thead><tr><th>이름</th><th>맡은 일</th><th>연락처</th><th>테이크 체크</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>`
+    ${list.length ? `<table class="ptab stk"><thead><tr><th>이름</th><th>맡은 일</th><th>연락처</th><th>테이크 체크</th><th>자료 받기</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>`
       : '<div class="dim" style="font-size:12.5px;padding:4px 0 8px">아직 없어요.</div>'}`;
   $('rPpl').innerHTML = `<div class="bar" style="margin-bottom:4px"><span class="dim" style="flex:1;font-size:12.5px">테이크 체크는 여기서 켠 사람만 들어와요${tp ? '' : ' · 아직 테이크 체크 페이지가 없어요 (켜면 만들어져요)'}</span>
       <button class="b sm" onclick="openPplDr()">＋ 연락처에서 연결</button></div>
+    ${upRecords()}
     ${tbl('클라이언트', links.filter((x) => x.side === '클라이언트'))}${tbl('스태프', links.filter((x) => x.side !== '클라이언트'))}`;
 }
+/* ── 자료 받기 (1.30.0): 사람마다 업로드 링크 → 의뢰 폴더 20_IN/28_INBOX_수신함 */
+const upData = () => (WCT.data.uploads && WCT.data.uploads.ok ? WCT.data.uploads : { links: [], records: [] });
+const upLink = (personId) => upData().links.filter((l) => l.projectId === CUR.id && l.personId === personId && l.state === 'open').sort((a, b) => b.id - a.id)[0];
+const upFmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + 'GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1e3)) + 'KB';
+function upCell(personId) {
+  const l = upLink(personId);
+  if (!l) return `<button class="g sm" onclick="upMake(${personId})" title="이 사람 전용 업로드 링크를 만들고 안내 문자를 복사해요">링크 만들기</button>`;
+  return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="dim" style="font-size:12px">${esc(l.exp.slice(5).replace('-', '/'))}까지${l.count ? ` · ${l.count}개 받음` : ''}</span>
+    <button class="g sm" onclick="upCopy(${l.id})">안내 복사</button><button class="g sm" onclick="upClose(${l.id})">닫기</button></div>`;
+}
+function upRecords() {
+  const recs = upData().records.filter((r) => r.projectId === CUR.id).slice(0, 8);
+  if (!recs.length) return '';
+  const unread = recs.filter((r) => !r.read).length;
+  return `<div class="stagehd">받은 자료 <span class="dim" style="font-weight:400">20_IN/28_INBOX_수신함</span><span class="ln"></span>${unread ? `<button class="g sm" onclick="upRead()">${unread}건 확인</button>` : ''}</div>
+    <table class="ptab"><tbody>${recs.map((r) => `<tr${r.read ? '' : ' style="background:var(--tint,#FBEAF1)"'}><td style="white-space:nowrap" class="dim">${esc(r.at.slice(5, 16))}</td>
+      <td><b>${esc(r.name)}</b> <span class="dim" style="font-size:12px">${esc(r.org)}</span></td><td style="white-space:nowrap">${r.count}개 · ${upFmt(r.bytes)}</td>
+      <td class="dim" style="font-size:12px">${esc(r.folder)}${r.memo ? `<div style="color:var(--fg)">"${esc(r.memo)}"</div>` : ''}</td></tr>`).join('')}</tbody></table>`;
+}
+window.upMake = async (personId) => {
+  const x = (WCT.data.projPeople || []).find((y) => y.projectId === CUR.id && y.personId === personId);
+  const days = x && x.side === '클라이언트' ? 7 : 30;
+  const j = await pplApi('upload.link', { projectId: CUR.id, personId, days });
+  if (!j) return;
+  await copyText(j.message);
+  toast(`링크를 만들고 안내 문자를 복사했어요 (${days}일).`);
+};
+window.upCopy = async (id) => {
+  try { const j = await WCT.api('upload.message', { id }); await copyText(j.message); toast('안내 문자를 복사했어요.'); }
+  catch (e) { toast(e.message, true); }
+};
+window.upClose = (id) => { if (confirm('이 업로드 링크를 닫을까요? 받는 사람이 더는 올릴 수 없어요.')) pplApi('upload.close', { id }, '링크를 닫았어요.'); };
+window.upRead = () => pplApi('upload.read', { projectId: CUR.id }, '확인했어요.');
 async function pplApi(a, b, msg) {
   try { const j = await WCT.api(a, b); await WCT.load(true); TAKE = null; renderTake(); renderRoom(); if (msg) toast(msg); return j; }
   catch (e) { toast(e.message, true); return null; }
