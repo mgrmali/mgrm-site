@@ -22,6 +22,8 @@
                                               의뢰 폴더 40_OUT/43_DELIVERY → 납품 페이지 1회용 주소 (링크 'prj:<경로>') · 예전 Web/review·Web/delivery 도 그대로
     15. 구글 연락처 양방향 (1.32.0)           허브 연락처(사람) ↔ 회사 구글 계정 연락처('맹그라미 허브' 라벨) → 아이폰·안드로이드
                                               관리 콘솔 도메인 전체 위임에 https://www.googleapis.com/auth/contacts 범위 추가 필요
+    16. 시안 확인 (1.33.0)                    의뢰 폴더 10_PRE/14_DESIGN_시안/<차수>/<시안>/01_장면.png(+.mp4) → hub.mgrm.kr/s/<키>
+                                              장면별 의견 · 전체 의견 · 최종 시안 승인(승인하면 잠김). 그림은 Web/proposal/<키> 바로가기로 NAS 웹 서버가 내보냄
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -37,7 +39,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.32.0';
+const VERSION = 'hub-store 1.33.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -173,6 +175,12 @@ const SHEETS = {
   // 자료 받기 (1.30.0) — 프로젝트 명단의 사람마다 업로드 링크(hub.mgrm.kr/up/<토큰>) → 의뢰 폴더 20_IN/28_INBOX_수신함
   '업로드링크':     ['ID', '토큰', '프로젝트ID', '사람ID', '받는사람', '소속', '비밀번호', '만료', '만든이', '만든시각', '닫음', '올린수', '올린용량', '마지막업로드'],
   '업로드기록':     ['ID', '링크ID', '프로젝트ID', '시각', '보낸사람', '소속', '파일수', '용량', '폴더', '메모', '읽음'],
+  // 시안 확인 (1.33.0) — 링크(hub.mgrm.kr/s/<키>)마다 의뢰 폴더 10_PRE/14_DESIGN_시안/<폴더> 를 보여 줌
+  '시안링크':       ['ID', '키', '프로젝트ID', '제목', '폴더', '비밀번호', '만료일', '활성', '안내', '보일시안', '만든이', '등록일'],
+  // 장면 비우면 '전체 의견'. 토큰: 쓴 사람 브라우저만 자기 의견을 지울 수 있게 (해시)
+  '시안코멘트':     ['ID', '키', '시안', '장면', '이름', '소속', '내용', '시각', '처리', '읽음', '토큰', 'IP'],
+  // 상태: 승인 | 취소됨 (관리자가 잠금을 풀면 기록은 남기고 '취소됨')
+  '시안승인':       ['ID', '키', '시안', '이름', '소속', '메모', '시각', 'IP', '기기', '상태', '취소', '읽음'],
 };
 const VIDEO_BASE = process.env.VIDEO_BASE || 'https://mgrm.myqnapcloud.com:8081/review/';
 /* 리뷰 영상 올리기: 허브에서 올린 파일을 이 폴더에 저장합니다.
@@ -492,6 +500,7 @@ function public_(b) {
   if (a === 'check') return checkToken_(b.t);
   if (a === 'paper.open' || a === 'paper.file') return PAPER.pub(a, b);
   if (a === 'upload.open' || a === 'upload.done') return INBOX.pub(a, b);
+  if (a.startsWith('proposal.')) return PROP.pub(a, b);
   if (a.startsWith('scripter.') || a.startsWith('keycut.')) return SCRIPTER.pub(b);
   if (a === 'submit' || (!a && b.token && b.envelope)) return tx_(() => submit_(b));
   // 컬러리버브 — 예전 폼은 action 없이 '_폼종류' 로 구분해 보냈습니다
@@ -3044,7 +3053,8 @@ const PAPER = (() => {
          NAS 웹 서버가 지금처럼 …/review/<코드>/<파일> 로 바로 재생 (Cloudflare 안 거침)
    납품: 의뢰 폴더 40_OUT/43_DELIVERY 의 파일을 납품 페이지에 연결 → 비밀번호 확인 뒤 허브 1회용 주소 (링크 'prj:<경로>') */
 const PRJF = (() => {
-  const SUB = { review: process.env.PRJ_REVIEW_SUB || '40_OUT/41_REVIEW', delivery: process.env.PRJ_DELIVERY_SUB || '40_OUT/43_DELIVERY' };
+  const SUB = { review: process.env.PRJ_REVIEW_SUB || '40_OUT/41_REVIEW', delivery: process.env.PRJ_DELIVERY_SUB || '40_OUT/43_DELIVERY',
+    proposal: process.env.PRJ_PROPOSAL_SUB || '10_PRE/14_DESIGN_시안' };   // proposal: 시안 확인 (1.33.0)
   const N = (x) => String(x || '').normalize('NFC');
   const fmtB = (n) => n >= 1e12 ? (n / 1e12).toFixed(2) + ' TB' : n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
   const proj_ = (pid) => { const p = byId_('프로젝트', pid); if (!p) throw new Error('프로젝트를 찾지 못했어요.'); return p; };
@@ -3140,7 +3150,346 @@ const PRJF = (() => {
       return fs.statSync(rp).isFile() ? rp : null;
     } catch { return null; }
   }
-  return { dir, link, videos, files, abs, label, SUB };
+  return { dir, link, videos, files, abs, label, SUB, hostOf };
+})();
+
+/* ══════════════════════════════════════════ 시안 확인 (1.33.0)
+   스타일 프레임·디자인 시안을 클라이언트에게 보여 주고, 장면별 의견 · 전체 의견 · 최종 시안 승인을 받는 페이지
+   클라이언트 화면: hub.mgrm.kr/s/<키> (proposal.html) — 링크 + 비밀번호, 만료일
+   파일: 의뢰 폴더 10_PRE/14_DESIGN_시안/<차수 폴더>/<시안 폴더>/01_오프닝.png  (+ 같은 이름 .mp4 = 움직임 미리보기)
+         · 시안 폴더 이름 'B안_다크네이비' → 탭 'B안', 설명 '다크네이비'
+         · 장면 순서 = 파일 이름 순서, 장면 이름 = 앞 번호 뒤 글자 ('_' 는 띄어쓰기로)
+         · '_' · '.' 으로 시작하는 폴더·파일은 안 보임. 단, 시안 폴더 안 _thumb/<같은 이름>.jpg 가 있으면 격자 썸네일로 씀
+   링크를 만들면 Web/proposal/<키> 에 그 차수 폴더로 가는 바로가기(심볼릭 링크)를 만들어
+   NAS 웹 서버가 그림·영상을 바로 내보냄 (리뷰 영상과 같은 방식, Cloudflare 안 거침)
+   승인하면 페이지 전체가 잠김 (장면 의견 · 전체 의견 · 승인 모두). 다시 열려면 관리자가 '잠금 풀기' — 승인 기록은 '취소됨'으로 남음 */
+const PROP = (() => {
+  const WEB = path.resolve(process.env.PROPOSAL_DIR || path.join(path.dirname(REVIEW_DIR), 'proposal'));
+  const BASE = process.env.PROPOSAL_BASE || VIDEO_BASE.replace(/review\/?$/, 'proposal/');
+  const PAGE = (process.env.PROPOSAL_PAGE || HUB_ORIGIN + '/s/');
+  const IMG = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
+  const MOV = ['.mp4', '.webm', '.m4v', '.mov'];
+  const N = (x) => String(x == null ? '' : x).normalize('NFC');
+  const hidden = (n) => /^[._@~#]/.test(n);
+  const clip = (v, n) => String(v == null ? '' : v).replace(/\s+$/g, '').replace(/^\s+/g, '').slice(0, n);
+  const keyOk = (k) => /^[a-z0-9]{6,16}$/.test(k);
+  const hash = (t) => crypto.createHash('sha256').update('prop:' + String(t)).digest('hex').slice(0, 32);
+  const row_ = (key) => { key = String(key || '').trim().toLowerCase(); return keyOk(key) ? rows_('시안링크').find((x) => String(x['키']).trim() === key) : null; };
+  const listOf = (v) => { try { const a = JSON.parse(String(v || '[]')); return Array.isArray(a) ? a.map(N).filter(Boolean) : []; } catch { return []; } };
+  const cur_ = (key) => rows_('시안승인').filter((x) => String(x['키']).trim() === key && String(x['상태']) === '승인').pop() || null;
+  const encSeg = (s) => s.split('/').map(encodeURIComponent).join('/');
+  const label_ = (id) => { const i = id.indexOf('_'); return i > 0 ? { label: id.slice(0, i), sub: id.slice(i + 1).replace(/_/g, ' ') } : { label: id, sub: '' }; };
+
+  /** 차수 폴더 (의뢰 폴더 10_PRE/14_DESIGN_시안/<폴더>) */
+  function roundDir(pid, round, make) {
+    round = N(round).trim();
+    if (!round || /[\\/:*?"<>|\u0000-\u001f]/.test(round) || hidden(round) || round.length > 60) throw new Error('차수 폴더 이름을 확인해 주세요 (예: 1차).');
+    const d = PRJF.dir(pid, 'proposal', make);
+    let hit = null; try { hit = fs.readdirSync(d.dir).find((n) => N(n) === round); } catch {}
+    const dir = path.join(d.dir, hit || round);
+    if (make) { fs.mkdirSync(dir, { recursive: true }); try { fs.chmodSync(dir, 0o777); } catch {} }
+    return { dir, folder: `${d.folder}/${round}`, base: d.folder };
+  }
+  /** Web/proposal/<키> 바로가기 — 없으면 만들고, 차수 폴더가 바뀌었거나 끊겼으면 고쳐 씀 */
+  function link(r) {
+    const key = String(r['키']).trim();
+    const d = roundDir(Number(r['프로젝트ID']), r['폴더'], true);
+    const target = PRJF.hostOf(d.dir);
+    fs.mkdirSync(WEB, { recursive: true });
+    const ht = path.join(WEB, '.htaccess');
+    if (!fs.existsSync(ht)) fs.writeFileSync(ht, '# 시안 확인 — 폴더 목록 보기는 막음 (그림·영상은 링크 키를 알아야 열림)\nOptions -Indexes\n');
+    try { fs.chmodSync(ht, 0o644); fs.chmodSync(WEB, 0o755); } catch {}           // NAS 웹 서버가 읽을 수 있게
+    const lp = path.join(WEB, key);
+    let ls = null; try { ls = fs.lstatSync(lp); } catch {}
+    if (ls && !ls.isSymbolicLink()) throw new Error(`Web/proposal/${key} 가 이미 진짜 폴더로 있어 바로가기를 만들 수 없어요.`);
+    if (ls && N(fs.readlinkSync(lp)) === N(target)) return d;
+    if (ls) fs.unlinkSync(lp);
+    fs.symlinkSync(target, lp);
+    return d;
+  }
+  function unlink(key) { try { const lp = path.join(WEB, key); if (fs.lstatSync(lp).isSymbolicLink()) fs.unlinkSync(lp); } catch {} }
+
+  /** 시안·장면 읽기. all 이면 '보일 시안'과 상관없이 전부 */
+  function scan(r, all) {
+    const key = String(r['키']).trim();
+    const d = roundDir(Number(r['프로젝트ID']), r['폴더'], false);
+    let ents = [];
+    try { ents = fs.readdirSync(d.dir, { withFileTypes: true }); } catch { return { folder: d.folder, variants: [], missing: true }; }
+    const show = all ? [] : listOf(r['보일시안']);
+    const variants = ents.filter((e) => e.isDirectory() && !hidden(e.name))
+      .map((e) => ({ real: e.name, id: N(e.name) }))
+      .filter((v) => !show.length || show.includes(v.id))
+      .sort((a, b) => a.id.localeCompare(b.id, 'ko', { numeric: true }))
+      .map((v) => {
+        const vd = path.join(d.dir, v.real), g = {};
+        let files = []; try { files = fs.readdirSync(vd, { withFileTypes: true }); } catch {}
+        files.forEach((f) => {
+          if (!f.isFile() || hidden(f.name)) return;
+          const ext = path.extname(f.name).toLowerCase(), stem = N(f.name.slice(0, f.name.length - ext.length));
+          const kind = IMG.includes(ext) ? 'img' : MOV.includes(ext) ? 'video' : '';
+          if (!kind) return;
+          const o = g[stem] = g[stem] || { stem };
+          if (o[kind]) return;
+          let mt = 0; try { mt = Math.round(fs.statSync(path.join(vd, f.name)).mtimeMs / 1000); } catch {}
+          o[kind] = `${BASE}${encodeURIComponent(key)}/${encSeg(v.real)}/${encodeURIComponent(f.name)}?v=${mt.toString(36)}`;
+        });
+        // 썸네일 (선택): <시안>/_thumb/<같은 이름>.jpg
+        let th = null; try { th = fs.readdirSync(vd).find((n) => N(n) === '_thumb'); } catch {}
+        if (th) {
+          try {
+            fs.readdirSync(path.join(vd, th)).forEach((n) => {
+              const ext = path.extname(n).toLowerCase(), stem = N(n.slice(0, n.length - ext.length));
+              if (g[stem] && IMG.includes(ext) && !g[stem].thumb) g[stem].thumb = `${BASE}${encodeURIComponent(key)}/${encSeg(v.real)}/${encodeURIComponent(th)}/${encodeURIComponent(n)}`;
+            });
+          } catch {}
+        }
+        const scenes = Object.values(g).sort((a, b) => a.stem.localeCompare(b.stem, 'ko', { numeric: true })).map((o) => {
+          const m = o.stem.match(/^(\d{1,3})[\s._-]*(.*)$/);
+          return { id: o.stem, no: m ? m[1].padStart(2, '0') : '', name: (m ? m[2] : o.stem).replace(/_/g, ' ').trim() || o.stem,
+            img: o.img || '', video: o.video || '', thumb: o.thumb || o.img || '' };
+        });
+        return Object.assign({ id: v.id }, label_(v.id), { scenes });
+      });
+    return { folder: d.folder, variants };
+  }
+  const stateOf = (r) => !r ? 'none' : !isOn_(r['활성']) ? 'off' : isExpired_(r['만료일']) ? 'expired' : 'open';
+  const isAdm = (b) => !!(b && b._admin && b._admin.user && roleOf_(String(b._admin.user)) === 'admin');
+
+  /** 공개 요청 확인 — 비밀번호는 5번 틀리면 15분 잠금 (링크·IP 마다). 허브에 로그인한 관리자는 비밀번호 없이 미리보기 */
+  function gate_(b, needPw) {
+    const r = row_(b.p);
+    const st = stateOf(r);
+    if (st !== 'open') return { err: { ok: false, error: st, title: r ? String(r['제목'] || '') : '' } };
+    const pw = String(r['비밀번호'] || '').trim();
+    if (pw && needPw && !isAdm(b)) {
+      const k = 'prop:' + String(r['키']).trim() + ':' + String(b._ip || '');
+      if (lockedFor_(k)) return { err: { ok: false, error: 'pwlock' } };
+      if (String(b.pw || '').trim() !== pw) { if (b.pw) failed_(k); return { err: { ok: false, error: 'pw' } }; }
+    }
+    return { r };
+  }
+  const apOut = (a, vs) => a ? { variant: N(a['시안']), label: ((vs || []).find((v) => v.id === N(a['시안'])) || label_(N(a['시안']))).label,
+    name: String(a['이름'] || ''), org: String(a['소속'] || ''), memo: String(a['메모'] || ''), at: fmt_(a['시각']) } : null;
+
+  function pub(a, b) {
+    if (a === 'proposal.meta') {
+      const g = gate_(b, false);
+      if (g.err) return g.err;
+      const p = byId_('프로젝트', g.r['프로젝트ID']) || {};
+      return { ok: true, title: String(g.r['제목'] || ''), client: String(p['클라이언트'] || ''), need: !!String(g.r['비밀번호'] || '').trim() && !isAdm(b), admin: isAdm(b) };
+    }
+    const g = gate_(b, true);
+    if (g.err) return g.err;
+    const r = g.r, key = String(r['키']).trim();
+    if (a === 'proposal.open') {
+      let s;
+      try { s = scan(r); } catch (e) { return { ok: false, error: 'folder' }; }
+      const p = byId_('프로젝트', r['프로젝트ID']) || {}, c = companyInfo_();
+      const cms = rows_('시안코멘트').filter((x) => String(x['키']).trim() === key).map((x) => ({ id: Number(x['ID']),
+        variant: N(x['시안']), scene: N(x['장면']), name: String(x['이름'] || ''), org: String(x['소속'] || ''),
+        text: String(x['내용'] || ''), at: fmt_(x['시각']) }));
+      const cur = cur_(key);
+      return { ok: true, title: String(r['제목'] || ''), project: String(p['이름'] || ''), client: String(p['클라이언트'] || ''),
+        note: String(r['안내'] || ''), until: ymd_(r['만료일']), variants: s.variants, comments: cms,
+        approval: apOut(cur, s.variants), locked: !!cur,
+        contact: [String(r['만든이'] || '맹그라미'), c['대표전화'] || ''].filter(Boolean).join(' '),
+        me: isAdm(b) ? { name: String(b._admin.name || b._admin.user), org: '맹그라미' } : null };
+    }
+    // ── 쓰기: 승인 뒤에는 잠김
+    if (cur_(key)) return { ok: false, error: 'locked' };
+    const name = clip(b.name, 40), org = clip(b.org, 60);
+    if (a === 'proposal.delete') {
+      return tx_(() => {
+        const c = rows_('시안코멘트').find((x) => Number(x['ID']) === Number(b.id) && String(x['키']).trim() === key);
+        if (!c) return { ok: true };
+        if (!b.tok || String(c['토큰'] || '') !== hash(b.tok)) return { ok: false, error: 'notmine' };
+        remove_(c);
+        return { ok: true };
+      });
+    }
+    if (!name || !org) return { ok: false, error: 'who' };
+    let s; try { s = scan(r); } catch { return { ok: false, error: 'folder' }; }
+    const variant = N(b.variant), scene = N(b.scene);
+    const v = variant ? s.variants.find((x) => x.id === variant) : null;
+    if (a === 'proposal.comment') {
+      const text = clip(b.text, 2000);
+      if (!text) return { ok: false, error: 'empty' };
+      if (variant && !v) return { ok: false, error: 'variant' };
+      if (scene && (!v || !v.scenes.some((x) => x.id === scene))) return { ok: false, error: 'scene' };
+      return tx_(() => {
+        if (cur_(key)) return { ok: false, error: 'locked' };
+        if (rows_('시안코멘트').filter((x) => String(x['키']).trim() === key).length >= 3000) return { ok: false, error: 'full' };
+        const id = nextId_('시안코멘트');
+        append_('시안코멘트', { 'ID': id, '키': key, '시안': variant, '장면': scene, '이름': name, '소속': org, '내용': text,
+          '시각': nowStr_(), '처리': '', '읽음': false, '토큰': b.tok ? hash(b.tok) : '', 'IP': String(b._ip || '').slice(0, 60) });
+        return { ok: true, id, at: nowStr_() };
+      });
+    }
+    if (a === 'proposal.approve') {
+      if (!v) return { ok: false, error: 'variant' };
+      return tx_(() => {
+        if (cur_(key)) return { ok: false, error: 'locked' };
+        const id = nextId_('시안승인');
+        append_('시안승인', { 'ID': id, '키': key, '시안': variant, '이름': name, '소속': org, '메모': clip(b.memo, 1000),
+          '시각': nowStr_(), 'IP': String(b._ip || '').slice(0, 60), '기기': String(b._ua || '').slice(0, 200), '상태': '승인', '취소': '', '읽음': false });
+        return { ok: true, approval: apOut(byId_('시안승인', id), s.variants) };
+      });
+    }
+    return { ok: false, error: 'unknown action' };
+  }
+
+  /* ── 관리자 */
+  function view(r, deep) {
+    const key = String(r['키']).trim();
+    const cms = rows_('시안코멘트').filter((x) => String(x['키']).trim() === key);
+    const aps = rows_('시안승인').filter((x) => String(x['키']).trim() === key);
+    const cur = aps.filter((x) => String(x['상태']) === '승인').pop() || null;
+    const o = { id: Number(r['ID']), key, projectId: Number(r['프로젝트ID']) || 0, title: String(r['제목'] || ''), folder: N(r['폴더']),
+      pw: String(r['비밀번호'] || ''), until: ymd_(r['만료일']), active: isOn_(r['활성']), note: String(r['안내'] || ''),
+      show: listOf(r['보일시안']), by: String(r['만든이'] || ''), createdAt: fmt_(r['등록일']), link: PAGE + key, state: stateOf(r),
+      nComments: cms.length, open: cms.filter((x) => !String(x['처리'] || '')).length, unread: cms.filter((x) => !isTrue_(x['읽음'])).length,
+      approval: cur ? Object.assign(apOut(cur), { id: Number(cur['ID']), read: isTrue_(cur['읽음']) }) : null };
+    if (o.approval) o.approval.label = label_(o.approval.variant).label;
+    if (!deep) return o;
+    o.comments = cms.map((x) => ({ id: Number(x['ID']), variant: N(x['시안']), scene: N(x['장면']), name: String(x['이름'] || ''),
+      org: String(x['소속'] || ''), text: String(x['내용'] || ''), at: fmt_(x['시각']), done: String(x['처리'] || ''), read: isTrue_(x['읽음']) }));
+    o.approvals = aps.map((x) => Object.assign(apOut(x), { id: Number(x['ID']), state: String(x['상태'] || ''), cancel: String(x['취소'] || ''),
+      ip: String(x['IP'] || ''), device: String(x['기기'] || ''), read: isTrue_(x['읽음']) }));
+    try {
+      const s = scan(r, true);
+      o.dir = s.folder; o.missing = !!s.missing;
+      o.variants = s.variants.map((v) => ({ id: v.id, label: v.label, sub: v.sub, shown: !o.show.length || o.show.includes(v.id),
+        scenes: v.scenes.map((x) => ({ id: x.id, no: x.no, name: x.name, thumb: x.thumb, img: !!x.img, video: !!x.video })) }));
+    } catch (e) { o.dir = ''; o.variants = []; o.scanError = String(e.message || e); }
+    o.message = message(r);
+    return o;
+  }
+  /** 보낼 안내 문구 (문자·메일에 붙여 넣기) */
+  function message(r) {
+    const p = byId_('프로젝트', r['프로젝트ID']) || {}, c = companyInfo_();
+    const lines = ['[맹그라미] 시안 확인 요청', `안녕하세요. 주식회사 맹그라미입니다.`,
+      `'${r['제목'] || p['이름'] || ''}' 시안을 아래 페이지에서 확인해 주세요.`, '', `▶ 주소: ${PAGE}${String(r['키']).trim()}`];
+    if (String(r['비밀번호'] || '').trim()) lines.push(`▶ 비밀번호: ${String(r['비밀번호']).trim()}`);
+    if (ymd_(r['만료일'])) lines.push(`▶ 확인 기한: ${ymd_(r['만료일']).slice(5).replace('-', '월 ')}일까지`);
+    lines.push('', '장면을 누르면 크게 볼 수 있고, 장면마다 의견을 남기실 수 있어요.',
+      '진행할 시안을 정하시면 페이지 맨 아래 [의견 · 승인]에서 승인해 주세요. 휴대폰에서도 볼 수 있습니다.',
+      `문의: ${[r['만든이'] || '맹그라미', c['대표전화'] || ''].filter(Boolean).join(' ')}`);
+    return lines.join('\n');
+  }
+  function newKey_() {
+    let k;
+    do { k = crypto.randomBytes(8).toString('base64').replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 8); }
+    while (k.length < 8 || rows_('시안링크').some((x) => String(x['키']).trim() === k));
+    return k;
+  }
+  /** 차수 폴더 목록 (만들 때 고르기용) — 14_DESIGN_시안 이 없으면 만들어 둠 */
+  function folders(pid) {
+    const d = PRJF.dir(pid, 'proposal', true);
+    const out = [];
+    fs.readdirSync(d.dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !hidden(e.name))
+      .sort((a, b) => N(a.name).localeCompare(N(b.name), 'ko', { numeric: true })).forEach((e) => {
+        const vs = [];
+        try {
+          fs.readdirSync(path.join(d.dir, e.name), { withFileTypes: true }).filter((x) => x.isDirectory() && !hidden(x.name)).forEach((x) => {
+            let n = 0, mv = 0;
+            try { const st = new Set(), sm = new Set();
+              fs.readdirSync(path.join(d.dir, e.name, x.name)).forEach((f) => { const ext = path.extname(f).toLowerCase(), stem = N(f.slice(0, f.length - ext.length));
+                if (hidden(f)) return; if (IMG.includes(ext) || MOV.includes(ext)) st.add(stem); if (MOV.includes(ext)) sm.add(stem); });
+              n = st.size; mv = sm.size; } catch {}
+            vs.push(Object.assign({ id: N(x.name), scenes: n, moving: mv }, label_(N(x.name))));
+          });
+        } catch {}
+        vs.sort((a, b) => a.id.localeCompare(b.id, 'ko', { numeric: true }));
+        out.push({ name: N(e.name), variants: vs, used: rows_('시안링크').filter((x) => Number(x['프로젝트ID']) === Number(pid) && N(x['폴더']) === N(e.name)).map((x) => String(x['키']).trim()) });
+      });
+    return { ok: true, base: d.folder, folders: out };
+  }
+
+  function admin(a, b, who) {
+    if (a === 'proposal.list') {
+      const pid = Number(b.projectId) || 0;
+      return { ok: true, links: rows_('시안링크').filter((x) => !pid || Number(x['프로젝트ID']) === pid).map((x) => view(x, false)).reverse() };
+    }
+    if (a === 'proposal.folders') return folders(Number(b.projectId));
+    const r = b.key ? row_(b.key) : null;
+    if (b.key && !r && a !== 'proposal.save') return { ok: false, error: '시안 링크를 찾지 못했어요.' };
+    if (a === 'proposal.get') return { ok: true, link: view(r, true) };
+    if (a === 'proposal.message') return { ok: true, message: message(r) };
+    if (a === 'proposal.save') {
+      if (b.key && !r) return { ok: false, error: '시안 링크를 찾지 못했어요.' };
+      const pid = b.projectId === undefined ? Number(r && r['프로젝트ID']) : Number(b.projectId);
+      if (!(pid > 0) || !byId_('프로젝트', pid)) return { ok: false, error: '허브 프로젝트를 골라 주세요.' };
+      if (b.until && !/^\d{4}-\d{2}-\d{2}$/.test(String(b.until))) return { ok: false, error: '만료일은 2026-12-31 형식이어야 해요.' };
+      const set = { '프로젝트ID': pid, '제목': b.title === undefined ? undefined : clip(b.title, 100),
+        '폴더': b.folder === undefined ? undefined : N(b.folder).trim(), '비밀번호': b.pw === undefined ? undefined : clip(b.pw, 40),
+        '만료일': b.until === undefined ? undefined : String(b.until || ''), '활성': b.active === undefined ? undefined : !!b.active,
+        '안내': b.note === undefined ? undefined : clip(b.note, 2000),
+        '보일시안': b.show === undefined ? undefined : JSON.stringify((Array.isArray(b.show) ? b.show : []).map(N).filter(Boolean)) };
+      const next = Object.assign({}, r || { '키': newKey_(), '폴더': '1차', '활성': true, '만든이': who.name || who.user, '등록일': nowStr_() });
+      Object.keys(set).forEach((k) => { if (set[k] !== undefined) next[k] = set[k]; });
+      if (!String(next['제목'] || '').trim()) next['제목'] = String((byId_('프로젝트', pid) || {})['이름'] || '시안');
+      if (!N(next['폴더']).trim()) next['폴더'] = '1차';
+      const d = link(next);                                              // 폴더·바로가기 먼저 (실패하면 저장 안 함)
+      if (r) { patch_(r, next); }
+      else { next['ID'] = nextId_('시안링크'); append_('시안링크', next); }
+      const saved = row_(next['키']);
+      return { ok: true, key: String(next['키']), link: PAGE + String(next['키']), folder: d.folder, created: !r, message: message(saved) };
+    }
+    if (a === 'proposal.delete') {
+      const key = String(r['키']).trim();
+      unlink(key);
+      remove_(r);
+      if (b.withData) ['시안코멘트', '시안승인'].forEach((n) => rows_(n).filter((x) => String(x['키']).trim() === key).forEach(remove_));
+      return { ok: true };
+    }
+    if (a === 'proposal.relink') { const d = link(r); return { ok: true, folder: d.folder }; }
+    if (a === 'proposal.comment.set') {
+      const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map(Number).filter((x) => x > 0);
+      let n = 0;
+      rows_('시안코멘트').filter((x) => ids.includes(Number(x['ID'])) && (!r || String(x['키']).trim() === String(r['키']).trim())).forEach((x) => {
+        patch_(x, { '처리': b.done === undefined ? undefined : (b.done ? '완료 ' + nowStr_().slice(5) : ''),
+          '읽음': b.read === undefined ? undefined : !!b.read }); n++; });
+      return { ok: true, updated: n };
+    }
+    if (a === 'proposal.comment.delete') {
+      const x = rows_('시안코멘트').find((c) => Number(c['ID']) === Number(b.id));
+      if (x) remove_(x);
+      return { ok: true };
+    }
+    if (a === 'proposal.read') {
+      const key = String(r['키']).trim();
+      ['시안코멘트', '시안승인'].forEach((n) => rows_(n).filter((x) => String(x['키']).trim() === key && !isTrue_(x['읽음'])).forEach((x) => patch_(x, { '읽음': true })));
+      return { ok: true };
+    }
+    if (a === 'proposal.unlock') {
+      const cur = cur_(String(r['키']).trim());
+      if (!cur) return { ok: true, already: true };
+      patch_(cur, { '상태': '취소됨', '취소': `${nowStr_()} · ${who.name || who.user}`, '읽음': true });
+      return { ok: true };
+    }
+    return { ok: false, error: 'unknown action' };
+  }
+
+  /** 허브 첫 화면용 (폴더는 훑지 않음) */
+  function bundle() {
+    return { links: rows_('시안링크').map((x) => view(x, false)) };
+  }
+  /** 프로젝트 방 '기록' — 링크 만듦 · 의견(하루 한 줄) · 승인 · 잠금 풀기 */
+  function history(pid, add, byDay) {
+    rows_('시안링크').filter((r) => Number(r['프로젝트ID']) === pid).forEach((r) => {
+      const k = String(r['키']).trim(), t = String(r['제목'] || '');
+      add(fmt_(r['등록일']), '시안', `시안 확인 '${t}' 만듦`, { who: String(r['만든이'] || '') });
+      const cg = byDay(rows_('시안코멘트').filter((c) => String(c['키']).trim() === k), (c) => fmt_(c['시각']));
+      Object.keys(cg).forEach((d) => { const l = cg[d];
+        add(l.last, '시안', `'${t}' 의견 ${l.length}개`, { sub: [...new Set(l.map((c) => `${c['이름']}${c['소속'] ? ` (${c['소속']})` : ''}`))].join(', ') }); });
+      rows_('시안승인').filter((c) => String(c['키']).trim() === k).forEach((c) => {
+        const nm = `${c['이름']}${c['소속'] ? ` (${c['소속']})` : ''}`, lb = label_(N(c['시안'])).label;
+        add(fmt_(c['시각']), '시안', `${nm} 님이 '${t}' ${lb} 승인`, { sub: String(c['메모'] || '').slice(0, 120) });
+        if (String(c['상태']) === '취소됨' && c['취소']) add(String(c['취소']).slice(0, 16), '시안', `'${t}' ${lb} 승인 취소 (잠금 풀기)`, { who: String(c['취소']).split(' · ')[1] || '' });
+      });
+    });
+  }
+  return { pub, admin, bundle, history, scan, link, PAGE, BASE, WEB };
 })();
 
 /* ══════════════════════════════════════════ 구글 연락처 양방향 (1.32.0)
@@ -4611,7 +4960,8 @@ const TAXDOC = (() => {
 
 
 const READ_ONLY = ['bootstrap', 'me', 'paper.list', 'review.videos', 'delivery.dir', 'envelope', 'envelopes', 'unlock', 'user.list',
-                   'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans', 'project.history', 'upload.links', 'upload.message'];
+                   'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans', 'project.history', 'upload.links', 'upload.message',
+                   'proposal.list', 'proposal.get', 'proposal.folders', 'proposal.message'];
 
 async function rpc_(b) {
   const who = b._who || {};
@@ -4754,7 +5104,7 @@ function pidIn_(b, old) {
   return projIdByName_(b.project) || '';
 }
 /** 기록 한 줄 (허브에서 한 일 중 날짜가 따로 남지 않는 것만 — 나머지는 볼 때 모음) */
-const HIST_ADMIN = ['예산', '리뷰', '납품', '테이크', '사람'];
+const HIST_ADMIN = ['예산', '리뷰', '납품', '테이크', '사람', '시안'];
 function hist_(pid, who, kind, text) {
   pid = Number(pid);
   if (!(pid > 0) || !text) return;
@@ -4977,6 +5327,8 @@ function projectHistory_(b, who) {
         if ((Number(c['횟수']) || 0) > 1 && fmt_(c['최근수령']) !== fmt_(c['최초수령'])) add(fmt_(c['최근수령']), '납품', `${nm} 님이 다시 받음 (모두 ${c['횟수']}회)`);
       });
     });
+    // 시안 확인 (1.33.0)
+    PROP.history(pid, add, byDay);
     // 돈
     const pidOf = pidMapper_();
     rows_('견적서').filter((r) => Number(r['프로젝트ID']) === pid).forEach((r) =>
@@ -5010,6 +5362,7 @@ function projectHistory_(b, who) {
 
 function admin_(a, b, who) {
   if (a.startsWith('paper.')) return PAPER.admin(a, b, who);
+  if (a.startsWith('proposal.')) return PROP.admin(a, b, who);
   switch (a) {
 
     case 'me': {
@@ -5729,6 +6082,7 @@ function bootstrapAdmin_(who) {
       totalTax: Number(r['소득세합계']) || 0, localTax: Number(r['지방소득세']) || 0,
       hometax: fmt_(r['홈택스신고일']), wetax: fmt_(r['위택스신고일']), memo: String(r['메모'] || '') })),
     reviews: reviewsBundle_(),
+    proposals: PROP.bundle(),
     scripter: SCRIPTER.bundle(),
     company: cfgGet_('회사명') || COMPANY_DEFAULT['회사명'],
     companyInfo: companyInfo_(),
