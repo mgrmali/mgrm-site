@@ -222,7 +222,7 @@ async function dispatch(m, env, who, req, h) {
         serverInfo: { name: 'mgrm-hub', title: '맹그라미 업무 허브', version: '1.3.0' },
         instructions: '맹그라미 업무 허브(hub.mgrm.kr)와 회사 NAS(QNAP)를 다룹니다. 날짜는 한국 시간(YYYY-MM-DD).\n'
           + '· 허브: 하루 요약 hub_today, 프로젝트 hub_projects/hub_project/hub_add_project/hub_update_project, 작업 hub_add_task/hub_update_task, '
-          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_comment/hub_delivery_files, '
+          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_comment/hub_delivery_files, 연락처(사람·거래처) hub_contacts, '
           + '회사 서류 링크 hub_papers/hub_paper_link/hub_paper_set, 세무 자료를 MGRM-Doc 에 엑셀로 저장 hub_taxdoc.\n'
           + '· NAS 파일: 경로는 "공유폴더/하위/파일". 처음엔 nas_list(경로 비움)로 공유 폴더를 보세요. 찾기 nas_find, 읽기 nas_read, '
           + '텍스트 저장 nas_write, 큰 파일(PDF·워드·영상)은 작업 공간에서 nas_upload_link 로 올리고 nas_download_link 로 가져옵니다. '
@@ -412,6 +412,26 @@ const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
 
   /* ── 1.2.0 회사 서류 (관리자) */
+  { name: 'hub_contacts', title: '연락처 (사람·거래처) 찾기·추가·고치기',
+    description: '허브 연락처를 다룸. action: list = 이름·소속·전화·메일로 찾기(query 비우면 최근 것부터), '
+      + 'add = 사람 추가(name 필수, org·phone·email·memo; project 를 주면 그 프로젝트 명단에 side·role 로 연결. 같은 이름·소속이나 같은 전화가 있으면 추가하지 않고 알려 줌 — 그래도 넣으려면 force), '
+      + 'update = 사람 고치기(id, 준 칸만 바뀜), link = 사람(id)을 프로젝트 명단에 연결, '
+      + 'company = 거래처(회사) 추가·고치기(company 필수, manager·phone·email·biz_no·ceo·address·memo; 고칠 땐 vendor_id). '
+      + '연락처를 바깥에 보내거나 지우는 기능은 없음. 관리자 계정만.',
+    inputSchema: { type: 'object', required: ['action'], properties: {
+      action: { type: 'string', enum: ['list', 'add', 'update', 'link', 'company'] },
+      query: { type: 'string', description: 'list: 찾을 글자 (이름·소속·전화·메일·회사)' },
+      id: { type: 'number', description: 'update·link: 사람 id (list 결과의 people[].id)' },
+      name: { type: 'string' }, org: { type: 'string', description: '소속 (회사·팀)' },
+      phone: { type: 'string', description: '010-0000-0000' }, email: { type: 'string' }, memo: { type: 'string' },
+      project: { type: 'string', description: 'add·link: 연결할 프로젝트 (코드·이름·id)' },
+      side: { type: 'string', enum: ['클라이언트', '스태프'], description: 'add·link: 프로젝트에서 어느 쪽 (기본 스태프)' },
+      role: { type: 'string', description: 'add·link: 맡은 일 (예 조감독, 담당 PD)' },
+      force: { type: 'boolean', description: 'add: 비슷한 사람이 있어도 새로 추가' },
+      vendor_id: { type: 'number', description: 'company: 고칠 거래처 id (list 결과의 companies[].id)' },
+      company: { type: 'string', description: 'company: 상호' }, manager: { type: 'string', description: 'company: 담당자' },
+      biz_no: { type: 'string', description: 'company: 사업자번호' }, ceo: { type: 'string' }, address: { type: 'string', description: 'company: 도로명 주소' } } },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
   { name: 'hub_papers', title: '회사 서류·링크 목록',
     description: '올려 둔 회사 서류(사업자등록증·통장사본 등), 만든 제출용 링크와 상태·열람 기록. 계좌번호는 가려서 보냄. 관리자 계정만.',
     inputSchema: { type: 'object', properties: {} },
@@ -857,6 +877,83 @@ const RUN = {
       if (r.ok) n++;
     }
     return { ok: true, updated: n, notFound: miss.length ? miss : undefined };
+  },
+
+  async hub_contacts(a, env, who, req, h) {
+    const d = await load(env, who, req, h);
+    if (!d.admin) return ADMIN_ONLY;
+    const boot = async () => {
+      const r = await call(env, who, req, h, { action: 'bootstrap' });
+      if (!r || !r.ok) throw new Error((r && r.error) || '허브를 읽지 못했어요.');
+      return r;
+    };
+    const nk = (v) => String(v || '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+    const nco = (v) => nk(v).replace(/\(주\)|㈜|주식회사|\(유\)|유한회사/g, '');
+    const dig = (v) => String(v || '').replace(/[^0-9]/g, '');
+    const projOf = (q) => { const p = findProject(d, q); if (!p) throw new Error(`프로젝트 '${q}' 를 찾지 못했어요.`); return p; };
+    const person = (x, links, pmap) => ({ id: x.id, name: x.name, org: x.org, phone: x.phone, email: x.email, memo: x.memo || undefined,
+      tags: x.tags && x.tags.length ? x.tags : undefined,
+      projects: links.filter((l) => l.personId === x.id).map((l) => `${label(pmap.get(l.projectId))} · ${l.side}${l.role ? ' · ' + l.role : ''}`) });
+    const act = String(a.action || '');
+    if (act === 'list') {
+      const r = await boot();
+      const q = nk(a.query), qd = dig(a.query);
+      const hit = (...t) => !q || t.some((v) => nk(v).includes(q)) || (qd.length >= 4 && t.some((v) => dig(v).includes(qd)));
+      const links = r.projPeople || [];
+      const people = (r.persons || []).filter((x) => hit(x.name, x.org, x.phone, x.email, x.memo)).sort((x, y) => y.id - x.id).slice(0, 40)
+        .map((x) => person(x, links, d.pmap));
+      const companies = (r.vendors || []).filter((v) => hit(v.company, v.manager, v.phone, v.email, v.bizNo)).slice(0, 20)
+        .map((v) => ({ id: v.id, company: v.company, manager: v.manager, phone: v.phone, email: v.email, bizNo: v.bizNo, kind: v.kind || undefined }));
+      return { count: people.length, people, companies };
+    }
+    if (act === 'add') {
+      const name = String(a.name || '').trim();
+      if (!name) return { error: '이름(name)이 필요해요.' };
+      const r = await boot();
+      if (!a.force) {
+        const same = (r.persons || []).filter((x) => (nk(x.name) === nk(name) && (!a.org || !x.org || nco(x.org) === nco(a.org)))
+          || (dig(a.phone).length >= 8 && dig(x.phone) === dig(a.phone)));
+        if (same.length) return { exists: true, note: '비슷한 사람이 이미 있어요. 고치려면 update(id), 그래도 새로 넣으려면 force: true.',
+          people: same.map((x) => person(x, r.projPeople || [], d.pmap)) };
+      }
+      const p = a.project ? projOf(a.project) : null;
+      const s = await call(env, who, req, h, { action: 'person.save', name, org: a.org || '', phone: a.phone || '', email: a.email || '', memo: a.memo || '' });
+      if (!s.ok) return s;
+      let linked;
+      if (p) { const l = await call(env, who, req, h, { action: 'pp.link', projectId: p.id, personId: s.id, side: a.side === '클라이언트' ? '클라이언트' : '스태프', role: a.role || '' });
+        linked = l.ok ? `${label(p)} · ${a.side === '클라이언트' ? '클라이언트' : '스태프'}` : (l.error || '연결 실패'); }
+      return { ok: true, id: s.id, name, linked };
+    }
+    if (act === 'update' || act === 'link') {
+      const r = await boot();
+      const x = (r.persons || []).find((y) => y.id === Number(a.id));
+      if (!x) return { error: `사람 id ${a.id} 를 찾지 못했어요. action=list 로 확인해 주세요.` };
+      if (act === 'update') {
+        const b = { action: 'person.save', id: x.id, name: x.name, org: x.org, phone: x.phone, email: x.email, memo: x.memo, vendorId: x.vendorId || '' };
+        for (const k of ['name', 'org', 'phone', 'email', 'memo']) if (a[k] !== undefined) b[k] = a[k];
+        const s = await call(env, who, req, h, b);
+        return s.ok ? { ok: true, id: x.id } : s;
+      }
+      if (!a.project) return { error: 'project(코드·이름)가 필요해요.' };
+      const p = projOf(a.project);
+      const l = await call(env, who, req, h, { action: 'pp.link', projectId: p.id, personId: x.id, side: a.side === '클라이언트' ? '클라이언트' : '스태프', role: a.role || '' });
+      return l.ok ? { ok: true, linked: l.linked ? `${x.name} → ${label(p)}` : '이미 연결돼 있어요.' } : l;
+    }
+    if (act === 'company') {
+      const company = String(a.company || '').trim();
+      const r = await boot();
+      const v = a.vendor_id ? (r.vendors || []).find((y) => y.id === Number(a.vendor_id)) : null;
+      if (a.vendor_id && !v) return { error: `거래처 id ${a.vendor_id} 를 찾지 못했어요.` };
+      if (!v && !company) return { error: '상호(company)가 필요해요.' };
+      if (!v) { const dup = (r.vendors || []).find((y) => nco(y.company) === nco(company));
+        if (dup) return { exists: true, note: '같은 이름의 거래처가 있어요. 고치려면 vendor_id 를 주세요.', company: { id: dup.id, company: dup.company, manager: dup.manager, phone: dup.phone, email: dup.email } }; }
+      const b = { action: 'vendor.contact', id: v ? v.id : 0, company: company || (v && v.company) };
+      const m = { manager: 'manager', phone: 'phone', email: 'email', biz_no: 'bizNo', ceo: 'ceo', address: 'address', memo: 'memo' };
+      for (const k of Object.keys(m)) if (a[k] !== undefined) b[m[k]] = a[k];
+      const s = await call(env, who, req, h, b);
+      return s.ok ? { ok: true, id: s.id, note: b.manager ? '담당자는 연락처(사람)에도 자동으로 이어져요.' : undefined } : s;
+    }
+    return { error: 'action 은 list·add·update·link·company 중 하나예요.' };
   },
 
   async hub_delivery_files(a, env, who, req, h) {
