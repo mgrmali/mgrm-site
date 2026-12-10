@@ -18,6 +18,8 @@
     12. 문진 현장 DIT 나눔 (1.28.0 PR) + 세금계산서 자동 등록을 한 파일로 합침 (1.29.0)
     13. 자료 받기 (1.30.0)                    프로젝트 명단의 사람마다 업로드 링크 hub.mgrm.kr/up/<토큰> → /inbox/up (조각·이어 올리기)
                                               → 1. 의뢰/<프로젝트 폴더>/20_IN/28_INBOX_수신함/<날짜>_<보낸사람>/
+    14. 리뷰·납품을 프로젝트 폴더에서 (1.31.0) 의뢰 폴더 40_OUT/41_REVIEW → Web/review/<코드> 바로가기(심볼릭 링크)로 NAS 웹 서버가 그대로 재생
+                                              의뢰 폴더 40_OUT/43_DELIVERY → 납품 페이지 1회용 주소 (링크 'prj:<경로>') · 예전 Web/review·Web/delivery 도 그대로
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -33,7 +35,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.30.0';
+const VERSION = 'hub-store 1.31.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -585,11 +587,19 @@ function deliveryMeta_(key) {
   if (!c.ok) return c;
   return { ok: true, title: c.row.title, ver: c.row.ver, need: !!c.row.pw };
 }
+const revPid_ = (key) => { const r = rows_('리뷰프로젝트').find((x) => String(x['키']).trim() === String(key).trim()); return r ? Number(r['허브프로젝트']) || 0 : 0; };
+/** 납품 링크 → 실제 파일 (nas: Web/delivery/<키>/…, prj: 프로젝트 의뢰 폴더 43_DELIVERY/…) */
+function dlvAbs_(key, link) {
+  link = String(link || '').trim();
+  if (link.startsWith('nas:')) return DLV.abs(key, link.slice(4));
+  if (link.startsWith('prj:')) { const pid = revPid_(key); return pid ? PRJF.abs(pid, link.slice(4)) : null; }
+  return null;
+}
 function listFiles_(key) {
   return rows_('납품파일').filter((x) => String(x['프로젝트키']).trim() === key && isOn_(x['활성']) && String(x['링크'] || '').trim())
     .map((x) => {
-      const link = String(x['링크'] || '').trim(), nas = link.startsWith('nas:');
-      if (nas && !DLV.exists(key, link.slice(4))) return null;            // 폴더에서 빠진 파일은 숨김
+      const link = String(x['링크'] || '').trim(), nas = link.startsWith('nas:') || link.startsWith('prj:');
+      if (nas && !dlvAbs_(key, link)) return null;                        // 폴더에서 빠진 파일은 숨김
       return { id: Number(x['ID']), name: String(x['파일명'] || ''), kind: String(x['구분'] || ''), spec: String(x['규격'] || ''),
         size: String(x['용량'] || ''), hash: String(x['체크섬'] || ''), url: nas ? '' : link, nas };
     }).filter(Boolean);
@@ -602,12 +612,13 @@ function deliveryLink_(b) {
   if (c.row.pw && String(b.pw || '').trim() !== c.row.pw) return { ok: false, error: 'pw' };
   const r = rows_('납품파일').find((x) => Number(x['ID']) === Number(b.id) && String(x['프로젝트키']).trim() === c.row.key && isOn_(x['활성']));
   const link = r ? String(r['링크'] || '').trim() : '';
-  if (!link.startsWith('nas:')) return { ok: false, error: 'nofile' };
-  const abs = DLV.abs(c.row.key, link.slice(4));
+  if (!link.startsWith('nas:') && !link.startsWith('prj:')) return { ok: false, error: 'nofile' };
+  const abs = dlvAbs_(c.row.key, link);
   if (!abs) return { ok: false, error: 'nofile' };
   const who = String(b.who || '').trim().slice(0, 40), org = String(b.org || '').trim().slice(0, 60);
+  const label = link.startsWith('prj:') ? `1. 의뢰/${PRJF.label(revPid_(c.row.key), 'delivery')}/${link.slice(4)}` : `Web/delivery/${c.row.key}/${link.slice(4)}`;
   const l = NASF.fileLink(abs, { user: 'client', name: `납품 ${who}${org ? ' (' + org + ')' : ''}`.trim() },
-    `Web/delivery/${c.row.key}/${link.slice(4)}`, String(r['파일명'] || '') || path.basename(abs), { hours: 12, max: 60 });
+    label, String(r['파일명'] || '') || path.basename(abs), { hours: 12, max: 60 });
   return { ok: true, url: `${HUB_ORIGIN}/f/${l.token}`, expires: l.expires };
 }
 /* 납품 폴더 다루기 */
@@ -661,9 +672,20 @@ const DLV = (() => {
     };
     walk(d, '', 0);
     out.sort((x, y) => x.rel.localeCompare(y.rel, 'ko', { numeric: true }));
-    const linked = new Set(rows_('납품파일').filter((x) => String(x['프로젝트키']).trim() === key).map((x) => String(x['링크'] || '').trim()));
-    out.forEach((f) => { f.linked = linked.has('nas:' + f.rel); });
-    return { ok: true, folder: 'Web/delivery/' + key, files: out };
+    const linked = new Set(rows_('납품파일').filter((x) => String(x['프로젝트키']).trim() === key).map((x) => String(x['링크'] || '').trim().normalize('NFC')));
+    out.forEach((f) => { f.link = 'nas:' + f.rel; f.where = 'web'; f.linked = linked.has(f.link); });
+    // 프로젝트 의뢰 폴더 40_OUT/43_DELIVERY (1.31.0) — 리뷰가 허브 프로젝트에 연결돼 있을 때
+    const pid = revPid_(key);
+    let project = null;
+    if (pid) {
+      try {
+        try { PRJF.link(pid); } catch {}                                   // 리뷰 영상 바로가기도 같이 확인
+        const pf = PRJF.files(pid, 'delivery');
+        pf.files.forEach((f) => { f.link = 'prj:' + f.rel; f.where = 'project'; f.linked = linked.has(f.link); });
+        project = { folder: pf.folder, files: pf.files };
+      } catch (e) { project = { folder: '', files: [], error: String(e.message || e) }; }
+    }
+    return { ok: true, folder: 'Web/delivery/' + key, files: (project ? project.files : []).concat(out), project };
   }
   /* 체크섬(MD5) — 큰 파일은 오래 걸려서 뒤에서 계산하고 끝나면 칸을 채움 */
   const HASHING = new Set();
@@ -671,8 +693,8 @@ const DLV = (() => {
     const r = byId_('납품파일', id);
     if (!r) return { ok: false, error: '항목을 찾을 수 없어요.' };
     const link = String(r['링크'] || '').trim();
-    if (!link.startsWith('nas:')) return { ok: false, error: '납품 폴더에서 연결한 파일만 계산할 수 있어요.' };
-    const a = abs(String(r['프로젝트키']).trim(), link.slice(4));
+    if (!link.startsWith('nas:') && !link.startsWith('prj:')) return { ok: false, error: '납품 폴더에서 연결한 파일만 계산할 수 있어요.' };
+    const a = dlvAbs_(String(r['프로젝트키']).trim(), link);
     if (!a) return { ok: false, error: '폴더에서 파일을 찾을 수 없어요.' };
     if (HASHING.has(Number(id))) return { ok: true, running: true };
     HASHING.add(Number(id));
@@ -691,7 +713,7 @@ const DLV = (() => {
 function dlvUnlinked_(key) {
   try {
     const d = DLV.dir(key, false);
-    if (!fs.existsSync(d)) return [];
+    if (!fs.existsSync(d) && !revPid_(key)) return [];
     const linked = new Set(rows_('납품파일').filter((x) => String(x['프로젝트키']).trim() === key).map((x) => String(x['링크'] || '').trim().normalize('NFC')));
     const out = [];
     const walk = (a, rel, depth) => {
@@ -705,6 +727,10 @@ function dlvUnlinked_(key) {
       }
     };
     walk(d, '', 0);
+    const pid = revPid_(key);
+    if (pid && out.length < 20) {
+      try { PRJF.files(pid, 'delivery').files.forEach((f) => { if (out.length < 20 && !linked.has('prj:' + f.rel)) out.push('43_DELIVERY/' + f.rel); }); } catch {}
+    }
     return out;
   } catch { return []; }
 }
@@ -3009,6 +3035,110 @@ const PAPER = (() => {
    받는 사람은 로그인 없이 링크를 열고 파일·폴더를 끌어다 놓음 → 50MB 조각으로 올라감 (끊기면 이어서)
    저장 위치: 1. 의뢰/<프로젝트 폴더>/20_IN/28_INBOX_수신함/<YYMMDD>_<보낸사람>/<원래 폴더 구조>
    확인한 뒤 21_FOOTAGE · 26_DOC 같은 폴더로 옮기는 건 사람이 합니다. */
+/* ══════════════════════════════════════════ 프로젝트 폴더의 리뷰·납품 (1.31.0)
+   리뷰: 의뢰 폴더 40_OUT/41_REVIEW 에 영상을 넣으면, Web/review/<코드> 자리에 그 폴더로 가는 바로가기(심볼릭 링크)를 만들어
+         NAS 웹 서버가 지금처럼 …/review/<코드>/<파일> 로 바로 재생 (Cloudflare 안 거침)
+   납품: 의뢰 폴더 40_OUT/43_DELIVERY 의 파일을 납품 페이지에 연결 → 비밀번호 확인 뒤 허브 1회용 주소 (링크 'prj:<경로>') */
+const PRJF = (() => {
+  const SUB = { review: process.env.PRJ_REVIEW_SUB || '40_OUT/41_REVIEW', delivery: process.env.PRJ_DELIVERY_SUB || '40_OUT/43_DELIVERY' };
+  const N = (x) => String(x || '').normalize('NFC');
+  const fmtB = (n) => n >= 1e12 ? (n / 1e12).toFixed(2) + ' TB' : n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+  const proj_ = (pid) => { const p = byId_('프로젝트', pid); if (!p) throw new Error('프로젝트를 찾지 못했어요.'); return p; };
+  const code_ = (p) => String(p['코드'] || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || ('P' + Number(p.ID));
+  function label(pid, kind) { try { return `${N(proj_(pid)['폴더'])}/${SUB[kind]}`; } catch { return SUB[kind]; } }
+  /** 프로젝트 의뢰 폴더 안 40_OUT/4x 폴더 (맥 NFD 이름도 찾음) */
+  function dir(pid, kind, make) {
+    const p = proj_(pid);
+    const rel = N(p['폴더']);
+    if (!/^\d{4}\/[^/]+$/.test(rel)) throw new Error('이 프로젝트에 NAS 의뢰 폴더가 연결되지 않았어요. 프로젝트 방에서 폴더를 먼저 연결해 주세요.');
+    FOLDER.check(rel);
+    const [yy, nm] = rel.split('/');
+    const yearDir = path.join(FOLDER.ROOT, yy);
+    let cur = path.join(yearDir, fs.readdirSync(yearDir).find((n) => N(n) === nm) || nm);
+    for (const seg of SUB[kind].split('/')) {
+      let h = null; try { h = fs.readdirSync(cur).find((n) => N(n) === seg); } catch {}
+      cur = path.join(cur, h || seg);
+    }
+    if (make) { fs.mkdirSync(cur, { recursive: true }); try { fs.chmodSync(cur, 0o777); } catch {} }
+    return { dir: cur, folder: `1. 의뢰/${rel}/${SUB[kind]}`, code: code_(p) };
+  }
+  /* 컨테이너 안 '1. 의뢰' 주소(/request) → NAS 웹 서버가 따라갈 실제 주소 (/share/CACHEDEV…/<공유폴더>/1. 의뢰) */
+  let HOST = process.env.REQUEST_HOST || '';
+  function hostOf(abs) {
+    if (!HOST) {
+      const want = fs.statSync(FOLDER.ROOT);
+      const SH = path.resolve(process.env.NAS_ROOT || '/share');
+      const same = (p) => { try { const st = fs.statSync(p); return st.ino === want.ino && st.dev === want.dev; } catch { return false; } };
+      outer: for (const share of fs.readdirSync(SH)) {
+        if (/^CACHEDEV|^\./i.test(share)) continue;
+        const sp = path.join(SH, share);
+        if (same(sp)) { HOST = fs.realpathSync(sp); break; }
+        let ents = []; try { ents = fs.readdirSync(sp); } catch {}
+        for (const e of ents) { const c = path.join(sp, e); if (same(c)) { HOST = fs.realpathSync(c); break outer; } }
+      }
+      if (!HOST) throw new Error("NAS 에서 '1. 의뢰' 폴더의 실제 위치를 찾지 못했어요 (컨테이너에 /share 연결 또는 REQUEST_HOST 설정 필요).");
+    }
+    return path.join(HOST, path.relative(FOLDER.ROOT, abs));
+  }
+  /** Web/review/<코드> 바로가기 — 없으면 만들고, 폴더가 옮겨져 끊긴 바로가기는 고쳐 씀. 같은 코드의 다른 프로젝트면 <코드>_<ID> */
+  function link(pid) {
+    const d = dir(pid, 'review', true);
+    const target = hostOf(d.dir);
+    fs.mkdirSync(REVIEW_DIR, { recursive: true });
+    for (const name of [d.code, `${d.code}_${Number(pid)}`]) {
+      const lp = path.join(REVIEW_DIR, name);
+      let ls = null; try { ls = fs.lstatSync(lp); } catch {}
+      if (!ls) { fs.symlinkSync(target, lp); return Object.assign(d, { name }); }
+      if (!ls.isSymbolicLink()) continue;                                   // 진짜 폴더 — 건드리지 않음
+      const cur = fs.readlinkSync(lp);
+      if (N(cur) === N(target)) return Object.assign(d, { name });
+      if (!fs.existsSync(cur)) { fs.unlinkSync(lp); fs.symlinkSync(target, lp); return Object.assign(d, { name }); }
+    }
+    throw new Error(`Web/review 에 '${d.code}' 이름이 이미 다른 용도로 있어 바로가기를 만들 수 없어요.`);
+  }
+  function walk_(base, exts) {
+    const out = [];
+    const go = (a, rel, depth) => {
+      let ents; try { ents = fs.readdirSync(a, { withFileTypes: true }); } catch { return; }
+      for (const e of ents) {
+        if (e.name.startsWith('.') || e.isSymbolicLink()) continue;
+        const r = rel ? rel + '/' + N(e.name) : N(e.name), p = path.join(a, e.name);
+        if (e.isDirectory()) { if (depth < 4) go(p, r, depth + 1); continue; }
+        if (!e.isFile() || (exts && !exts.includes(path.extname(e.name).toLowerCase()))) continue;
+        const st = fs.statSync(p);
+        out.push({ rel: r, name: N(e.name), size: st.size, sizeText: fmtB(st.size), at: kst_(st.mtimeMs).slice(0, 16).replace('T', ' '), mtime: st.mtimeMs });
+      }
+    };
+    go(base, '', 0);
+    return out;
+  }
+  /** 리뷰 영상 목록 — name 은 '코드/파일' (리뷰의 영상주소로 그대로 씀) */
+  function videos(pid) {
+    const d = link(pid);
+    const files = walk_(d.dir, VIDEO_EXT).sort((a, b) => b.mtime - a.mtime)
+      .map((f) => ({ name: `${d.name}/${f.rel}`, file: f.rel, size: f.size, sizeText: f.sizeText, at: f.at }));
+    return { ok: true, folder: d.folder, link: 'Web/review/' + d.name, files };
+  }
+  function files(pid, kind) {
+    const d = dir(pid, kind, true);
+    return { folder: d.folder, files: walk_(d.dir, null).sort((a, b) => a.rel.localeCompare(b.rel, 'ko', { numeric: true })) };
+  }
+  /** 납품 폴더 안 파일의 실제 경로 (폴더 밖·숨김·바로가기는 null) */
+  function abs(pid, rel) {
+    try {
+      const d = dir(pid, 'delivery', false);
+      const parts = N(rel).split('/').filter(Boolean);
+      if (!parts.length || parts.some((x) => x === '..' || x === '.' || x.startsWith('.'))) return null;
+      let cur = d.dir;
+      for (const seg of parts) { const hit = fs.readdirSync(cur).find((n) => N(n) === seg); if (!hit) return null; cur = path.join(cur, hit); }
+      const rp = fs.realpathSync(cur), base = fs.realpathSync(d.dir);
+      if (!rp.startsWith(base + path.sep)) return null;
+      return fs.statSync(rp).isFile() ? rp : null;
+    } catch { return null; }
+  }
+  return { dir, link, videos, files, abs, label, SUB };
+})();
+
 const INBOX = (() => {
   const SUB = process.env.INBOX_SUB || '20_IN/28_INBOX_수신함';
   const MAX_FILE = Number(process.env.INBOX_MAX_GB || 200) * 1024 ** 3;   // 파일 하나 최대 (기본 200GB)
@@ -5202,6 +5332,8 @@ function admin_(a, b, who) {
 
     // ── 컬러리버브 관리 (관리자)
     case 'review.project.save': {
+      // 프로젝트 폴더 영상(코드/파일)이면 Web/review 바로가기가 있는지 한 번 더 확인 (1.31.0)
+      if (Number(b.projectId) > 0 && /\//.test(String(b.src || '')) && !/^https?:/i.test(String(b.src))) { try { PRJF.link(Number(b.projectId)); } catch {} }
       let key = String(b.key || '').trim();
       const r = key ? rows_('리뷰프로젝트').find((x) => String(x['키']).trim() === key) : null;
       const set = { '작품명': b.title, '버전': b.ver, '영상주소': b.src, '비밀번호': b.pw, '만료일': b.until,
@@ -5244,7 +5376,11 @@ function admin_(a, b, who) {
       }
       return { ok: true, videoRemoved };
     }
-    case 'review.videos': return { ok: true, videos: reviewFiles_(), base: VIDEO_BASE };
+    case 'review.videos': {
+      let project = null;
+      if (Number(b.projectId) > 0) { try { project = PRJF.videos(Number(b.projectId)); } catch (e) { project = { ok: false, error: String(e.message || e), files: [] }; } }
+      return { ok: true, videos: reviewFiles_(), base: VIDEO_BASE, project };
+    }
     case 'review.file.save': {
       const r = b.id ? byId_('납품파일', b.id) : null;
       const set = { '프로젝트키': b.key, '파일명': b.name, '구분': b.kind, '규격': b.spec, '용량': b.size,

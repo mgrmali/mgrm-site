@@ -397,13 +397,14 @@ const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
 
   { name: 'hub_delivery_files', title: '납품 파일 연결·관리',
-    description: '납품 페이지(delivery.html)에 보이는 파일을 다룸. action: list = 납품 폴더(Web/delivery/<키>/)의 파일과 등록된 납품 파일 목록, '
+    description: '납품 페이지(delivery.html)에 보이는 파일을 다룸. action: list = 납품 폴더의 파일(리뷰가 허브 프로젝트에 연결돼 있으면 의뢰 폴더 40_OUT/43_DELIVERY 먼저, 그다음 예전 Web/delivery/<키>/)과 등록된 납품 파일 목록, '
       + 'add = 폴더 안 파일(rel)을 납품 파일로 연결, set = 등록 항목 켜기·끄기·이름·구분·규격 고치기(id), delete = 등록 항목 지우기(id, 파일은 그대로), '
-      + 'hash = 체크섬(MD5) 계산 시작(id). 새 파일은 nas_upload_link·nas_copy 로 Web/delivery/<키>/ 에 먼저 넣으세요. 관리자 계정만.',
+      + 'hash = 체크섬(MD5) 계산 시작(id). 새 파일은 nas_upload_link·nas_copy 로 프로젝트 의뢰 폴더 40_OUT/43_DELIVERY 에 먼저 넣으세요. 관리자 계정만.',
     inputSchema: { type: 'object', required: ['key', 'action'], properties: {
       key: { type: 'string', description: '리뷰 키 (hub_reviews 의 key)' },
       action: { type: 'string', enum: ['list', 'add', 'set', 'delete', 'hash'] },
       rel: { type: 'string', description: 'add: 납품 폴더 안 경로 (list 의 folderFiles[].rel)' },
+      where: { type: 'string', description: "add: 같은 rel 이 두 곳에 있을 때 'Web/delivery' 를 주면 예전 폴더 것, 없으면 프로젝트 43_DELIVERY 것" },
       id: { type: 'number', description: 'set·delete·hash: 등록 항목 id (list 의 files[].id)' },
       name: { type: 'string', description: '보이는 파일 이름 (add 기본값: 파일 이름)' },
       kind: { type: 'string', description: '구분 (예 웹용, 방송용, 원본)' }, spec: { type: 'string', description: '규격 (예 1080p H.264)' },
@@ -870,18 +871,20 @@ const RUN = {
     if (act === 'list') {
       const r = await call(env, who, req, h, { action: 'delivery.dir', key });
       return { key, deliver: p.deliver, deliveryLink: p.dlink, folder: r.folder || 'Web/delivery/' + key,
-        folderFiles: (r.files || []).map((f) => ({ rel: f.rel, size: f.sizeText, at: f.at, linked: f.linked })),
+        projectFolder: r.project ? r.project.folder : undefined,
+        folderFiles: (r.files || []).map((f) => ({ rel: f.rel, where: f.where === 'project' ? '프로젝트 43_DELIVERY' : 'Web/delivery', size: f.sizeText, at: f.at, linked: f.linked })),
         files: mine(), error: r.ok === false ? r.error : undefined };
     }
     if (act === 'add') {
       const rel = String(a.rel || '').trim().replace(/^\/+/, '');
       if (!rel) return { error: 'rel(납품 폴더 안 경로)이 필요해요. action=list 로 확인해 주세요.' };
       const r = await call(env, who, req, h, { action: 'delivery.dir', key });
-      const f = (r.files || []).find((x) => x.rel === rel.normalize('NFC'));
-      if (!f) return { error: `납품 폴더(Web/delivery/${key}/)에 ${rel} 이 없어요.` };
+      const fsx = (r.files || []).filter((x) => x.rel === rel.normalize('NFC'));
+      const f = fsx.find((x) => a.where ? String(a.where).includes('Web') === (x.where !== 'project') : true) || fsx[0];
+      if (!f) return { error: `납품 폴더(프로젝트 43_DELIVERY 또는 Web/delivery/${key}/)에 ${rel} 이 없어요.` };
       if (f.linked) return { error: '이미 연결된 파일이에요.', files: mine() };
       const s = await call(env, who, req, h, { action: 'review.file.save', key, name: a.name || f.name, kind: a.kind || '',
-        spec: a.spec || '', size: f.sizeText, hash: '', url: 'nas:' + f.rel, active: a.active !== false });
+        spec: a.spec || '', size: f.sizeText, hash: '', url: f.link || ('nas:' + f.rel), active: a.active !== false });
       return s.ok ? { ok: true, id: s.id, note: '체크섬이 필요하면 action=hash 로 계산을 시작하세요.' } : s;
     }
     if (!['set', 'delete', 'hash'].includes(act)) return { error: 'action 은 list·add·set·delete·hash 중 하나예요.' };

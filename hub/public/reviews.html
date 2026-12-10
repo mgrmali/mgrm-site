@@ -159,7 +159,8 @@
     </div>
   </div>
   <div class="row r2" style="margin-top:8px">
-    <div><select id="pPick"><option value="">NAS 리뷰 폴더에 이미 있는 영상에서 고르기…</option></select></div>
+    <div><select id="pPick"><option value="">NAS 에 이미 있는 영상에서 고르기…</option></select>
+      <div class="small dim" id="pPrjNote" style="margin-top:5px;line-height:1.6"></div></div>
     <div><input id="pSrc" placeholder="또는 파일명·전체 주소 직접 입력"></div>
   </div>
   <div class="row r3">
@@ -368,14 +369,22 @@ function openProj(key) {
 const CHUNK = 48 * 1024 * 1024;            // Cloudflare 한 번 한도(100MB) 아래로 나눠 보냅니다
 let UP = null;                              // { id, cancel }
 async function loadVideos(cur) {
-  const sel = $('pPick');
-  sel.innerHTML = '<option value="">NAS 리뷰 폴더에 이미 있는 영상에서 고르기…</option>';
+  const sel = $('pPick'), pid = Number($('pHub').value) || 0;
+  sel.innerHTML = '<option value="">NAS 에 이미 있는 영상에서 고르기…</option>';
+  $('pPrjNote').innerHTML = '';
   try {
-    const r = await WCT.api('review.videos');
-    sel.innerHTML += r.videos.map((v) => `<option value="${esc(v.name)}" ${v.name === cur ? 'selected' : ''}>${esc(v.name)} · ${fmtSize(v.size)}</option>`).join('');
+    const r = await WCT.api('review.videos', { projectId: pid });
+    const opt = (v, label) => `<option value="${esc(v.name)}" ${v.name === cur ? 'selected' : ''}>${esc(label)} · ${fmtSize(v.size)}</option>`;
+    const pj = r.project;
+    if (pj && pj.ok) {
+      sel.innerHTML += `<optgroup label="이 프로젝트 41_REVIEW">${pj.files.map((v) => opt(v, v.file)).join('') || '<option disabled>(아직 영상 없음)</option>'}</optgroup>`;
+      $('pPrjNote').innerHTML = `프로젝트 폴더 <b>${esc(pj.folder)}</b> 에 넣은 영상이 위 목록 맨 위에 보여요. (재생은 지금처럼 NAS 웹 서버에서 바로)`;
+    } else if (pj && pj.error) $('pPrjNote').innerHTML = `<span style="color:var(--warn)">${esc(pj.error)}</span>`;
+    sel.innerHTML += `<optgroup label="Web/review (예전 공용 폴더)">${r.videos.map((v) => opt(v, v.name)).join('')}</optgroup>`;
   } catch {}
 }
 $('pPick').onchange = () => { if ($('pPick').value) $('pSrc').value = $('pPick').value; };
+$('pHub').addEventListener('change', () => loadVideos($('pSrc').value.trim()));
 function fmtSize(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(2) + 'GB' : (n / 1048576).toFixed(1) + 'MB'; }
 function upReset() {
   UP = null; $('upFile').value = '';
@@ -504,7 +513,7 @@ $('pDelete').onclick = async () => {
 function openFiles(key) {
   FILE_KEY = key; const p = proj(key);
   $('fTitle').textContent = `납품 파일 · ${p ? p.title : key}`;
-  $('fFolder').textContent = 'Web/delivery/' + key;
+  $('fFolder').textContent = p && p.projectId ? '프로젝트 의뢰 폴더 40_OUT/43_DELIVERY (또는 Web/delivery/' + key + ')' : 'Web/delivery/' + key;
   renderFiles(); loadDir(); $('fMsg').className = 'msg hide'; $('fDlg').showModal();
 }
 let DIR_FILES = [];
@@ -513,16 +522,18 @@ async function loadDir() {
   try {
     const r = await WCT.api('delivery.dir', { key: FILE_KEY });
     DIR_FILES = r.files || [];
-    $('fDir').innerHTML = DIR_FILES.length ? DIR_FILES.map((f, i) => `<tr>
-      <td class="small" style="word-break:break-all">${esc(f.rel)}</td><td class="small">${esc(f.sizeText)}</td><td class="small">${esc(f.at)}</td>
+    const tag = (f) => f.where === 'project' ? '<span class="dim small" style="display:block">프로젝트 43_DELIVERY</span>' : '<span class="dim small" style="display:block">Web/delivery</span>';
+    const pj = r.project;
+    $('fDir').innerHTML = (pj && pj.error ? `<tr><td colspan="4" class="small" style="color:var(--warn)">${esc(pj.error)}</td></tr>` : '') + (DIR_FILES.length ? DIR_FILES.map((f, i) => `<tr>
+      <td class="small" style="word-break:break-all">${esc(f.rel)}${tag(f)}</td><td class="small">${esc(f.sizeText)}</td><td class="small">${esc(f.at)}</td>
       <td style="text-align:right">${f.linked ? '<span class="dim small">연결됨</span>' : `<button class="g sm" onclick="pickDir(${i})">연결</button>`}</td></tr>`).join('')
-      : `<tr><td colspan="4" class="dim">폴더가 비어 있어요. <b>${esc(r.folder)}</b> 에 파일을 넣고 [새로 보기]를 누르세요.</td></tr>`;
+      : `<tr><td colspan="4" class="dim">폴더가 비어 있어요. <b>${esc(pj && pj.folder ? pj.folder : r.folder)}</b> 에 파일을 넣고 [새로 보기]를 누르세요.</td></tr>`);
   } catch (e) { $('fDir').innerHTML = `<tr><td colspan="4" style="color:var(--bad)">${esc(e.message)}</td></tr>`; }
 }
 $('fRescan').onclick = loadDir;
 function pickDir(i) {
   const f = DIR_FILES[i]; if (!f) return;
-  $('fName').value = f.name; $('fSize').value = f.sizeText; $('fUrl').value = 'nas:' + f.rel;
+  $('fName').value = f.name; $('fSize').value = f.sizeText; $('fUrl').value = f.link || ('nas:' + f.rel);
   if (!$('fKind').value) { const e = f.name.split('.').pop().toLowerCase(); $('fKind').value = ['mov', 'mxf'].includes(e) ? '마스터' : e === 'mp4' ? '웹용' : ['srt', 'vtt', 'smi'].includes(e) ? '자막' : ''; }
   $('fSpec').focus();
   toast('아래 칸을 확인하고 [파일 추가]를 누르세요.');
@@ -535,7 +546,7 @@ function renderFiles() {
   const list = R().files.filter((f) => f.key === FILE_KEY);
   $('fTb').innerHTML = list.length ? list.map((f) => `<tr>
     <td>${esc(f.name)}${f.hash ? `<div class="small dim" style="word-break:break-all">${esc(f.hash)}</div>` : ''}</td><td>${esc(f.kind)}</td><td class="small">${esc(f.spec)}</td><td>${esc(f.size)}</td>
-    <td class="small">${String(f.url || '').startsWith('nas:') ? `납품 폴더${f.hash ? '' : ` <a href="#" onclick="hashFile(${f.id});return false" title="MD5 체크섬 계산">체크섬</a>`}`
+    <td class="small">${/^(nas|prj):/.test(String(f.url || '')) ? `${String(f.url).startsWith('prj:') ? '프로젝트 폴더' : '납품 폴더'}${f.hash ? '' : ` <a href="#" onclick="hashFile(${f.id});return false" title="MD5 체크섬 계산">체크섬</a>`}`
       : f.url ? `<a href="${esc(f.url)}" target="_blank">링크 ↗</a>` : '<span style="color:var(--bad)">없음</span>'}</td>
     <td><input type="checkbox" ${f.active ? 'checked' : ''} onchange="toggleFile(${f.id}, this.checked)" style="width:auto"></td>
     <td style="text-align:right"><button class="g sm" onclick="delFile(${f.id})">삭제</button></td></tr>`).join('')

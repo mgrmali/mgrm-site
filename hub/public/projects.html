@@ -1426,8 +1426,8 @@ function renderRev() {
         : '<div class="dim" style="font-size:12.5px">아직 코멘트가 없어요.</div>'}
       <div class="stagehd">납품 파일 <span class="dim" style="font-weight:400">${fs.filter((f) => f.active).length}</span> <span class="ln"></span>
         <a class="g sm lbtn" href="reviews.html?files=${encodeURIComponent(r.key)}">납품 폴더에서 연결</a></div>
-      ${fs.length ? fs.map((f) => `<div class="crow"><span class="tx"><b>${esc(f.name)}</b> <span class="dim">${esc([f.kind, f.spec, f.size].filter(Boolean).join(' · '))}</span>${f.hash ? `<div class="dim" style="font-size:11px;word-break:break-all">${esc(f.hash)}</div>` : ''}</span><span class="dn">${f.active ? (String(f.url).startsWith('nas:') ? '납품 폴더' : '링크') : '<span class="dim">숨김</span>'}</span></div>`).join('')
-        : `<div class="dim" style="font-size:12.5px">연결한 파일이 없어요. Web/delivery/${esc(r.key)} 에 넣고 연결하세요.</div>`}
+      ${fs.length ? fs.map((f) => `<div class="crow"><span class="tx"><b>${esc(f.name)}</b> <span class="dim">${esc([f.kind, f.spec, f.size].filter(Boolean).join(' · '))}</span>${f.hash ? `<div class="dim" style="font-size:11px;word-break:break-all">${esc(f.hash)}</div>` : ''}</span><span class="dn">${f.active ? (String(f.url).startsWith('prj:') ? '프로젝트 폴더' : String(f.url).startsWith('nas:') ? '납품 폴더' : '링크') : '<span class="dim">숨김</span>'}</span></div>`).join('')
+        : `<div class="dim" style="font-size:12.5px">연결한 파일이 없어요. 의뢰 폴더 40_OUT/43_DELIVERY 에 넣고 연결하세요.</div>`}
       <div class="stagehd">수령 기록 <span class="ln"></span></div>
       ${rc.length ? rc.map((c) => `<div class="crow${c.read ? '' : ' new'}"><span class="tc">${esc(c.at)}</span><span class="tx"><b>${esc(c.who)}</b>${c.org ? ` <span class="dim">(${esc(c.org)})</span>` : ''} · ${esc(c.files)}</span><span class="dn">${c.count}회</span></div>`).join('')
         : '<div class="dim" style="font-size:12.5px">아직 받은 사람이 없어요.</div>'}
