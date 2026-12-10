@@ -69,6 +69,8 @@ async function handle(req, env, ctx) {
   if (p === '/login') return env.ASSETS.fetch(new Request(new URL('/login.html', url), req));
   // 회사 서류 링크 (사업자등록증·통장사본): hub.mgrm.kr/d/<토큰> — 로그인 없이 엶
   if (/^\/d\/[A-Za-z0-9]{6,20}$/.test(p)) return env.ASSETS.fetch(new Request(new URL('/docs.html', url), req));
+  // 시안 확인 (스타일 프레임·디자인 시안): hub.mgrm.kr/s/<키> — 로그인 없이 엶 (비밀번호는 페이지에서)
+  if (/^\/s\/[a-z0-9]{6,16}$/.test(p)) return env.ASSETS.fetch(new Request(new URL('/proposal.html', url), req));
   if (PUBLIC_FILES.includes(p)) return env.ASSETS.fetch(req);
 
   const who = await session(env, getCookie(req, COOKIE));
@@ -236,9 +238,9 @@ async function pub(req, env, ctx) {
   let b = {};
   try { b = await req.json(); } catch {}
   const a = pubAction(b);
-  // 테이크 체크 · 키컷: 비밀번호 잠금과 접속 기록 때문에 NAS 가 IP·기기를 알아야 함.
+  // 테이크 체크 · 키컷 · 시안 확인: 비밀번호 잠금과 접속(승인) 기록 때문에 NAS 가 IP·기기를 알아야 함.
   // 허브에 로그인한 관리자면 _admin 을 붙임 (NAS 가 QNAP 그룹으로 다시 확인). 브라우저가 보낸 _admin 은 덮어씀
-  if (a.startsWith('scripter.') || a.startsWith('keycut.') || a.startsWith('paper.') || a.startsWith('upload.')) {
+  if (a.startsWith('scripter.') || a.startsWith('keycut.') || a.startsWith('paper.') || a.startsWith('upload.') || a.startsWith('proposal.')) {
     const s = a.startsWith('paper.') || a.startsWith('upload.') ? null : await session(env, getCookie(req, COOKIE)).catch(() => null);
     const _admin = s && s.role === 'admin' ? { user: s.user, name: s.name } : null;
     try { return json(await (await store(env, '/public', Object.assign({}, b, { action: a, _admin,

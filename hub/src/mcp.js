@@ -219,10 +219,10 @@ async function dispatch(m, env, who, req, h) {
       return { jsonrpc: '2.0', id, result: {
         protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'mgrm-hub', title: '맹그라미 업무 허브', version: '1.3.0' },
+        serverInfo: { name: 'mgrm-hub', title: '맹그라미 업무 허브', version: '1.4.0' },
         instructions: '맹그라미 업무 허브(hub.mgrm.kr)와 회사 NAS(QNAP)를 다룹니다. 날짜는 한국 시간(YYYY-MM-DD).\n'
           + '· 허브: 하루 요약 hub_today, 프로젝트 hub_projects/hub_project/hub_add_project/hub_update_project, 작업 hub_add_task/hub_update_task, '
-          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_comment/hub_delivery_files, 연락처(사람·거래처) hub_contacts, '
+          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_comment/hub_delivery_files, 시안 확인(스타일 프레임·디자인 시안 의견·승인) hub_proposals/hub_proposal/hub_proposal_save/hub_proposal_comment, 연락처(사람·거래처) hub_contacts, '
           + '회사 서류 링크 hub_papers/hub_paper_link/hub_paper_set, 세무 자료를 MGRM-Doc 에 엑셀로 저장 hub_taxdoc.\n'
           + '· NAS 파일: 경로는 "공유폴더/하위/파일". 처음엔 nas_list(경로 비움)로 공유 폴더를 보세요. 찾기 nas_find, 읽기 nas_read, '
           + '텍스트 저장 nas_write, 큰 파일(PDF·워드·영상)은 작업 공간에서 nas_upload_link 로 올리고 nas_download_link 로 가져옵니다. '
@@ -409,6 +409,41 @@ const TOOLS = [
       name: { type: 'string', description: '보이는 파일 이름 (add 기본값: 파일 이름)' },
       kind: { type: 'string', description: '구분 (예 웹용, 방송용, 원본)' }, spec: { type: 'string', description: '규격 (예 1080p H.264)' },
       active: { type: 'boolean', description: 'set: 납품 페이지에 보이기·숨기기' } } },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+
+  /* ── 1.4.0 시안 확인 (관리자) — 스타일 프레임·디자인 시안 링크 hub.mgrm.kr/s/<키> */
+  { name: 'hub_proposals', title: '시안 확인 목록',
+    description: '시안 확인 링크(스타일 프레임·디자인 시안을 클라이언트에게 보여 주고 장면별 의견·승인을 받는 페이지) 목록. '
+      + '제목·차수 폴더·상태·만료·의견 수(안 읽음·처리 안 함)·승인(누가·언제·어느 시안). project 로 거르기. 관리자 계정만.',
+    inputSchema: { type: 'object', properties: {
+      project: { type: 'string', description: '허브 프로젝트 ID·코드(예 CBC)·이름 일부' },
+      all: { type: 'boolean', description: '닫힌 링크도 포함' } } },
+    annotations: { readOnlyHint: true, openWorldHint: false } },
+  { name: 'hub_proposal', title: '시안 확인 자세히',
+    description: '시안 확인 링크 하나: 시안·장면 목록(파일 이름 기준), 장면별 의견과 전체 의견(누가·언제·처리 여부), 승인 기록(취소된 것 포함), 보낼 안내 문구. key 는 링크 키 또는 제목 일부.',
+    inputSchema: { type: 'object', required: ['key'], properties: { key: { type: 'string' } } },
+    annotations: { readOnlyHint: true, openWorldHint: false } },
+  { name: 'hub_proposal_save', title: '시안 확인 링크 만들기·고치기',
+    description: '새 시안 확인 링크를 만들거나(key 비움) 고침. 파일은 프로젝트 의뢰 폴더 10_PRE/14_DESIGN_시안/<folder>/<시안 폴더>/01_장면이름.png (+ 같은 이름 .mp4 = 움직임 미리보기) — '
+      + "시안 폴더 'B안_다크네이비' 는 탭 'B안'·설명 '다크네이비', 장면 순서는 파일 이름 순서, '_' 로 시작하면 숨김. 파일은 nas_upload_link·nas_copy 로 먼저 넣으세요. "
+      + 'show 로 보일 시안 폴더만 고름(비우면 전부). unlock=true 는 클라이언트 승인을 취소하고 페이지를 다시 엶 — 사용자가 요청할 때만. 링크를 보내는 건 사용자가.',
+    inputSchema: { type: 'object', properties: {
+      key: { type: 'string', description: '고칠 링크 키 (새로 만들 땐 비움)' },
+      project: { type: 'string', description: '허브 프로젝트 ID·코드·이름 (새로 만들 때 필요, 의뢰 폴더가 연결돼 있어야 함)' },
+      title: { type: 'string', description: '클라이언트에게 보이는 제목' },
+      folder: { type: 'string', description: "차수 폴더 이름 (기본 '1차')" },
+      show: { type: 'array', items: { type: 'string' }, description: "보일 시안 폴더 이름들 (예 ['B안_다크네이비','D안_에디토리얼']). 빈 배열 = 전부" },
+      password: { type: 'string', description: '열람 비밀번호 (빈 문자열이면 없음)' },
+      until: { type: 'string', description: '만료일 YYYY-MM-DD' },
+      active: { type: 'boolean' }, note: { type: 'string', description: '시안 화면 위 안내 문구' },
+      unlock: { type: 'boolean', description: '승인 취소(잠금 풀기)' } } },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+  { name: 'hub_proposal_comment', title: '시안 의견 처리',
+    description: '시안 의견 처리 완료·되돌리기, 읽음 표시. ids 는 hub_proposal 의 comments[].id. 승인 알림까지 모두 읽음으로 하려면 key 와 read_all=true.',
+    inputSchema: { type: 'object', properties: {
+      key: { type: 'string', description: '링크 키 (read_all 일 때 필요)' },
+      ids: { type: 'array', items: { type: 'number' } },
+      done: { type: 'boolean' }, read: { type: 'boolean' }, read_all: { type: 'boolean' } } },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
 
   /* ── 1.2.0 회사 서류 (관리자) */
@@ -879,6 +914,77 @@ const RUN = {
     return { ok: true, updated: n, notFound: miss.length ? miss : undefined };
   },
 
+  /* ── 1.4.0 시안 확인 */
+  async hub_proposals(a, env, who, req, h) {
+    if (who.role !== 'admin') return ADMIN_ONLY;
+    let pid = 0;
+    if (a.project) { const d = await load(env, who, req, h); const p = findProject(d, a.project); if (!p) return { error: `프로젝트 '${a.project}' 를 찾지 못했어요.` }; pid = p.id; }
+    const r = await call(env, who, req, h, { action: 'proposal.list', projectId: pid });
+    if (!r.ok) return { error: r.error };
+    const links = r.links.filter((x) => a.all || x.active).map((x) => ({ key: x.key, title: x.title, projectId: x.projectId, folder: x.folder,
+      state: x.approval ? '승인됨' : x.state === 'off' ? '닫힘' : x.state === 'expired' ? '만료' : '확인 중', until: x.until, password: x.pw ? '있음' : '없음',
+      comments: x.nComments, unread: x.unread, open: x.open, approval: x.approval || undefined, link: x.link, created: x.createdAt }));
+    return { count: links.length, proposals: links };
+  },
+  async hub_proposal(a, env, who, req, h) {
+    if (who.role !== 'admin') return ADMIN_ONLY;
+    const key = await propKey(a.key, env, who, req, h);
+    if (key.error) return key;
+    const r = await call(env, who, req, h, { action: 'proposal.get', key: key.key });
+    if (!r.ok) return { error: r.error };
+    const x = r.link, vs = x.variants || [];
+    const where = (c) => { if (!c.scene) return '전체 의견'; const v = vs.find((y) => y.id === c.variant), s = v && v.scenes.find((y) => y.id === c.scene);
+      return `${v ? v.label : c.variant} · ${s ? `${s.no} ${s.name}` : c.scene}`; };
+    return { proposal: { key: x.key, title: x.title, projectId: x.projectId, folder: x.dir || x.folder, state: x.approval ? '승인됨' : x.state,
+        until: x.until, password: x.pw ? '있음' : '없음', active: x.active, note: x.note, link: x.link, missingFiles: x.missing || undefined, scanError: x.scanError },
+      approval: x.approval || null,
+      variants: vs.map((v) => ({ folder: v.id, label: v.label, sub: v.sub, shown: v.shown,
+        scenes: v.scenes.map((s) => `${s.no} ${s.name}${s.video ? ' (움직임)' : ''}`) })),
+      comments: (x.comments || []).map((c) => ({ id: c.id, where: where(c), who: `${c.name}${c.org ? ' · ' + c.org : ''}`, text: c.text, at: c.at, done: c.done || '', read: c.read })),
+      approvals: (x.approvals || []).map((p) => ({ variant: p.label, who: `${p.name} · ${p.org}`, memo: p.memo || undefined, at: p.at, state: p.state, cancel: p.cancel || undefined })),
+      message: x.message };
+  },
+  async hub_proposal_save(a, env, who, req, h) {
+    if (who.role !== 'admin') return ADMIN_ONLY;
+    if (a.until && !isDate(a.until)) return { error: 'until 은 YYYY-MM-DD 형식이어야 해요.' };
+    let key = '';
+    if (a.key) { const k = await propKey(a.key, env, who, req, h); if (k.error) return k; key = k.key; }
+    const b = { action: 'proposal.save', key: key || undefined, title: a.title, folder: a.folder, show: a.show, pw: a.password,
+      until: a.until, active: a.active, note: a.note };
+    if (a.project || !key) {
+      const d = await load(env, who, req, h);
+      const p = findProject(d, a.project);
+      if (!p) return { error: a.project ? `프로젝트 '${a.project}' 를 찾지 못했어요.` : '새 링크는 project 가 필요해요.' };
+      b.projectId = p.id;
+    }
+    if (!key && a.password === undefined) b.pw = String(Math.floor(1000 + Math.random() * 9000));
+    if (!key && a.until === undefined) b.until = addDays(kstToday(), 14);
+    const r = await call(env, who, req, h, b);
+    if (!r.ok) return { error: r.error };
+    let unlocked;
+    if (a.unlock) { const u = await call(env, who, req, h, { action: 'proposal.unlock', key: r.key }); unlocked = !!u.ok; }
+    return { ok: true, key: r.key, created: r.created, link: r.link, folder: r.folder, unlocked, message: r.message,
+      note: '파일은 folder 안에 시안 폴더(예 B안_다크네이비)를 만들고 01_장면.png 처럼 넣으세요. 링크를 클라이언트에게 보내는 건 사용자가 정해요.' };
+  },
+  async hub_proposal_comment(a, env, who, req, h) {
+    if (who.role !== 'admin') return ADMIN_ONLY;
+    if (a.read_all) {
+      const k = await propKey(a.key, env, who, req, h); if (k.error) return k;
+      const r = await call(env, who, req, h, { action: 'proposal.read', key: k.key });
+      if (!r.ok) return { error: r.error };
+    }
+    const ids = (Array.isArray(a.ids) ? a.ids : a.ids ? [a.ids] : []).map(Number).filter((x) => x > 0);
+    let updated = 0;
+    if (ids.length && (typeof a.done === 'boolean' || typeof a.read === 'boolean')) {
+      const r = await call(env, who, req, h, { action: 'proposal.comment.set', ids,
+        done: typeof a.done === 'boolean' ? a.done : undefined, read: typeof a.read === 'boolean' ? a.read : undefined });
+      if (!r.ok) return { error: r.error };
+      updated = r.updated;
+    }
+    if (!a.read_all && !ids.length) return { error: 'ids 가 비어 있어요.' };
+    return { ok: true, updated, readAll: a.read_all || undefined };
+  },
+
   async hub_contacts(a, env, who, req, h) {
     const d = await load(env, who, req, h);
     if (!d.admin) return ADMIN_ONLY;
@@ -1084,6 +1190,17 @@ const RUN = {
       command: `curl -fL -C - -o ${JSON.stringify(name)} "${url}"` };
   }),
 };
+
+/* 시안 확인 링크 키 찾기 — 키 그대로 또는 제목 일부 (최근 것) */
+async function propKey(q, env, who, req, h) {
+  const k = String(q || '').trim();
+  if (!k) return { error: 'key 가 필요해요. hub_proposals 로 확인해 주세요.' };
+  const r = await call(env, who, req, h, { action: 'proposal.list' });
+  if (!r.ok) return { error: r.error };
+  const low = k.toLowerCase();
+  const hit = r.links.find((x) => x.key === low) || r.links.find((x) => x.title.toLowerCase().includes(low));
+  return hit ? { key: hit.key } : { error: `'${k}' 시안 확인 링크를 찾지 못했어요. hub_proposals 로 확인해 주세요.` };
+}
 
 async function call(env, who, req, h, body) {
   body._who = who; body._ip = req.headers.get('cf-connecting-ip') || '';

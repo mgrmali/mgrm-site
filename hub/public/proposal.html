@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#141416">
+<title>시안 확인 · 맹그라미</title>
+<link href="https://cdn.jsdelivr.net/gh/moonspam/NanumSquare@2.0/nanumsquare.css" rel="stylesheet">
+<style>
+/* 시안 확인 — 업무 허브(hub.mgrm.kr/s/<키>) 공개 페이지
+   스타일 프레임·디자인 시안을 장면별로 보고 의견을 남기고, 진행할 시안을 승인합니다.
+   그림을 판단하는 데 방해되지 않게 중립 회색 바탕, 포인트는 맹그라미 CI 핑크 하나 */
+:root{
+  --ink:#141416; --panel:#1B1B1E; --panel2:#232327; --line:#2C2C31; --line2:#3A3A40;
+  --text:#ECECEF; --muted:#9A9AA2; --faint:#6A6A72;
+  --ci:#E84278; --ci-soft:#2A1820; --ok:#46B987; --ok-soft:#16261F; --bad:#E5534B;
+  --sans:'NanumSquare','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:6px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button,input,textarea{font-family:inherit;font-size:15px;color:var(--text)}
+button{cursor:pointer}
+.hide{display:none!important}
+input,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;outline:none;width:100%}
+input:focus,textarea:focus{border-color:var(--ci)}
+textarea{resize:vertical;min-height:84px;line-height:1.5}
+.btn{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--r);min-height:40px;padding:0 16px;font-size:14px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--text);white-space:nowrap}
+.btn:hover{border-color:#4a4a52}
+.btn.pri{background:var(--ci);border-color:var(--ci);color:#fff}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{min-height:32px;padding:0 11px;font-size:13px;font-weight:600}
+.link{background:none;border:0;padding:0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--text)}
+.dim{color:var(--muted)}
+.mono{font-family:var(--mono)}
+.sym{display:block}
+
+/* 들어가기 */
+.gate{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:28px 22px}
+.gate__box{width:100%;max-width:340px}
+.gate__box .sym{height:20px;margin-bottom:30px}
+.gate__box h1{font-size:21px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
+.gate__box .sub{color:var(--muted);font-size:14px;margin:0 0 24px;word-break:keep-all}
+.gate__box label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+.gate__box .pw{font-family:var(--mono);letter-spacing:.25em;font-size:17px}
+.gate__box .btn{width:100%;margin-top:12px;min-height:46px;font-size:15px}
+.gate__msg{min-height:20px;color:var(--bad);font-size:13px;margin-top:10px}
+
+/* 머리 */
+.top{position:sticky;top:0;z-index:20;background:rgba(20,20,22,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top__row{display:flex;align-items:center;gap:12px;padding:12px 18px 8px;max-width:1400px;margin:0 auto}
+.top__row .sym{height:15px;flex:none}
+.top__t{flex:1;min-width:0;line-height:1.3}
+.top__t b{display:block;font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top__t span{font-size:12.5px;color:var(--muted)}
+.state{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.state.ok{border-color:#2d6b51;color:var(--ok);background:var(--ok-soft)}
+.tabs{display:flex;gap:4px;padding:0 14px;max-width:1400px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;background:none;padding:10px 10px 11px;border-bottom:3px solid transparent;color:var(--muted);font-size:15px;font-weight:700;line-height:1.2;text-align:left}
+.tab small{display:block;font-size:11.5px;font-weight:400;color:var(--faint);margin-top:2px}
+.tab.on{color:var(--text);border-bottom-color:var(--ci)}
+.tab.on small{color:var(--muted)}
+.tab em{font-style:normal;font-size:11px;color:var(--ci);margin-left:4px}
+
+main{max-width:1400px;margin:0 auto;padding:18px 18px 40px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;font-size:14px;color:var(--muted);margin-bottom:16px;white-space:pre-wrap;word-break:keep-all}
+.lead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 0 14px}
+.lead h2{margin:0;font-size:19px;font-weight:800}
+.lead span{color:var(--muted);font-size:13.5px}
+
+/* 장면 격자 */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@media(min-width:1180px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;text-align:left;color:inherit}
+.card:hover{border-color:var(--line2)}
+.card:focus-visible{outline:2px solid var(--ci);outline-offset:2px}
+.thumb{position:relative;aspect-ratio:16/9;background:#0c0c0d}
+.thumb img,.thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.thumb .mv{position:absolute;left:7px;bottom:7px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,.68);color:#fff;letter-spacing:.02em}
+.thumb .cm{position:absolute;right:7px;bottom:7px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;background:var(--ci);color:#fff}
+.cap{display:flex;gap:8px;align-items:baseline;padding:9px 11px 10px}
+.cap .no{font-family:var(--mono);font-size:12px;color:var(--muted);flex:none}
+.cap .nm{font-size:14px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{padding:40px 10px;text-align:center;color:var(--muted)}
+
+/* 크게 보기 */
+.viewer{position:fixed;inset:0;z-index:50;background:#0B0B0C;display:flex;flex-direction:column}
+.vbar{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line);flex:none}
+.vbar b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vbar .cnt{font-family:var(--mono);font-size:12.5px;color:var(--muted);flex:none}
+.vbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.vstage{position:relative;background:#000;flex:none}
+.vmedia{position:relative;width:100%;aspect-ratio:16/9;max-height:62vh;margin:0 auto}
+.vmedia img,.vmedia video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:22px;border-radius:var(--r);display:flex;align-items:center;justify-content:center}
+.nav:disabled{opacity:.25}
+.nav.l{left:8px}.nav.r{right:8px}
+.vtools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden}
+.seg button{border:0;background:none;color:var(--muted);font-size:13px;font-weight:700;padding:7px 12px}
+.seg button.on{background:var(--panel2);color:var(--text)}
+.vside{padding:14px;flex:1}
+.vside h3{font-size:14px;margin:0 0 10px;font-weight:800}
+@media(min-width:980px){
+  .vbody{flex-direction:row;overflow:hidden}
+  .vleft{flex:1;min-width:0;display:flex;flex-direction:column;overflow-y:auto}
+  .vstage{flex:1;display:flex;align-items:center}
+  .vmedia{max-height:none;width:100%}
+  .vside{flex:none;width:360px;border-left:1px solid var(--line);overflow-y:auto}
+}
+
+/* 의견 */
+.clist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.cmt{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.cmt .h{display:flex;gap:8px;align-items:baseline;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.cmt .h b{color:var(--text);font-size:13.5px}
+.cmt .h .at{margin-left:auto;font-family:var(--mono);font-size:11.5px}
+.cmt .tx{margin-top:4px;white-space:pre-wrap;word-break:break-word;font-size:14.5px}
+.cmt .where{font-size:12px;color:var(--ci);font-weight:700;margin-bottom:3px;cursor:pointer}
+.cmt .del{background:none;border:0;color:var(--faint);font-size:12px;padding:0;margin-left:6px}
+.cmt .del:hover{color:var(--bad)}
+.form{display:flex;flex-direction:column;gap:8px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wholine{font-size:13px;color:var(--muted)}
+.wholine b{color:var(--text)}
+.fmsg{min-height:18px;font-size:13px;color:var(--bad)}
+.locked{background:var(--panel);border:1px dashed var(--line2);border-radius:var(--r);padding:12px;color:var(--muted);font-size:13.5px}
+
+/* 의견 · 승인 */
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px}
+.sec h3{margin:0 0 4px;font-size:17px;font-weight:800}
+.sec .lead2{color:var(--muted);font-size:13.5px;margin:0 0 14px;word-break:keep-all}
+.wrap2{display:grid;gap:16px}
+@media(min-width:980px){.wrap2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.pick{position:relative;display:block;border:2px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;background:var(--panel2)}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick .thumb{aspect-ratio:16/9}
+.pick .pl{padding:9px 11px;font-weight:800;font-size:15px}
+.pick .pl small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.pick.on{border-color:var(--ci)}
+.pick.on .pl::after{content:'선택됨';position:absolute;top:8px;right:8px;background:var(--ci);color:#fff;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:4px}
+.agree{display:flex;gap:9px;align-items:flex-start;font-size:14px;margin:12px 0 4px;color:var(--text);word-break:keep-all}
+.agree input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--ci)}
+.done{border:1px solid #2d6b51;background:var(--ok-soft);border-radius:var(--r);padding:18px}
+.done .k{font-size:12.5px;color:var(--ok);font-weight:800;letter-spacing:.02em}
+.done .v{font-size:22px;font-weight:800;margin:4px 0 8px}
+.done table{border-collapse:collapse;font-size:14px}
+.done td{padding:3px 14px 3px 0;vertical-align:top}
+.done td:first-child{color:var(--muted);white-space:nowrap}
+.done p{margin:12px 0 0;font-size:13px;color:var(--muted);word-break:keep-all}
+.grp{margin-bottom:14px}
+.grp > b{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+
+.foot{max-width:1400px;margin:0 auto;padding:18px 18px calc(28px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;line-height:1.8}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#ECECEF;color:#141416;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:700;
+  opacity:0;transition:opacity .2s;pointer-events:none;z-index:80;max-width:90vw;text-align:center}
+.toast.on{opacity:.96}
+.toast.bad{background:var(--bad);color:#fff}
+.spin{padding:80px 20px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- 들어가기 -->
+<div class="gate" id="gate">
+  <div class="gate__box">
+    <img class="sym" src="/mgrm-symbol.svg" alt="맹그라미">
+    <h1 id="gTitle">시안 확인</h1>
+    <p class="sub" id="gSub">불러오는 중…</p>
+    <form id="gForm" class="hide" autocomplete="off">
+      <label for="gPw">비밀번호</label>
+      <input id="gPw" class="pw" type="password" inputmode="numeric" autocomplete="current-password" required>
+      <button class="btn pri" type="submit" id="gBtn">들어가기</button>
+      <div class="gate__msg" id="gMsg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- 본문 -->
+<div id="app" class="hide">
+  <header class="top">
+    <div class="top__row">
+      <img class="sym" src="/mgrm-symbol.svg" alt="맹그라미">
+      <div class="top__t"><b id="tTitle"></b><span id="tSub"></span></div>
+      <span class="state" id="tState"></span>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="시안"></nav>
+  </header>
+  <main id="main"></main>
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<!-- 크게 보기 -->
+<div class="viewer hide" id="viewer" role="dialog" aria-modal="true" aria-label="장면 크게 보기">
+  <div class="vbar">
+    <button class="btn sm" type="button" onclick="closeView()">닫기</button>
+    <b id="vTitle"></b>
+    <span class="cnt" id="vCnt"></span>
+  </div>
+  <div class="vbody">
+    <div class="vleft">
+      <div class="vstage">
+        <div class="vmedia" id="vMedia"></div>
+        <button class="nav l" type="button" id="vPrev" aria-label="이전 장면" onclick="step(-1)">‹</button>
+        <button class="nav r" type="button" id="vNext" aria-label="다음 장면" onclick="step(1)">›</button>
+      </div>
+      <div class="vtools" id="vTools"></div>
+    </div>
+    <aside class="vside" id="vSide"></aside>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const KEY = (location.pathname.match(/^\/s\/([a-z0-9]{6,16})$/) || [])[1] || new URLSearchParams(location.search).get('p') || '';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = {   // 사파리 개인 정보 보호 모드 등에서 저장이 막혀도 페이지는 돌아가게
+  get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+  set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} },
+};
+const ERR = {
+  none: '링크를 찾을 수 없어요. 받으신 주소를 다시 확인해 주세요.',
+  off: '지금은 닫혀 있는 페이지예요. 맹그라미에 문의해 주세요.',
+  expired: '확인 기간이 지났어요. 맹그라미에 문의해 주세요.',
+  pw: '비밀번호가 맞지 않아요.',
+  pwlock: '비밀번호를 여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.',
+  locked: '이미 승인되어 의견을 더 남길 수 없어요.',
+  folder: '시안 파일을 불러오지 못했어요. 맹그라미에 알려 주세요.',
+  who: '이름과 소속을 적어 주세요.',
+  empty: '내용을 적어 주세요.',
+  variant: '시안을 골라 주세요.',
+  scene: '장면을 찾지 못했어요. 새로고침해 주세요.',
+  notmine: '내가 남긴 의견만 지울 수 있어요.',
+  full: '의견이 너무 많아 더 받을 수 없어요. 맹그라미에 문의해 주세요.',
+};
+const errText = (r) => (r && r.nas === 'down') ? '지금 서버에 연결할 수 없어요. 잠시 뒤에 다시 해 주세요.' : (ERR[r && r.error] || '문제가 생겼어요. 잠시 뒤에 다시 해 주세요.');
+
+let PW = LS.get('prop:' + KEY + ':pw'), D = null, TAB = '', VIEW = null, MODE = 'video';
+let TOK = LS.get('prop:tok');
+if (!TOK) { TOK = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''); LS.set('prop:tok', TOK); }
+const mine = () => { try { return JSON.parse(LS.get('prop:' + KEY + ':mine') || '[]'); } catch { return []; } };
+const addMine = (id) => LS.set('prop:' + KEY + ':mine', JSON.stringify(mine().concat(id).slice(-500)));
+const WHO = { get name() { return (D && D.me && D.me.name) || LS.get('prop:name'); }, get org() { return (D && D.me && D.me.org) || LS.get('prop:org'); } };
+
+async function api(action, body) {
+  let r;
+  try {
+    const res = await fetch('/api/public', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify(Object.assign({ action, p: KEY, pw: PW }, body || {})) });
+    r = await res.json();
+  } catch { r = { ok: false, nas: 'down' }; }
+  return r;
+}
+let tt = null;
+function toast(t, bad) { const el = $('toast'); el.textContent = t; el.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(() => { el.className = 'toast' + (bad ? ' bad' : ''); }, 2600); }
+
+/* ───────── 들어가기 */
+async function start() {
+  if (!KEY) { $('gSub').textContent = ERR.none; return; }
+  const m = await api('proposal.meta');
+  if (!m.ok) { $('gTitle').textContent = m.title || '시안 확인'; $('gSub').textContent = errText(m); return; }
+  $('gTitle').textContent = m.title || '시안 확인';
+  $('gSub').textContent = (m.client ? m.client + ' · ' : '') + '맹그라미가 보내드린 시안 확인 페이지예요.';
+  document.title = `${m.title} · 시안 확인`;
+  if (!m.need) return open();
+  if (PW) { const ok = await open(true); if (ok) return; }
+  $('gForm').classList.remove('hide');
+  $('gPw').focus();
+}
+$('gForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  PW = $('gPw').value.trim();
+  $('gBtn').disabled = true; $('gMsg').textContent = '';
+  await open();
+  $('gBtn').disabled = false;
+});
+async function open(quiet) {
+  const r = await api('proposal.open');
+  if (!r.ok) {
+    if (r.error === 'pw' || r.error === 'pwlock') LS.set('prop:' + KEY + ':pw', '');
+    if (!quiet) { $('gForm').classList.remove('hide'); $('gMsg').textContent = errText(r); }
+    return false;
+  }
+  LS.set('prop:' + KEY + ':pw', PW);
+  D = r;
+  if (!TAB || (TAB !== 'ok' && !D.variants.some((v) => v.id === TAB))) TAB = (D.variants[0] || {}).id || 'ok';
+  $('gate').classList.add('hide'); $('app').classList.remove('hide');
+  render();
+  return true;
+}
+async function reload() { const r = await api('proposal.open'); if (r.ok) { D = r; render(); if (VIEW) drawView(); } return r; }
+
+/* ───────── 화면 */
+const vOf = (id) => D.variants.find((v) => v.id === id);
+const cOf = (vid, sid) => D.comments.filter((c) => c.variant === vid && c.scene === sid);
+function render() {
+  $('tTitle').textContent = D.title;
+  $('tSub').textContent = [D.client, D.until ? `${D.until.slice(5).replace('-', '/')}까지 확인` : ''].filter(Boolean).join(' · ');
+  const st = $('tState');
+  st.textContent = D.locked ? `${D.approval.label} 승인 완료` : '확인 중';
+  st.className = 'state' + (D.locked ? ' ok' : '');
+  const general = D.comments.filter((c) => !c.scene).length;
+  $('tabs').innerHTML = D.variants.map((v) => `<button type="button" class="tab${v.id === TAB ? ' on' : ''}" onclick="setTab(${esc(JSON.stringify(v.id))})">${esc(v.label)}${v.sub ? `<small>${esc(v.sub)}</small>` : ''}</button>`).join('')
+    + `<button type="button" class="tab${TAB === 'ok' ? ' on' : ''}" onclick="setTab('ok')">의견 · 승인${D.locked ? '' : general ? `<em>${general}</em>` : ''}<small>${D.locked ? '승인 완료' : '진행할 시안 고르기'}</small></button>`;
+  $('main').innerHTML = TAB === 'ok' ? okHtml() : gridHtml(vOf(TAB));
+  $('foot').innerHTML = `주식회사 맹그라미 · 미디어 콘텐츠 그룹${D.contact ? `<br>문의 ${esc(D.contact)}` : ''}`;
+  bindOk();
+}
+window.setTab = (t) => { TAB = t; render(); window.scrollTo({ top: 0 }); };
+
+function gridHtml(v) {
+  if (!v) return `<div class="empty">아직 올라온 시안이 없어요.</div>`;
+  const nm = v.scenes.filter((s) => s.video).length;
+  return (D.note ? `<div class="note">${esc(D.note)}</div>` : '')
+    + `<div class="lead"><h2>${esc(v.label)}${v.sub ? ` <span class="dim" style="font-weight:400;font-size:15px">${esc(v.sub)}</span>` : ''}</h2>
+       <span>장면 ${v.scenes.length}개${nm ? ` · 움직임 미리보기 ${nm}개` : ''} · 장면을 누르면 크게 보고 의견을 남길 수 있어요</span></div>`
+    + (v.scenes.length ? `<div class="grid">${v.scenes.map((s, i) => {
+      const n = cOf(v.id, s.id).length;
+      return `<button type="button" class="card" onclick="openView(${esc(JSON.stringify(v.id))}, ${i})">
+        <div class="thumb">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy" decoding="async">` : `<video src="${esc(s.video)}#t=0.1" muted playsinline preload="metadata"></video>`}
+          ${s.video ? '<span class="mv">움직임</span>' : ''}${n ? `<span class="cm">의견 ${n}</span>` : ''}</div>
+        <div class="cap"><span class="no">${esc(s.no)}</span><span class="nm">${esc(s.name)}</span></div></button>`; }).join('')}</div>`
+      : `<div class="empty">이 시안에는 아직 장면이 없어요.</div>`);
+}
+
+/* ───────── 크게 보기 */
+window.openView = (vid, i) => { VIEW = { v: vid, i }; MODE = 'video'; $('viewer').classList.remove('hide'); document.body.style.overflow = 'hidden'; drawView(); };
+window.closeView = () => { VIEW = null; $('vMedia').innerHTML = ''; $('viewer').classList.add('hide'); document.body.style.overflow = ''; render(); };
+window.step = (d) => { const v = vOf(VIEW.v); const n = VIEW.i + d; if (n < 0 || n >= v.scenes.length) return; VIEW.i = n; MODE = 'video'; drawView(); };
+window.setMode = (m) => { MODE = m; drawView(); };
+function drawView() {
+  const v = vOf(VIEW.v); if (!v) return closeView();
+  const s = v.scenes[VIEW.i]; if (!s) return closeView();
+  $('vTitle').textContent = `${v.label} · ${s.no ? s.no + ' ' : ''}${s.name}`;
+  $('vCnt').textContent = `${VIEW.i + 1} / ${v.scenes.length}`;
+  $('vPrev').disabled = VIEW.i === 0; $('vNext').disabled = VIEW.i === v.scenes.length - 1;
+  const useVideo = s.video && (MODE === 'video' || !s.img);
+  const media = $('vMedia');
+  const want = useVideo ? s.video : s.img;
+  if (media.dataset.src !== want) {
+    media.dataset.src = want;
+    media.innerHTML = useVideo
+      ? `<video src="${esc(s.video)}" ${s.img ? `poster="${esc(s.img)}"` : ''} autoplay muted loop playsinline preload="auto"></video>`
+      : `<img src="${esc(s.img)}" alt="${esc(s.name)}">`;
+    const vd = media.querySelector('video');
+    if (vd) { vd.addEventListener('click', () => (vd.paused ? vd.play() : vd.pause())); vd.play().catch(() => {}); }
+  }
+  $('vTools').innerHTML = (s.video && s.img ? `<div class="seg"><button type="button" class="${useVideo ? 'on' : ''}" onclick="setMode('video')">움직임</button><button type="button" class="${useVideo ? '' : 'on'}" onclick="setMode('img')">정지 화면</button></div>` : '')
+    + (useVideo ? '<span class="dim" style="font-size:12.5px">화면을 누르면 멈추거나 다시 재생돼요</span>' : '');
+  const list = cOf(v.id, s.id);
+  $('vSide').innerHTML = `<h3>이 장면 의견 <span class="dim" style="font-weight:400">${list.length}</span></h3>
+    <div class="clist">${list.map(cmtHtml).join('') || '<div class="dim" style="font-size:13.5px">아직 의견이 없어요.</div>'}</div>
+    ${D.locked ? lockedHtml() : formHtml('scene')}`;
+  bindForm('scene', { variant: v.id, scene: s.id });
+}
+function cmtHtml(c, where) {
+  const my = mine().includes(c.id) && !D.locked;
+  return `<div class="cmt">${where || ''}<div class="h"><b>${esc(c.name)}</b><span>${esc(c.org)}</span><span class="at">${esc(c.at.slice(5).replace('-', '/'))}</span>
+    ${my ? `<button class="del" type="button" onclick="delCmt(${c.id})">지우기</button>` : ''}</div><div class="tx">${esc(c.text)}</div></div>`;
+}
+const lockedHtml = () => `<div class="locked">${esc(D.approval.label)} 승인이 끝나 의견을 더 남길 수 없어요. 바꿀 내용이 있으면 맹그라미로 연락해 주세요.</div>`;
+function whoHtml(id) {
+  return WHO.name && WHO.org
+    ? `<div class="wholine">작성자 <b>${esc(WHO.name)}</b> · ${esc(WHO.org)} <button type="button" class="link" onclick="editWho()">바꾸기</button></div>`
+    : `<div class="who"><input id="${id}Name" placeholder="이름" maxlength="40" autocomplete="name"><input id="${id}Org" placeholder="소속" maxlength="60" autocomplete="organization"></div>`;
+}
+function formHtml(id, ph) {
+  return `<form class="form" id="${id}F">${whoHtml(id)}
+    <textarea id="${id}T" maxlength="2000" placeholder="${esc(ph || '이 장면에 대한 의견을 적어 주세요')}"></textarea>
+    <div style="display:flex;gap:8px;align-items:center"><span class="fmsg" id="${id}M" style="flex:1"></span><button class="btn pri" type="submit">의견 남기기</button></div></form>`;
+}
+window.editWho = () => { LS.set('prop:name', ''); LS.set('prop:org', ''); if (D.me) D.me = null; VIEW ? drawView() : render(); };
+/** 이름·소속 확인 (입력칸이 있으면 저장) */
+function takeWho(id) {
+  const n = $(id + 'Name'), o = $(id + 'Org');
+  if (n && o) { LS.set('prop:name', n.value.trim().slice(0, 40)); LS.set('prop:org', o.value.trim().slice(0, 60)); }
+  return WHO.name && WHO.org;
+}
+function bindForm(id, where) {
+  const f = $(id + 'F'); if (!f) return;
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $(id + 'M'), t = $(id + 'T').value.trim();
+    msg.textContent = '';
+    if (!takeWho(id)) { msg.textContent = ERR.who; return; }
+    if (!t) { msg.textContent = ERR.empty; return; }
+    const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+    const r = await api('proposal.comment', Object.assign({ name: WHO.name, org: WHO.org, text: t, tok: TOK }, where));
+    btn.disabled = false;
+    if (!r.ok) { msg.textContent = errText(r); if (r.error === 'locked') reload(); return; }
+    addMine(r.id); toast('의견을 남겼어요.');
+    await reload();
+  });
+}
+window.delCmt = async (id) => {
+  if (!confirm('이 의견을 지울까요?')) return;
+  const r = await api('proposal.delete', { id, tok: TOK });
+  if (!r.ok) return toast(errText(r), true);
+  toast('지웠어요.'); reload();
+};
+document.addEventListener('keydown', (e) => {
+  if (!VIEW || /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
+  if (e.key === 'Escape') closeView();
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'ArrowRight') step(1);
+});
+(() => {   // 휴대폰: 그림을 옆으로 밀어 넘기기
+  let x0 = null, y0 = 0;
+  const st = document.querySelector('.vstage');
+  st.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  st.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+
+/* ───────── 의견 · 승인 */
+let PICK = '';
+function okHtml() {
+  const general = D.comments.filter((c) => !c.scene);
+  const sceneCm = D.comments.filter((c) => c.scene);
+  const where = (c) => { const v = vOf(c.variant), i = v ? v.scenes.findIndex((s) => s.id === c.scene) : -1, s = i >= 0 ? v.scenes[i] : null;
+    return s ? `<div class="where" onclick="openView(${esc(JSON.stringify(v.id))}, ${i})">${esc(v.label)} · ${esc(s.no)} ${esc(s.name)}</div>` : ''; };
+  const approve = D.locked
+    ? `<div class="done"><div class="k">승인 완료</div><div class="v">${esc(D.approval.label)}${(vOf(D.approval.variant) || {}).sub ? ` <span style="font-weight:400;font-size:16px" class="dim">${esc(vOf(D.approval.variant).sub)}</span>` : ''}</div>
+        <table><tr><td>승인한 분</td><td>${esc(D.approval.name)} · ${esc(D.approval.org)}</td></tr><tr><td>승인 일시</td><td class="mono">${esc(D.approval.at)}</td></tr>
+        ${D.approval.memo ? `<tr><td>남긴 말</td><td style="white-space:pre-wrap">${esc(D.approval.memo)}</td></tr>` : ''}</table>
+        <p>승인이 끝나 이 페이지는 더 고칠 수 없어요. 바꿀 내용이 있으면 맹그라미로 연락해 주세요${D.contact ? ` (${esc(D.contact)})` : ''}.</p></div>`
+    : `<div class="sec"><h3>진행할 시안 승인</h3>
+        <p class="lead2">진행할 시안을 하나 고르고 승인해 주세요. 승인하면 맹그라미에 바로 전달되고, 이 페이지의 의견 쓰기도 함께 닫혀요.</p>
+        <div class="picks">${D.variants.map((v) => `<label class="pick${PICK === v.id ? ' on' : ''}"><input type="radio" name="pick" value="${esc(v.id)}"${PICK === v.id ? ' checked' : ''}>
+          <div class="thumb">${v.scenes[0] && v.scenes[0].thumb ? `<img src="${esc(v.scenes[0].thumb)}" alt="" loading="lazy">` : ''}</div>
+          <div class="pl">${esc(v.label)}${v.sub ? `<small>${esc(v.sub)}</small>` : ''}</div></label>`).join('')}</div>
+        <form class="form" id="apF">${whoHtml('ap')}
+          <textarea id="apT" maxlength="1000" placeholder="함께 전할 말 (선택)" style="min-height:64px"></textarea>
+          <label class="agree"><input type="checkbox" id="apC"><span>고른 시안으로 디자인을 진행하는 것에 동의합니다.</span></label>
+          <div style="display:flex;gap:8px;align-items:center"><span class="fmsg" id="apM" style="flex:1"></span><button class="btn pri" type="submit" id="apB">승인하기</button></div></form></div>`;
+  return `<div class="wrap2"><div>${approve}</div>
+    <div><div class="sec"><h3>전체 의견</h3><p class="lead2">시안 전반에 대한 의견을 자유롭게 남겨 주세요.</p>
+      <div class="clist">${general.map((c) => cmtHtml(c)).join('') || '<div class="dim" style="font-size:13.5px">아직 의견이 없어요.</div>'}</div>
+      ${D.locked ? '' : formHtml('gen', '전체 의견을 적어 주세요')}</div>
+    ${sceneCm.length ? `<div class="sec"><h3>장면 의견 모아 보기 <span class="dim" style="font-weight:400;font-size:14px">${sceneCm.length}</span></h3>
+      <p class="lead2">장면 이름을 누르면 그 장면으로 가요.</p>
+      ${D.variants.map((v) => { const l = sceneCm.filter((c) => c.variant === v.id).sort((a, b) => a.scene.localeCompare(b.scene, 'ko', { numeric: true }));
+        return l.length ? `<div class="grp"><b>${esc(v.label)}</b><div class="clist">${l.map((c) => cmtHtml(c, where(c))).join('')}</div></div>` : ''; }).join('')}</div>` : ''}</div></div>`;
+}
+function bindOk() {
+  if (TAB !== 'ok') return;
+  bindForm('gen', { variant: '', scene: '' });
+  document.querySelectorAll('input[name=pick]').forEach((el) => el.addEventListener('change', () => {
+    PICK = el.value; document.querySelectorAll('.pick').forEach((p) => p.classList.toggle('on', p.querySelector('input').value === PICK)); }));
+  const f = $('apF'); if (!f) return;
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('apM'); msg.textContent = '';
+    if (!PICK) { msg.textContent = '진행할 시안을 골라 주세요.'; return; }
+    if (!takeWho('ap')) { msg.textContent = ERR.who; return; }
+    if (!$('apC').checked) { msg.textContent = '동의에 체크해 주세요.'; return; }
+    const v = vOf(PICK);
+    if (!confirm(`${v.label}${v.sub ? ` (${v.sub})` : ''}으로 승인할까요?\n승인하면 이 페이지는 더 고칠 수 없어요.`)) return;
+    $('apB').disabled = true;
+    const r = await api('proposal.approve', { variant: PICK, name: WHO.name, org: WHO.org, memo: $('apT').value.trim() });
+    $('apB').disabled = false;
+    if (!r.ok) { msg.textContent = errText(r); if (r.error === 'locked') reload(); return; }
+    toast('승인했어요. 감사합니다.');
+    await reload(); window.scrollTo({ top: 0 });
+  });
+}
+
+start();
+</script>
+</body>
+</html>

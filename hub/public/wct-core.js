@@ -781,6 +781,12 @@ function projectDecide(p, D, take) {
       .slice(0, 2).forEach((r) => out.push({ k: 'rev', kn: '리뷰', t: `리뷰 '${r.title} ${r.ver}' 을 이 프로젝트에 연결할까요?`, s: `리뷰 키 ${r.key}`, go: { t: '연결', link: r.key } }));
   }
   if (take && take.unread) out.push({ k: 'take', kn: '테이크', t: `테이크 체크 새 코멘트 ${take.unread}개`, s: take.title, go: { t: '열기', tab: 'take' } });
+  // 시안 확인 (1.33.0)
+  ((D.proposals || {}).links || []).filter((x) => x.projectId === p.id).forEach((x) => {
+    if (x.approval && !x.approval.read) out.push({ k: 'rev', kn: '시안', t: `'${x.title}' ${x.approval.label} 승인됐어요`, s: `${x.approval.name} · ${x.approval.org} · ${x.approval.at}`, go: { t: '보기', tab: 'prop' } });
+    if (x.unread) out.push({ k: 'rev', kn: '시안', t: `시안 새 의견 ${x.unread}개`, s: x.title, go: { t: '의견 보기', tab: 'prop' } });
+    if (x.active && !x.approval && x.state === 'expired') out.push({ k: 'rev', kn: '시안', t: `'${x.title}' 시안 확인 링크가 만료됐어요 (${x.until})`, s: '연장하거나 닫아 주세요', go: { t: '편집', tab: 'prop' } });
+  });
   // 예산
   const M = projMoney(p, D), dd = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
   M.sales.filter((x) => x.status === '발행예정' && x.date && dd(t0, x.date) <= 3).forEach((x) =>
