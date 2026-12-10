@@ -20,6 +20,8 @@
                                               → 1. 의뢰/<프로젝트 폴더>/20_IN/28_INBOX_수신함/<날짜>_<보낸사람>/
     14. 리뷰·납품을 프로젝트 폴더에서 (1.31.0) 의뢰 폴더 40_OUT/41_REVIEW → Web/review/<코드> 바로가기(심볼릭 링크)로 NAS 웹 서버가 그대로 재생
                                               의뢰 폴더 40_OUT/43_DELIVERY → 납품 페이지 1회용 주소 (링크 'prj:<경로>') · 예전 Web/review·Web/delivery 도 그대로
+    15. 구글 연락처 양방향 (1.32.0)           허브 연락처(사람) ↔ 회사 구글 계정 연락처('맹그라미 허브' 라벨) → 아이폰·안드로이드
+                                              관리 콘솔 도메인 전체 위임에 https://www.googleapis.com/auth/contacts 범위 추가 필요
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -35,7 +37,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.31.0';
+const VERSION = 'hub-store 1.32.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -98,6 +100,8 @@ const SHEETS = {
   '프로젝트기록': ['ID', '프로젝트ID', '시각', '누가', '종류', '내용'],
   // 연락처 · 사람 (1.27.0) — 회사가 아는 모든 사람을 한 번씩. 프리랜서(인력)·거래처 담당·테이크 체크 명단과 이어 둠
   '사람':         ['ID', '이름', '소속', '전화', '메일', '거래처ID', '인력ID', '메모', '등록일'],
+  // 구글 연락처 연결 (1.32.0) — 허브 사람 ↔ 구글 연락처 리소스. 상태 '구글삭제' = 폰에서 지움 (다시 넣지 않음)
+  '구글연락처':   ['사람ID', '리소스', 'etag', '해시', '구글해시', '상태', '시각'],
   // 프로젝트마다 연결된 사람 (쪽: 클라이언트 | 스태프)
   '프로젝트사람': ['ID', '프로젝트ID', '사람ID', '맡은일', '쪽', '등록일'],
   '회차':   ['ID', '프로젝트ID', '회차', '날짜', '장소', '주소', '집합', '내용', '상태', '등록일', '장비'],
@@ -3139,6 +3143,176 @@ const PRJF = (() => {
   return { dir, link, videos, files, abs, label, SUB };
 })();
 
+/* ══════════════════════════════════════════ 구글 연락처 양방향 (1.32.0)
+   회사 구글 계정(설정 '계산서이메일' — 보통 wlsdnr601@mgrm.kr) 연락처 ↔ 허브 연락처(사람)
+   · 허브 → 구글: 전화·메일이 있는 사람을 '맹그라미 허브' 라벨로 넣고 고침 (허브에서 지우면 구글에서도 지움)
+   · 구글 → 허브: 폰·구글에서 새로 넣거나 고친 연락처를 허브로 (같은 전화·이름이면 새로 만들지 않고 이어 붙임)
+   · 둘 다 고쳤으면 구글(폰) 쪽이 이김 · 폰에서 지운 연락처는 허브에 남기고 다시 넣지 않음
+   · 전화·메일이 여러 개면 첫 번째만 주고받고 나머지는 구글에 그대로 둠
+   15분마다 + 허브에서 사람을 고친 뒤 10초 + 연락처 화면 '지금 동기화'. 구글 관리 콘솔 도메인 전체 위임에 contacts 범위가 있어야 함 */
+const GCONTACTS = (() => {
+  const SCOPE = 'https://www.googleapis.com/auth/contacts';
+  const API = process.env.PEOPLE_API || 'https://people.googleapis.com/v1/';
+  const GROUP = process.env.GCONTACT_GROUP || '맹그라미 허브';
+  const FIELDS = 'names,phoneNumbers,emailAddresses,organizations,biographies,metadata,memberships';
+  const st = { on: false, last: '', error: '', pulled: 0, pushed: 0, busy: null, timer: null };
+  const user_ = () => String(cfgGet_('계산서이메일') || COMPANY_DEFAULT['계산서이메일'] || '').trim();
+  const N = (v) => String(v == null ? '' : v).normalize('NFC').trim();
+  const digits = (v) => String(v || '').replace(/[^0-9]/g, '');
+  const nk = (v) => N(v).replace(/\s+/g, '').toLowerCase();
+  const hash = (o) => crypto.createHash('sha1').update(JSON.stringify([N(o.name), N(o.org), digits(o.phone), N(o.email).toLowerCase(), N(o.memo)])).digest('hex').slice(0, 16);
+  const fromHub = (r) => ({ name: N(r['이름']), org: N(r['소속']), phone: N(r['전화']), email: N(r['메일']), memo: N(r['메모']) });
+  function fromG(p) {
+    const f = (a, k) => (Array.isArray(a) && a.length ? N(a[0][k]) : '');
+    const nm = Array.isArray(p.names) && p.names.length ? N(p.names[0].unstructuredName || p.names[0].displayName
+      || [p.names[0].familyName, p.names[0].givenName].filter(Boolean).join('')) : '';
+    return { name: nm, org: f(p.organizations, 'name'), phone: f(p.phoneNumbers, 'value'), email: f(p.emailAddresses, 'value'), memo: f(p.biographies, 'value') };
+  }
+  const worth = (o) => o.name && (digits(o.phone).length >= 7 || o.email);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function g(method, p, body) {
+    const t = await GCAL.tokenFor(SCOPE, user_());
+    const res = await fetch(API + p, { method, headers: Object.assign({ Authorization: 'Bearer ' + t }, body ? { 'Content-Type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined });
+    const j = await res.json().catch(() => ({}));
+    if (res.status >= 300) { const e = new Error((j.error && j.error.message) || ('HTTP ' + res.status)); e.status = res.status; e.code = j.error && j.error.status; throw e; }
+    return j;
+  }
+  let groupRn = '';
+  async function group_() {
+    if (groupRn) return groupRn;
+    const j = await g('GET', 'contactGroups?pageSize=200');
+    const hit = (j.contactGroups || []).find((x) => x.name === GROUP || x.formattedName === GROUP);
+    groupRn = hit ? hit.resourceName : (await g('POST', 'contactGroups', { contactGroup: { name: GROUP } })).resourceName;
+    return groupRn;
+  }
+  /** 첫 번째 칸만 바꾸고 나머지(두 번째 전화 등)는 그대로 */
+  function merge_(gp, o) {
+    const one = (arr, val, mk) => { const a = Array.isArray(arr) ? arr.slice() : []; if (!val) return a.slice(1); if (a.length) a[0] = Object.assign({}, a[0], mk(val)); else a.push(mk(val)); return a; };
+    return { etag: gp.etag,
+      names: [{ unstructuredName: o.name }],
+      organizations: one(gp.organizations, o.org, (v) => ({ name: v })),
+      phoneNumbers: one(gp.phoneNumbers, o.phone, (v) => ({ value: v })),
+      emailAddresses: one(gp.emailAddresses, o.email, (v) => ({ value: v })),
+      biographies: o.memo ? [{ value: o.memo, contentType: 'TEXT_PLAIN' }] : [] };
+  }
+  const maps = () => rows_('구글연락처');
+  const save = (fn) => tx_(() => { fn(); return { ok: true }; });
+
+  async function run(force) {
+    if (!GCAL.ready() || !user_()) { st.on = false; st.error = '구글 연동(서비스 계정)이 없어요.'; return { ok: false, error: st.error }; }
+    let pulled = 0, pushed = 0;
+    try {
+      const grp = await group_();
+      /* ① 구글 → 허브 (바뀐 것만: syncToken) */
+      let token = force === 'full' ? '' : String(cfgGet_('구글연락처토큰') || ''), page = '', next = '';
+      const changed = [];
+      for (let i = 0; i < 50; i++) {
+        let j;
+        try {
+          j = await g('GET', `people/me/connections?pageSize=1000&personFields=${FIELDS}&requestSyncToken=true`
+            + (token ? '&syncToken=' + encodeURIComponent(token) : '') + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+        } catch (e) {
+          if (token && (e.status === 410 || e.status === 400)) { token = ''; page = ''; changed.length = 0; continue; }   // 토큰 만료 → 처음부터
+          throw e;
+        }
+        (j.connections || []).forEach((p) => changed.push(p));
+        page = j.nextPageToken || ''; next = j.nextSyncToken || next;
+        if (!page) break;
+      }
+      save(() => {
+        const ppl = rows_('사람');
+        for (const p of changed) {
+          const rn = String(p.resourceName || '');
+          let m = maps().find((x) => String(x['리소스']) === rn);
+          if (p.metadata && p.metadata.deleted) { if (m) patch_(m, { '상태': '구글삭제', '시각': nowStr_() }); continue; }
+          const o = fromG(p), gh = hash(o);
+          if (m) {
+            if (String(m['구글해시']) === gh) { patch_(m, { 'etag': p.etag || m['etag'] }); continue; }
+            const r = byId_('사람', m['사람ID']);
+            if (!r) continue;                                              // 허브에서 지운 사람 — 아래 ②에서 구글 것도 지움
+            if (!o.name) continue;
+            patch_(r, { '이름': o.name, '소속': o.org, '전화': o.phone, '메일': o.email, '메모': o.memo });
+            patch_(m, { '해시': gh, '구글해시': gh, 'etag': p.etag || '', '상태': '', '시각': nowStr_() });
+            pulled++;
+            continue;
+          }
+          if (!worth(o)) continue;
+          // 새 구글 연락처 → 허브. 같은 전화 · (이름+소속) 이 있으면 이어 붙임
+          const mapped = new Set(maps().map((x) => Number(x['사람ID'])));
+          let r = ppl.find((x) => !mapped.has(Number(x['ID'])) && digits(o.phone).length >= 7 && digits(x['전화']) === digits(o.phone))
+            || ppl.find((x) => !mapped.has(Number(x['ID'])) && nk(x['이름']) === nk(o.name) && (!o.org || !N(x['소속']) || nk(x['소속']) === nk(o.org)));
+          if (r) {
+            const fill = {}; [['소속', o.org], ['전화', o.phone], ['메일', o.email], ['메모', o.memo]].forEach(([k, v]) => { if (v && !N(r[k])) fill[k] = v; });
+            if (Object.keys(fill).length) patch_(r, fill);
+          } else {
+            const id = nextId_('사람');
+            append_('사람', { 'ID': id, '이름': o.name, '소속': o.org, '전화': o.phone, '메일': o.email, '거래처ID': '', '인력ID': '', '메모': o.memo, '등록일': nowStr_() });
+            r = byId_('사람', id); ppl.push(r);
+          }
+          const hh = hash(fromHub(r));
+          append_('구글연락처', { '사람ID': Number(r['ID']), '리소스': rn, 'etag': p.etag || '', '해시': hh === gh ? gh : '', '구글해시': gh, '상태': '', '시각': nowStr_() });
+          pulled++;
+        }
+        if (next) cfgSet_('구글연락처토큰', next);
+      });
+      /* ② 허브 → 구글 */
+      const people = rows_('사람');
+      const alive = new Set(people.map((r) => Number(r['ID'])));
+      for (const m of maps().slice()) {                                  // 허브에서 지운 사람 → 구글에서도 지움
+        if (alive.has(Number(m['사람ID'])) || m['상태'] === '구글삭제') continue;
+        try { await g('DELETE', `${m['리소스']}:deleteContact`); } catch (e) { if (e.status !== 404) throw e; }
+        save(() => remove_(m)); pushed++; await sleep(350);
+      }
+      for (const r of people) {
+        const o = fromHub(r), h = hash(o);
+        const m = maps().find((x) => Number(x['사람ID']) === Number(r['ID']));
+        if (m && (m['상태'] === '구글삭제' || String(m['해시']) === h)) continue;
+        if (!m && !worth(o)) continue;
+        if (pushed >= 200) break;                                         // 한 번에 너무 많이 쓰지 않기 (다음 차례에 이어서)
+        if (!m) {
+          const p = await g('POST', `people:createContact?personFields=${FIELDS}`, Object.assign(merge_({}, o), { etag: undefined,
+            memberships: [{ contactGroupMembership: { contactGroupResourceName: grp } }] }));
+          save(() => append_('구글연락처', { '사람ID': Number(r['ID']), '리소스': p.resourceName, 'etag': p.etag || '', '해시': h, '구글해시': hash(fromG(p)), '상태': '', '시각': nowStr_() }));
+        } else {
+          let p;
+          try {
+            const cur = await g('GET', `${m['리소스']}?personFields=${FIELDS}`);
+            p = await g('PATCH', `${m['리소스']}:updateContact?updatePersonFields=names,organizations,phoneNumbers,emailAddresses,biographies&personFields=${FIELDS}`, merge_(cur, o));
+          } catch (e) {
+            if (e.status !== 404) throw e;                                 // 구글에서 이미 없어짐 → 다시 만들지 않음 (폰에서 지운 것)
+            save(() => patch_(m, { '상태': '구글삭제', '시각': nowStr_() })); continue;
+          }
+          save(() => patch_(m, { 'etag': p.etag || '', '해시': h, '구글해시': hash(fromG(p)), '시각': nowStr_() }));
+        }
+        pushed++; await sleep(350);
+      }
+      st.on = true; st.error = ''; st.last = nowStr_(); st.pulled = pulled; st.pushed = pushed;
+      return { ok: true, pulled, pushed };
+    } catch (e) {
+      st.on = false; st.last = nowStr_();
+      const t = String(e.code || '') + ' ' + e.message;
+      st.error = /unauthorized_client|access_denied|invalid_grant|invalid_scope/i.test(t)
+        ? "관리 콘솔 '도메인 전체 위임'에 연락처 권한(https://www.googleapis.com/auth/contacts)이 아직 없어요."
+        : /has not been used|is disabled|SERVICE_DISABLED|accessNotConfigured/i.test(t) ? '구글 클라우드에서 People API 를 아직 켜지 않았어요.' : String(e.message || e);
+      return { ok: false, error: st.error, pulled, pushed };
+    }
+  }
+  function tick(force) {
+    if (st.busy) return st.busy;
+    st.busy = run(force).finally(() => { st.busy = null; });
+    return st.busy;
+  }
+  /** 허브에서 사람을 고치면 10초 뒤 한 번 */
+  function later() { clearTimeout(st.timer); st.timer = setTimeout(() => tick(false).catch(() => {}), 10e3); }
+  const status = () => ({ on: st.on, last: st.last, error: st.error, pulled: st.pulled, pushed: st.pushed, account: user_(), group: GROUP,
+    linked: maps().filter((m) => m['상태'] !== '구글삭제').length, busy: !!st.busy });
+  setTimeout(() => tick(false).catch(() => {}), 90e3);
+  setInterval(() => tick(false).catch(() => {}), 15 * 60e3);
+  return { tick, later, status };
+})();
+
 const INBOX = (() => {
   const SUB = process.env.INBOX_SUB || '20_IN/28_INBOX_수신함';
   const MAX_FILE = Number(process.env.INBOX_MAX_GB || 200) * 1024 ** 3;   // 파일 하나 최대 (기본 200GB)
@@ -4477,6 +4651,9 @@ async function rpc_(b) {
     if (a !== 'taxdoc.status') log_(who.user, role, a, b._ip, r && r.ok);
     return r;
   }
+  if (a === 'contacts.sync') {                                    // 구글 연락처 지금 동기화 (관리자만 — PD_ALLOWED 에 없음)
+    try { return await GCONTACTS.tick(b.full ? 'full' : true); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  }
   if (a === 'taxmail.check') {
     try { return await TAXMAIL.tick(true); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   }
@@ -4491,6 +4668,8 @@ async function rpc_(b) {
   const res = READ_ONLY.includes(a) ? run() : tx_(run);
   // 프로젝트·작업이 바뀌면 캘린더를 뒤에서 조용히 맞춥니다 (직접 연동일 때만)
   if (res && res.ok && /^(project|task|folder|shoot|payment|payroll|wht)\./.test(a) && a !== 'folder.list' && a !== 'shoot.gear') GCAL.later();
+  // 연락처가 바뀌면 구글 연락처도 뒤에서 맞춤 (1.32.0)
+  if (res && res.ok && /^(person\.(save|delete|add|update)|contact\.delete|vendor\.(contact|add|delete))$/.test(a)) GCONTACTS.later();
   // 신고 완료 기록·급여 저장 → 그 달 세무 자료를 MGRM-Doc 에 다시 저장 (뒤에서)
   if (res && res.ok) {
     const ym = a === 'wht.save' ? String(b.payYm || '') : (a === 'payment.markReported' || a === 'payroll.save') ? String(b.ym || '') : '';
@@ -5034,7 +5213,9 @@ function admin_(a, b, who) {
       return { ok: true };
     }
     case 'budget.link': return budgetLink_(b, who);
-    case 'person.save': case 'person.delete': case 'pp.link': case 'pp.save': case 'pp.unlink': case 'pp.take':
+    // 연락처(사람) 지우기는 contact.delete — 'person.delete' 는 위에서 원천징수 인력 지우기라 이름이 겹쳤음 (1.32.0 에서 바로잡음)
+    case 'contact.delete': return PEOPLE.admin('person.delete', b, who);
+    case 'person.save': case 'pp.link': case 'pp.save': case 'pp.unlink': case 'pp.take':
       return PEOPLE.admin(a, b, who);
     case 'project.plan': {
       const r = byId_('프로젝트', b.id);
@@ -5505,6 +5686,7 @@ function bootstrapAdmin_(who) {
     people: rows_('인력').map(mapPerson_),
     vendors: rows_('거래처').map(mapVendor_),
     persons: PEOPLE.list(),
+    gcontacts: GCONTACTS.status(),
     projPeople: PEOPLE.links(),
     uploads: INBOX.admin('upload.links', {}, who),
     quotes: rows_('견적서').map(mapQuote_),

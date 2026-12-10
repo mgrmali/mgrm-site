@@ -48,6 +48,10 @@
       </div>
       <span style="flex:1"></span><span class="dim" id="pcnt" style="font-size:12px"></span>
     </div>
+    <div class="bar" id="gcBar" style="margin-top:-4px;font-size:12px">
+      <span class="dim" id="gcTxt" style="flex:1;line-height:1.6"></span>
+      <button class="g sm" id="gcBtn">구글 연락처 지금 동기화</button>
+    </div>
     <table>
       <thead><tr><th>이름</th><th>소속</th><th>연락처</th><th class="hm">연결된 프로젝트</th></tr></thead>
       <tbody id="ptb"></tbody>
@@ -207,7 +211,17 @@ const PTAG = { '프리랜서': 'pur', '현장 스태프': 'pink', '거래처 담
 const tagsOf = (p) => (p.tags || []).map((t) => `<span class="pill ${PTAG[t] || ''}">${esc(t)}</span>`).join(' ');
 const linksOfP = (pid) => (WCT.data.projPeople || []).filter((x) => x.personId === pid)
   .map((x) => Object.assign({ p: (WCT.data.projects || []).find((q) => q.id === x.projectId) }, x)).filter((x) => x.p);
+/* 구글 연락처 양방향 (1.32.0) — 회사 구글 계정 연락처 ↔ 허브. 폰은 그 구글 계정 연락처를 켜면 같이 맞춰짐 */
+function renderGc() {
+  const g = WCT.data.gcontacts;
+  if (!g) { $('gcBar').classList.add('hide'); return; }
+  $('gcBar').classList.remove('hide');
+  $('gcTxt').innerHTML = g.on
+    ? `구글 연락처 <b>${esc(g.account)}</b> 와 맞춰져 있어요 · ${g.linked}명 · 마지막 ${esc(String(g.last).slice(5, 16))}${g.pulled || g.pushed ? ` (받음 ${g.pulled} · 보냄 ${g.pushed})` : ''}`
+    : g.error ? `<span style="color:var(--warn)">구글 연락처 동기화가 꺼져 있어요: ${esc(g.error)}</span>` : '구글 연락처와 아직 맞춰 보지 않았어요.';
+}
 function renderPeople() {
+  renderGc();
   const D = WCT.data, q = $('pq').value.trim().toLowerCase();
   const rows = (D.persons || []).filter((p) => !P.k || (p.tags || []).includes(P.k))
     .filter((p) => !q || [p.name, p.org, p.phone, p.email, p.memo].join(' ').toLowerCase().includes(q))
@@ -287,7 +301,7 @@ function showView(v) {
   $('pSave').onclick = saveP;
   $('pDel').onclick = async () => {
     if (!P.cur || !confirm(`'${P.cur.name}' 을 연락처에서 지울까요?\n프로젝트 연결도 끊겨요. (테이크 체크 명단·원천징수 기록은 그대로)`)) return;
-    try { await WCT.api('person.delete', { id: P.cur.id }); await WCT.load(true); closeP(); renderPeople(); toast('지웠어요.'); } catch (e) { toast(e.message, true); }
+    try { await WCT.api('contact.delete', { id: P.cur.id }); await WCT.load(true); closeP(); renderPeople(); toast('지웠어요.'); } catch (e) { toast(e.message, true); }
   };
   $('q').addEventListener('input', render);
   $('chips').onclick = (e) => { const c = e.target.closest('button'); if (!c) return; S.k = c.dataset.k;
@@ -299,6 +313,14 @@ function showView(v) {
     if (!confirm(`'${S.cur.company}' 거래처를 지울까요?${S.cur.envFileId ? '\n잠가 둔 계좌 정보도 같이 지워져요.' : ''}\n프로젝트·계산서 기록은 그대로 남아요.`)) return;
     try { await WCT.api('vendor.delete', { id: S.cur.id }); await WCT.load(true); render(); $('vDlg').close(); toast('지웠어요.'); }
     catch (e) { showMsg('vMsg', e.message, 'err'); }
+  };
+  $('gcBtn').onclick = async () => {
+    const bt = $('gcBtn'); bt.disabled = true; bt.textContent = '맞추는 중…';
+    try {
+      const j = await WCT.api('contacts.sync', {}).catch((e) => ({ ok: false, error: e.message }));
+      await WCT.load(true); renderPeople();
+      toast(j.ok ? `구글 연락처와 맞췄어요 · 받음 ${j.pulled} · 보냄 ${j.pushed}` : (j.error || '동기화하지 못했어요.'), !j.ok);
+    } finally { bt.disabled = false; bt.textContent = '구글 연락처 지금 동기화'; }
   };
   await WCT.loadThenRefresh(() => { render(); renderPeople(); });
   const hashOpen = () => {
