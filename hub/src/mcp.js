@@ -222,7 +222,7 @@ async function dispatch(m, env, who, req, h) {
         serverInfo: { name: 'mgrm-hub', title: '맹그라미 업무 허브', version: '1.3.0' },
         instructions: '맹그라미 업무 허브(hub.mgrm.kr)와 회사 NAS(QNAP)를 다룹니다. 날짜는 한국 시간(YYYY-MM-DD).\n'
           + '· 허브: 하루 요약 hub_today, 프로젝트 hub_projects/hub_project/hub_add_project/hub_update_project, 작업 hub_add_task/hub_update_task, '
-          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_comment/hub_delivery_files, 연락처(사람·거래처) hub_contacts, '
+          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_delete/hub_review_comment/hub_delivery_files, 연락처(사람·거래처) hub_contacts, '
           + '회사 서류 링크 hub_papers/hub_paper_link/hub_paper_set, 세무 자료를 MGRM-Doc 에 엑셀로 저장 hub_taxdoc.\n'
           + '· NAS 파일: 경로는 "공유폴더/하위/파일". 처음엔 nas_list(경로 비움)로 공유 폴더를 보세요. 찾기 nas_find, 읽기 nas_read, '
           + '텍스트 저장 nas_write, 큰 파일(PDF·워드·영상)은 작업 공간에서 nas_upload_link 로 올리고 nas_download_link 로 가져옵니다. '
@@ -389,6 +389,14 @@ const TOOLS = [
       active: { type: 'boolean' }, deliver: { type: 'boolean', description: '납품 페이지 열기' },
       deliver_note: { type: 'string' }, deliver_until: { type: 'string' }, memo: { type: 'string' } } },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+  { name: 'hub_review_delete', title: '리뷰 링크 지우기',
+    description: '리뷰 링크 하나를 허브에서 완전히 지움 — 그 리뷰의 코멘트·납품 파일 등록·납품 기록도 같이 지움. '
+      + 'with_video=true 면 공용 리뷰 폴더(Web/review)에 있고 다른 리뷰가 쓰지 않는 영상 파일도 지움(프로젝트 폴더 영상은 안 건드림). '
+      + '되돌릴 수 없으니 사용자가 지우라고 한 것만. 관리자 계정만.',
+    inputSchema: { type: 'object', required: ['key'], properties: {
+      key: { type: 'string', description: '지울 리뷰 키 (hub_reviews 의 key)' },
+      with_video: { type: 'boolean', description: '기본 false' } } },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } },
   { name: 'hub_review_comment', title: '리뷰 코멘트 처리',
     description: '코멘트 처리 완료·되돌리기, 읽음 표시. ids 는 hub_review 결과의 코멘트 id 들.',
     inputSchema: { type: 'object', required: ['ids'], properties: {
@@ -861,6 +869,16 @@ const RUN = {
     const r = await call(env, who, req, h, b);
     return r.ok ? { ok: true, key: r.key, created: !cur, link: r.link, deliveryLink: r.dlink,
       note: '링크를 클라이언트에게 보내는 건 사용자가 정해요.' } : r;
+  },
+
+  async hub_review_delete(a, env, who, req, h) {
+    const d = await load(env, who, req, h);
+    if (!d.admin) return ADMIN_ONLY;
+    const key = String(a.key || '').trim();
+    const cur = (d.rv.projects || []).find((x) => x.key === key);
+    if (!cur) return { error: `리뷰 키 ${key} 를 찾지 못했어요.` };
+    const r = await call(env, who, req, h, { action: 'review.project.delete', key, withData: true, withVideo: !!a.with_video });
+    return r.ok ? { ok: true, key, title: cur.title, version: cur.ver, videoRemoved: !!r.videoRemoved } : r;
   },
 
   async hub_review_comment(a, env, who, req, h) {
