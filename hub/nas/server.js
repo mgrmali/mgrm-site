@@ -25,6 +25,8 @@
     16. 시안 확인 (1.33.0)                    의뢰 폴더 10_PRE/14_DESIGN_시안/<차수>/<시안>/01_장면.png(+.mp4) → hub.mgrm.kr/s/<키>
                                               장면별 의견 · 전체 의견 · 최종 시안 승인(승인하면 잠김). 그림은 Web/proposal/<키> 바로가기로 NAS 웹 서버가 내보냄
     17. 작업 순서 옮기기 (1.34.0)            프로젝트 방 작업 탭에서 끌어서 순서 바꾸기 · 다른 단계(프리·프로덕션·포스트)로 옮기기 → task.order
+    18. 견적서 서버에서 만들기 (1.35.0)        Claude 커넥터 hub_quote → quote.save(render) · quote.list · quote.link
+                                              레이아웃은 허브 화면과 같은 quote-layout.js · 파일은 HubData/quote-lib/
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -40,7 +42,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.34.0';
+const VERSION = 'hub-store 1.35.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -2840,46 +2842,61 @@ const TAXMAIL = (() => {
   return { list, status, link, settle, tick, parse };
 })();
 
+/* 견적서 다음 버전·저장 폴더 — 화면 저장·Claude 커넥터(hub_quote) 모두 이 규칙 하나로 */
+function QUOTE_where_(p) {
+  const N = (x) => String(x || '').normalize('NFC');
+  const code = String(p['코드'] || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'MGRM';
+  const mine = rows_('견적서').filter((r) => Number(r['프로젝트ID']) === Number(p.ID));
+  let ver = mine.reduce((m, r) => Math.max(m, Number(r['버전']) || 0), 0);
+  const folder = N(p['폴더'] || '');
+  let base = null, dir = null, warn = '';
+  if (folder && FOLDER.ready()) {
+    base = realPath_(FOLDER.ROOT, folder);
+    if (base) {
+      dir = realPath_(FOLDER.ROOT, folder + '/00_ADMIN/01_CONTRACT_견적계약');
+      if (dir) {
+        const head = `${code}_견적서_v`;
+        try { fs.readdirSync(dir).forEach((n) => { n = N(n); if (n.startsWith(head)) { const m = n.slice(head.length).match(/^(\d+)/); if (m) ver = Math.max(ver, +m[1]); } }); } catch {}
+      }
+    } else warn = 'NAS에서 의뢰 폴더를 찾지 못해 PDF 는 저장하지 않았어요: ' + folder;
+  } else warn = folder ? "NAS '1. 의뢰' 폴더에 연결되지 않아 PDF 는 저장하지 않았어요." : '연결된 의뢰 폴더가 없어 PDF 는 저장하지 않았어요. (기록은 남김)';
+  return { code, ver: ver + 1, folder, base, dir, warn };
+}
+const QUOTE_items_ = (q) => (Array.isArray(q.items) ? q.items : []).slice(0, 60).map((x) => ({
+  name: String(x.name || '').slice(0, 120), spec: String(x.spec || '').slice(0, 120),
+  qty: Number(x.qty) || 0, unit: String(x.unit || '').slice(0, 10), price: Math.round(Number(x.price) || 0) }))
+  .filter((x) => x.name || x.price);
+
 function QUOTE_save_(b, who) {
   const N = (x) => String(x || '').normalize('NFC');
   const p = byId_('프로젝트', b.projectId);
   if (!p) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
   const q = b.quote || {};
-  const items = (Array.isArray(q.items) ? q.items : []).slice(0, 60).map((x) => ({
-    name: String(x.name || '').slice(0, 120), spec: String(x.spec || '').slice(0, 120),
-    qty: Number(x.qty) || 0, unit: String(x.unit || '').slice(0, 10), price: Math.round(Number(x.price) || 0) }))
-    .filter((x) => x.name || x.price);
+  const items = QUOTE_items_(q);
   if (!items.length) return { ok: false, error: '항목을 하나 이상 넣어 주세요.' };
   const supply = items.reduce((a, x) => a + Math.round(x.qty * x.price), 0);
   const vat = ['별도', '포함', '면세'].includes(q.vat) ? q.vat : '별도';
   const total = vat === '별도' ? supply + Math.floor(supply * 0.1) : supply;
-  const code = String(p['코드'] || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'MGRM';
-  const mine = rows_('견적서').filter((r) => Number(r['프로젝트ID']) === Number(p.ID));
-  let ver = mine.reduce((m, r) => Math.max(m, Number(r['버전']) || 0), 0);
   const out = { ok: true };
   let fileRel = '';
   const buf = b.pdf ? Buffer.from(String(b.pdf), 'base64') : null;
-  const folder = N(p['폴더'] || '');
   if (buf && (buf.length < 100 || buf.slice(0, 4).toString() !== '%PDF')) return { ok: false, error: 'PDF 가 아니에요.' };
-  let dir = null;
-  if (buf && folder && FOLDER.ready()) {
-    const base = realPath_(FOLDER.ROOT, folder);
-    if (base) {
-      dir = realPath_(FOLDER.ROOT, folder + '/00_ADMIN/01_CONTRACT_견적계약');
-      if (!dir) {
-        dir = path.join(realPath_(FOLDER.ROOT, folder + '/00_ADMIN') || path.join(base, '00_ADMIN'), '01_CONTRACT_견적계약');
-        fs.mkdirSync(dir, { recursive: true });
-        try { fs.chmodSync(dir, 0o777); } catch {}
-      }
-      const head = `${code}_견적서_v`;
-      try { fs.readdirSync(dir).forEach((n) => { n = N(n); if (n.startsWith(head)) { const m = n.slice(head.length).match(/^(\d+)/); if (m) ver = Math.max(ver, +m[1]); } }); } catch {}
-    } else out.warn = 'NAS에서 의뢰 폴더를 찾지 못해 PDF 는 저장하지 않았어요: ' + folder;
-  } else if (buf) out.warn = folder ? "NAS '1. 의뢰' 폴더에 연결되지 않아 PDF 는 저장하지 않았어요." : '연결된 의뢰 폴더가 없어 PDF 는 저장하지 않았어요. (기록은 남김)';
-  ver += 1;
+  const w = QUOTE_where_(p);
+  const ver = w.ver;
+  // 서버가 만든 PDF 는 견적번호에 버전이 찍혀 있으니, 그 사이 다른 사람이 저장했으면 다시 만들게 함
+  if (b._ver && Number(b._ver) !== ver) return { ok: false, error: `그 사이 v${String(ver - 1).padStart(2, '0')} 이 저장됐어요. 다시 시도해 주세요.` };
+  let dir = w.dir;
+  if (buf && w.base && !dir) {
+    dir = path.join(realPath_(FOLDER.ROOT, w.folder + '/00_ADMIN') || path.join(w.base, '00_ADMIN'), '01_CONTRACT_견적계약');
+    fs.mkdirSync(dir, { recursive: true });
+    try { fs.chmodSync(dir, 0o777); } catch {}
+  }
+  if (buf && !w.base) out.warn = w.warn;
   const d = kst_().slice(2, 10).replace(/-/g, '');
-  if (dir) {
-    const fname = `${code}_견적서_v${String(ver).padStart(2, '0')}_${d}.pdf`;
+  if (buf && dir) {
+    const fname = `${w.code}_견적서_v${String(ver).padStart(2, '0')}_${d}.pdf`;
     const abs = path.join(dir, fname);
+    if (fs.existsSync(abs)) return { ok: false, error: '같은 이름의 견적서 파일이 이미 있어요: ' + fname };   // 예전 파일은 절대 덮어쓰지 않음
     fs.writeFileSync(abs, buf);
     try { fs.chmodSync(abs, 0o666); } catch {}
     fileRel = '1. 의뢰/' + path.relative(FOLDER.ROOT, abs).split(path.sep).map(N).join('/');
@@ -2890,7 +2907,87 @@ function QUOTE_save_(b, who) {
     '받는곳': String(q.to || '').slice(0, 80), '제목': String(q.title || '').slice(0, 120), '항목': JSON.stringify(items),
     '부가세': vat, '비고': String(q.note || '').slice(0, 2000), '공급가액': supply, '합계': total, '파일': fileRel,
     '작성자': who.name || who.user, '등록일': nowStr_(), '유효기간': String(q.valid || '').slice(0, 40) });
-  return Object.assign(out, { id, ver, supply, total });
+  return Object.assign(out, { id, ver, supply, total, no: q.no || undefined });
+}
+
+/* ══════════════════════════════════════════ 견적서 PDF 를 서버에서 만들기 (1.35.0 — Claude 커넥터 hub_quote)
+   허브 화면과 같은 레이아웃 파일(quote-layout.js)·글꼴·심볼을 씁니다. 추가 설치 없이 아래 폴더에 파일 6개만 두면 됨:
+     HubData/quote-lib/  (= 컨테이너 /data/quote-lib — 이미 연결된 폴더라 docker-compose 수정 없음)
+       pdf-lib.min.js · fontkit.umd.min.js · quote-layout.js · NanumSquareR.ttf · NanumSquareB.ttf · mgrm-symbol.png
+   (저장소 hub/public/vendor/ 와 hub/public/quote-layout.js 를 그대로 복사) */
+const QUOTEPDF = (() => {
+  const FILES = ['pdf-lib.min.js', 'fontkit.umd.min.js', 'quote-layout.js', 'NanumSquareR.ttf', 'NanumSquareB.ttf', 'mgrm-symbol.png'];
+  const DIRS = [process.env.QUOTE_LIB_DIR, path.join(DATA, 'quote-lib'), '/app/quote-lib'].filter(Boolean);
+  let lib = null;
+  function dir_() { return DIRS.find((d) => FILES.every((f) => fs.existsSync(path.join(d, f)))) || null; }
+  function status() {
+    const d = dir_();
+    if (!d) {
+      const near = DIRS.find((x) => fs.existsSync(x)) || DIRS[0];
+      const missing = FILES.filter((f) => !fs.existsSync(path.join(near, f)));
+      return { ready: false, dir: near, missing };
+    }
+    let layout = '';
+    try { layout = require(path.join(d, 'quote-layout.js')).LAYOUT_VER; } catch (e) { return { ready: false, dir: d, error: String(e.message || e) }; }
+    return { ready: true, dir: d, layout };
+  }
+  function load_() {
+    if (lib) return lib;
+    const d = dir_();
+    if (!d) { const s = status(); throw new Error(`견적서 PDF 파일이 NAS 에 없어요 (HubData/quote-lib): ${(s.missing || []).join(', ')}`); }
+    const req = (f) => require(path.join(d, f));
+    const rd = (f) => fs.readFileSync(path.join(d, f));
+    lib = { PDFLib: req('pdf-lib.min.js'), fontkit: req('fontkit.umd.min.js'), layout: req('quote-layout.js'),
+      fontR: rd('NanumSquareR.ttf'), fontB: rd('NanumSquareB.ttf'), symbol: rd('mgrm-symbol.png'), dir: d };
+    return lib;
+  }
+  /** 지금 견적서에 나오는 공급자 칸만 (계좌는 넘기지 않음) */
+  const COMPANY_KEYS = ['회사명', '사업자번호', '대표자', '사업장주소', '업태', '종목', '대표전화', '계산서이메일'];
+  async function render(q) {
+    const L = load_();
+    const c = companyInfo_(), company = {};
+    COMPANY_KEYS.forEach((k) => { company[k] = c[k]; });
+    const bytes = await L.layout.build(q, { PDFLib: L.PDFLib, fontkit: L.fontkit, fontR: L.fontR, fontB: L.fontB, symbol: L.symbol, company });
+    return Buffer.from(bytes);
+  }
+  /** quote.save 앞단 — PDF 가 안 왔고 render 면 서버가 만들어 b.pdf 에 넣음 (트랜잭션 밖에서) */
+  async function prepare(b) {
+    const p = byId_('프로젝트', b.projectId);
+    if (!p) throw new Error('프로젝트를 찾지 못했어요.');
+    const q = b.quote || {};
+    const items = QUOTE_items_(q);
+    if (!items.length) throw new Error('항목을 하나 이상 넣어 주세요.');
+    if (!String(q.to || '').trim()) throw new Error('받는 곳을 적어 주세요.');
+    const L = load_();
+    const w = QUOTE_where_(p);
+    const vat = ['별도', '포함', '면세'].includes(q.vat) ? q.vat : '별도';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(q.date || '')) ? String(q.date) : kst_().slice(0, 10);
+    const full = { to: String(q.to).trim(), date, vat, title: String(q.title || p['이름'] || '').trim(),
+      valid: String(q.valid || '').trim(), note: String(q.note || '').trim(), items, no: L.layout.quoteNo(w.code, w.ver, date) };
+    const buf = await render(full);
+    b.quote = full; b.pdf = buf.toString('base64'); b._ver = w.ver;
+    return b;
+  }
+  return { status, render, prepare };
+})();
+
+/* 견적서 목록·내려받기 주소 (관리자 — PD_ALLOWED 에 없음) */
+function QUOTE_list_(b) {
+  const pid = b.projectId ? Number(b.projectId) : 0;
+  const list = rows_('견적서').filter((r) => !pid || Number(r['프로젝트ID']) === pid).map(mapQuote_)
+    .sort((x, y) => x.projectId - y.projectId || y.ver - x.ver);
+  return { ok: true, quotes: list, lib: QUOTEPDF.status() };
+}
+function QUOTE_link_(b, who) {
+  const r = byId_('견적서', b.id);
+  if (!r) return { ok: false, error: '견적서를 찾지 못했어요.' };
+  const rel = String(r['파일'] || '');
+  if (!rel) return { ok: false, error: '이 견적서는 PDF 가 저장되지 않았어요 (의뢰 폴더 없음).' };
+  const abs = realPath_(FOLDER.ROOT, rel.replace(/^1\. 의뢰\//, ''));
+  if (!abs || !fs.existsSync(abs)) return { ok: false, error: 'NAS 에서 PDF 파일을 찾지 못했어요: ' + rel };
+  const name = path.basename(abs).normalize('NFC');
+  const L = NASF.fileLink(abs, who, '견적서 ' + rel, name);
+  return { ok: true, token: L.token, name, path: rel, size: L.size, expires: L.expires };
 }
 
 // ══════════════════════════════════════════ 허브 기능 (로그인 필요)
@@ -4962,7 +5059,7 @@ const TAXDOC = (() => {
 
 const READ_ONLY = ['bootstrap', 'me', 'paper.list', 'review.videos', 'delivery.dir', 'envelope', 'envelopes', 'unlock', 'user.list',
                    'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans', 'project.history', 'upload.links', 'upload.message',
-                   'proposal.list', 'proposal.get', 'proposal.folders', 'proposal.message'];
+                   'proposal.list', 'proposal.get', 'proposal.folders', 'proposal.message', 'quote.list', 'quote.link'];
 
 async function rpc_(b) {
   const who = b._who || {};
@@ -5014,6 +5111,10 @@ async function rpc_(b) {
   if (a === 'calendar.sync' || a === 'calendar.check') {
     return GCAL.ready() ? (a === 'calendar.check' ? GCAL.check() : GCAL.syncAll(b.events || []))
                         : calendarRelay_(a, b);
+  }
+  // 견적서를 서버에서 만들 때 (Claude 커넥터) — PDF 는 트랜잭션 밖에서 만들고, 저장은 아래 그대로
+  if (a === 'quote.save' && b.render && !b.pdf) {
+    try { await QUOTEPDF.prepare(b); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   }
   const run = () => admin_(a, b, who);
   const res = READ_ONLY.includes(a) ? run() : tx_(run);
@@ -5527,6 +5628,8 @@ function admin_(a, b, who) {
     /* 견적서 (1.24.0) — 브라우저가 만든 PDF 를 의뢰 폴더 00_ADMIN/01_CONTRACT_견적계약 에 저장 */
     case 'upload.links': case 'upload.link': case 'upload.message': case 'upload.close': case 'upload.read': return INBOX.admin(a, b, who);
     case 'quote.save': return QUOTE_save_(b, who);
+    case 'quote.list': return QUOTE_list_(b);
+    case 'quote.link': return QUOTE_link_(b, who);
     case 'quote.delete': {
       const r = byId_('견적서', b.id);
       if (r) remove_(r);      // 기록만 지움 (NAS 의 PDF 는 남겨 둠)

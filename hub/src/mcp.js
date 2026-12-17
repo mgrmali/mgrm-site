@@ -6,7 +6,8 @@
    로그인   : OAuth. 연결할 때 한 번 QNAP 계정으로 로그인 (허브 로그인과 같은 계정)
    여는 것  : 프로젝트·작업·회차, 문진·문의(연락처 포함), 리뷰·납품, 회사 서류 링크,
               NAS 파일(공유 폴더 전체 — HubData·Container·시스템 폴더 빼고)  ← 1.2.0
-              문의·리뷰·서류·NAS 파일은 hub-admin 계정으로 연결했을 때만
+              견적서(hub_quote — PDF 는 NAS 서버가 허브 화면과 같은 레이아웃으로 만듦)  ← 1.5.0
+              문의·리뷰·서류·견적서·NAS 파일은 hub-admin 계정으로 연결했을 때만
    막아 둔 것: 원천징수·지급·급여·매출·매입·금고·인력·거래처·계약금액·사용자 관리, 회사 계좌번호
    끊기     : 허브 그룹(hub-admin / hub-staff)에서 계정을 빼면 바로 막힘
               전체를 한 번에 끊으려면 Cloudflare 변수 MCP_VER 를 다른 값으로 (예 2) */
@@ -219,10 +220,10 @@ async function dispatch(m, env, who, req, h) {
       return { jsonrpc: '2.0', id, result: {
         protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'mgrm-hub', title: '맹그라미 업무 허브', version: '1.4.0' },
+        serverInfo: { name: 'mgrm-hub', title: '맹그라미 업무 허브', version: '1.5.0' },
         instructions: '맹그라미 업무 허브(hub.mgrm.kr)와 회사 NAS(QNAP)를 다룹니다. 날짜는 한국 시간(YYYY-MM-DD).\n'
           + '· 허브: 하루 요약 hub_today, 프로젝트 hub_projects/hub_project/hub_add_project/hub_update_project, 작업 hub_add_task/hub_update_task, '
-          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_delete/hub_review_comment/hub_delivery_files, 시안 확인(스타일 프레임·디자인 시안 의견·승인) hub_proposals/hub_proposal/hub_proposal_save/hub_proposal_comment, 연락처(사람·거래처) hub_contacts, '
+          + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_delete/hub_review_comment/hub_delivery_files, 시안 확인(스타일 프레임·디자인 시안 의견·승인) hub_proposals/hub_proposal/hub_proposal_save/hub_proposal_comment, 연락처(사람·거래처) hub_contacts, 견적서 목록·만들기·고치기 hub_quote, '
           + '회사 서류 링크 hub_papers/hub_paper_link/hub_paper_set, 세무 자료를 MGRM-Doc 에 엑셀로 저장 hub_taxdoc.\n'
           + '· NAS 파일: 경로는 "공유폴더/하위/파일". 처음엔 nas_list(경로 비움)로 공유 폴더를 보세요. 찾기 nas_find, 읽기 nas_read, '
           + '텍스트 저장 nas_write, 큰 파일(PDF·워드·영상)은 작업 공간에서 nas_upload_link 로 올리고 nas_download_link 로 가져옵니다. '
@@ -474,6 +475,29 @@ const TOOLS = [
       vendor_id: { type: 'number', description: 'company: 고칠 거래처 id (list 결과의 companies[].id)' },
       company: { type: 'string', description: 'company: 상호' }, manager: { type: 'string', description: 'company: 담당자' },
       biz_no: { type: 'string', description: 'company: 사업자번호' }, ceo: { type: 'string' }, address: { type: 'string', description: 'company: 도로명 주소' } } },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+  { name: 'hub_quote', title: '견적서 목록·만들기·고치기',
+    description: '허브 프로젝트 견적서(프로젝트 방 → 예산 → 견적서 칸과 같은 기록). 관리자 계정만. '
+      + 'action: list = 견적서 목록(project 를 주면 그 프로젝트만; 버전·받는 곳·날짜·합계·PDF 경로), get = 견적서 하나의 항목 전체(id), '
+      + 'create = 새 견적서 → 맹그라미 양식 PDF 를 NAS 서버가 만들어 의뢰 폴더 00_ADMIN/01_CONTRACT_견적계약 에 저장 '
+      + '(project·items 필수. to 를 비우면 프로젝트 클라이언트, title 을 비우면 프로젝트 이름, date 기본 오늘, valid 기본 "견적일로부터 30일", vat 기본 별도), '
+      + 'revise = 기존 견적서(id)를 고쳐 다음 버전으로 저장(준 칸만 바뀜, items 를 주면 항목 전체를 바꿈. 예전 PDF 는 그대로), '
+      + 'link = 저장된 PDF 의 1회용 내려받기 주소(1시간, id). 버전은 프로젝트마다 v01, v02… 로 자동으로 올라감. '
+      + '항목별 비고 칸은 없음 — 설명은 spec(내용·규격)에, 전체 안내는 note(비고)에. 금액은 정수 원.',
+    inputSchema: { type: 'object', required: ['action'], properties: {
+      action: { type: 'string', enum: ['list', 'get', 'create', 'revise', 'link'] },
+      project: { type: 'string', description: 'list·create: 프로젝트 (코드·이름·id)' },
+      id: { type: 'number', description: 'get·revise·link: 견적서 id (list 결과의 quotes[].id)' },
+      to: { type: 'string', description: '받는 곳 (○○ 귀하)' },
+      title: { type: 'string', description: '건명' },
+      date: { type: 'string', description: '견적일 YYYY-MM-DD' },
+      valid: { type: 'string', description: '유효기간 (예 견적일로부터 30일)' },
+      vat: { type: 'string', enum: ['별도', '포함', '면세'], description: '부가세: 별도 = 공급가 + 10%, 포함 = 단가에 들어 있음, 면세' },
+      note: { type: 'string', description: '비고 (여러 줄 가능)' },
+      items: { type: 'array', description: '항목 (최대 60줄)', items: { type: 'object', required: ['name'], properties: {
+        name: { type: 'string', description: '항목' }, spec: { type: 'string', description: '내용 · 규격' },
+        qty: { type: 'number', description: '수량 (기본 1)' }, unit: { type: 'string', description: '단위 (기본 식)' },
+        price: { type: 'number', description: '단가 (원)' } } } } } },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
   { name: 'hub_papers', title: '회사 서류·링크 목록',
     description: '올려 둔 회사 서류(사업자등록증·통장사본 등), 만든 제출용 링크와 상태·열람 기록. 계좌번호는 가려서 보냄. 관리자 계정만.',
@@ -1115,6 +1139,84 @@ const RUN = {
     const b = { action: 'review.file.save', id: a.id };
     for (const k of ['name', 'kind', 'spec', 'active']) if (a[k] !== undefined) b[k] = a[k];
     return call(env, who, req, h, b);
+  },
+
+  /* ── 1.5.0 견적서 (관리자) — 허브 '견적서' 기록 그대로, PDF 는 NAS 서버가 quote-layout.js 로 만듦 */
+  async hub_quote(a, env, who, req, h) {
+    if (who.role !== 'admin') return ADMIN_ONLY;
+    const act = String(a.action || '');
+    const DEF_NOTE = '· 촬영 일정 · 회차가 늘어나면 별도 협의합니다.\n· 계약금 50%, 잔금 50% (납품 후 7일 이내)';
+    const VATS = ['별도', '포함', '면세'];
+    const items_ = (arr) => (Array.isArray(arr) ? arr : []).map((x) => ({ name: String(x.name || '').trim(), spec: String(x.spec || '').trim(),
+      qty: x.qty === undefined || x.qty === null || x.qty === '' ? 1 : Number(x.qty), unit: String(x.unit == null ? '식' : x.unit).trim(),
+      price: Math.round(Number(x.price) || 0) })).filter((x) => x.name || x.price);
+    const bad = (items) => items.find((x) => !Number.isFinite(x.qty) || x.qty < 0 || x.price < 0);
+    const row = (x, pmap) => ({ id: x.id, project: label(pmap.get(x.projectId)), ver: 'v' + String(x.ver).padStart(2, '0'),
+      to: x.to, title: x.title, date: x.date, vat: x.vat, supply: x.supply, total: x.total, pdf: x.file || '(PDF 미저장)', by: x.by, at: x.at });
+    const list = async (projectId) => {
+      const r = await call(env, who, req, h, { action: 'quote.list', projectId });
+      if (!r || !r.ok) throw new Error((r && r.error) || 'NAS 가 답하지 않았어요.');
+      return r;
+    };
+    const save = async (p, q) => {
+      const r = await call(env, who, req, h, { action: 'quote.save', projectId: p.id, quote: q, render: true });
+      if (!r || !r.ok) return { error: (r && r.error) || 'NAS 가 답하지 않았어요.' };
+      return { ok: true, id: r.id, project: label(p), ver: 'v' + String(r.ver).padStart(2, '0'), no: r.no, supply: r.supply, total: r.total,
+        pdf: r.path || undefined, warn: r.warn || undefined,
+        next: r.path ? 'PDF 를 받으려면 hub_quote action=link id=' + r.id : undefined };
+    };
+
+    if (act === 'list') {
+      const d = await load(env, who, req, h);
+      let p = null;
+      if (a.project) { p = findProject(d, a.project); if (!p) return { error: `'${a.project}' 프로젝트를 찾지 못했어요.` }; }
+      const r = await list(p ? p.id : 0);
+      return { project: p ? label(p) : undefined, count: r.quotes.length, quotes: r.quotes.map((x) => row(x, d.pmap)),
+        serverPdf: r.lib && r.lib.ready ? 'ready (layout ' + r.lib.layout + ')' : 'NAS 에 견적서 PDF 파일 없음: ' + ((r.lib && (r.lib.missing || []).join(', ')) || (r.lib && r.lib.error) || '') };
+    }
+    if (act === 'get' || act === 'revise') {
+      if (!a.id) return { error: 'id 가 필요해요. hub_quote action=list 로 확인해 주세요.' };
+      const d = await load(env, who, req, h);
+      const r = await list(0);
+      const base = r.quotes.find((x) => x.id === Number(a.id));
+      if (!base) return { error: `견적서 id ${a.id} 를 찾지 못했어요.` };
+      if (act === 'get') return Object.assign(row(base, d.pmap), { valid: base.valid, note: base.note,
+        items: base.items.map((x, i) => ({ no: i + 1, name: x.name, spec: x.spec, qty: x.qty, unit: x.unit, price: x.price, amount: Math.round((Number(x.qty) || 0) * (Number(x.price) || 0)) })) });
+      const p = d.pmap.get(base.projectId);
+      if (!p) return { error: '이 견적서의 프로젝트를 찾지 못했어요.' };
+      const items = a.items !== undefined ? items_(a.items) : base.items;
+      if (!items.length) return { error: '항목을 하나 이상 넣어 주세요.' };
+      if (bad(items)) return { error: '수량·단가는 0 이상의 숫자로 적어 주세요.' };
+      if (a.vat !== undefined && !VATS.includes(a.vat)) return { error: 'vat 는 별도·포함·면세 중 하나예요.' };
+      const pick = (k) => (a[k] !== undefined ? String(a[k]) : base[k]);
+      const out = await save(p, { to: pick('to'), title: pick('title'), date: a.date !== undefined ? String(a.date) : kstToday(),
+        valid: pick('valid'), vat: pick('vat'), note: pick('note'), items });
+      if (out.ok) out.from = 'v' + String(base.ver).padStart(2, '0') + ' (예전 PDF 는 그대로)';
+      return out;
+    }
+    if (act === 'create') {
+      const d = await load(env, who, req, h);
+      const p = findProject(d, a.project);
+      if (!p) return { error: a.project ? `'${a.project}' 프로젝트를 찾지 못했어요.` : 'project 가 필요해요.' };
+      const items = items_(a.items);
+      if (!items.length) return { error: '항목을 하나 이상 넣어 주세요.' };
+      if (bad(items)) return { error: '수량·단가는 0 이상의 숫자로 적어 주세요.' };
+      if (a.vat !== undefined && !VATS.includes(a.vat)) return { error: 'vat 는 별도·포함·면세 중 하나예요.' };
+      if (a.date !== undefined && !isDate(a.date)) return { error: 'date 는 YYYY-MM-DD 로 적어 주세요.' };
+      const to = String(a.to || p.client || '').trim();
+      if (!to) return { error: '받는 곳(to)을 적어 주세요. 프로젝트에 클라이언트도 없어요.' };
+      return save(p, { to, title: String(a.title || p.name || '').trim(), date: a.date || kstToday(),
+        valid: a.valid !== undefined ? String(a.valid) : '견적일로부터 30일', vat: a.vat || '별도',
+        note: a.note !== undefined ? String(a.note) : DEF_NOTE, items });
+    }
+    if (act === 'link') {
+      if (!a.id) return { error: 'id 가 필요해요.' };
+      const r = await call(env, who, req, h, { action: 'quote.link', id: Number(a.id) });
+      if (!r || !r.ok) return { error: (r && r.error) || 'NAS 가 답하지 않았어요.' };
+      const url = h.origin + '/f/' + r.token;
+      return { ok: true, path: r.path, url, expires: r.expires, command: `curl -fL -C - -o ${JSON.stringify(r.name)} "${url}"` };
+    }
+    return { error: 'action 은 list·get·create·revise·link 중 하나예요.' };
   },
 
   /* ── 1.2.0 회사 서류 */

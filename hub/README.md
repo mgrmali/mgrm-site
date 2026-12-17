@@ -435,3 +435,16 @@ Claude 가 허브의 **프로젝트·작업·촬영 회차**를 읽고, 작업�
 - 새 시트: `시안링크` · `시안코멘트` · `시안승인`. 공개 action: `proposal.meta/open/comment/delete/approve`, 관리 action: `proposal.list/get/folders/save/delete/relink/comment.set/comment.delete/read/unlock/message`
 - 배포: NAS `Container/mgrm-hub/server.js` 교체 → 컨테이너 재시작 (YAML 그대로, `/share/Web:/web` 이 이미 있어서 `Web/proposal` 은 자동으로 생김). Worker 는 main 에 올리면 자동.
 - 비밀번호는 5번 틀리면 15분 잠금(링크·IP 마다). 그림·영상 주소 자체는 리뷰 영상처럼 링크 키를 알아야 열림 (`Web/proposal/.htaccess` 로 폴더 목록 막음)
+
+## 견적서 — Claude 커넥터로 만들기 (NAS 1.35.0 · 커넥터 1.5.0)
+
+Claude 에게 "KSP 견적서 새로 만들어줘 (항목…)" 하면 허브 화면과 **같은 모양**의 PDF 를 NAS 서버가 만들어
+의뢰 폴더 `00_ADMIN/01_CONTRACT_견적계약/코드_견적서_v01_YYMMDD.pdf` 에 저장하고, 허브 견적서 칸에도 같은 기록으로 보입니다.
+
+- 도구 `hub_quote` (hub-admin 만): `list` · `get` · `create` · `revise`(다음 버전, 예전 PDF 그대로) · `link`(1회용 내려받기 주소)
+- 레이아웃은 `public/quote-layout.js` 하나를 브라우저(quote.js)와 NAS 서버가 같이 씀. 심볼은 SVG 에서 미리 만든 `vendor/mgrm-symbol.png`(1200×334)
+- NAS 에 둘 파일 (한 번만, 레이아웃을 고치면 `quote-layout.js` 다시 복사): **HubData/quote-lib/**
+  `pdf-lib.min.js` · `fontkit.umd.min.js` · `NanumSquareR.ttf` · `NanumSquareB.ttf` · `mgrm-symbol.png` (← `public/vendor/`), `quote-layout.js` (← `public/`)
+  → 컨테이너 안에서는 `/data/quote-lib` (이미 연결된 폴더라 docker-compose 수정 없음, 추가 설치 없음)
+- 확인: `hub_quote action=list` 결과의 `serverPdf` 가 `ready (layout 1.0.0)` 이면 준비됨
+- 공급자 칸은 지금 견적서와 같은 항목만 서버가 넘김 (계좌는 넘기지 않음)

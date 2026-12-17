@@ -1,6 +1,7 @@
 /* 견적서 — 항목·금액을 넣으면 맹그라미 양식 PDF 를 만들어 의뢰 폴더(00_ADMIN/01_CONTRACT_견적계약)에 저장.
    항목은 허브 '견적서' 기록에 남아 다시 열어 고치면 버전만 올려 새 파일로 저장합니다 (예전 파일은 그대로).
-   PDF 는 브라우저에서 만듭니다: pdf-lib + fontkit + 나눔스퀘어 (쓰는 글자만 담아 가볍게). */
+   PDF 는 브라우저에서 만듭니다: pdf-lib + fontkit + 나눔스퀘어 (쓰는 글자만 담아 가볍게).
+   모양(레이아웃)은 quote-layout.js 에 있고, Claude 커넥터(hub_quote)로 만들 때는 NAS 서버가 같은 파일로 만듭니다. */
 (function () {
   const Q = { p: null, base: null };
   const loadJs = (src) => new Promise((ok, no) => {
@@ -12,187 +13,21 @@
   async function libs_() {
     if (libs) return libs;
     await loadJs('vendor/pdf-lib.min.js'); await loadJs('vendor/fontkit.umd.min.js');
-    const [r, b, sym] = await Promise.all(['vendor/NanumSquareR.ttf', 'vendor/NanumSquareB.ttf']
-      .map((u) => fetch(u).then((x) => x.arrayBuffer())).concat([symbolPng()]));
+    // 심볼은 SVG 에서 미리 만든 PNG (서버와 같은 그림 — vendor/mgrm-symbol.png, 1200×334)
+    const [r, b, sym] = await Promise.all(['vendor/NanumSquareR.ttf', 'vendor/NanumSquareB.ttf', 'vendor/mgrm-symbol.png']
+      .map((u) => fetch(u).then((x) => { if (!x.ok) throw new Error(u + ' 을 불러오지 못했어요.'); return x.arrayBuffer(); })));
     libs = { r, b, sym };
     return libs;
   }
-  /** 맹그라미 심볼 SVG → 고해상도 PNG (PDF 에는 그림으로) */
-  function symbolPng() {
-    return new Promise((ok, no) => {
-      const img = new Image();
-      img.onload = () => {
-        const W = 1200, H = Math.round(W * img.naturalHeight / img.naturalWidth) || 334;
-        const c = document.createElement('canvas'); c.width = W; c.height = H;
-        c.getContext('2d').drawImage(img, 0, 0, W, H);
-        c.toBlob((bl) => bl.arrayBuffer().then(ok), 'image/png');
-      };
-      img.onerror = () => no(new Error('심볼을 불러오지 못했어요.'));
-      img.src = 'mgrm-symbol.svg';
-    });
-  }
+  const L_ = () => window.QuoteLayout;
+  const hangulWon = (n) => L_().hangulWon(n);
+  const calc = (items, vat) => L_().calc(items, vat);
 
-  // ───────── 금액 한글 (일금 ○○원정)
-  function hangulWon(n) {
-    n = Math.floor(Math.abs(Number(n) || 0));
-    if (!n) return '영';
-    const D = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'], S = ['', '십', '백', '천'], B = ['', '만', '억', '조'];
-    let out = '', i = 0;
-    while (n > 0) {
-      const g = n % 10000; n = Math.floor(n / 10000);
-      if (g) {
-        let t = '', k = 0, x = g;
-        while (x > 0) { const d = x % 10; if (d) t = D[d] + S[k] + t; x = Math.floor(x / 10); k++; }
-        out = t + B[i] + out;
-      }
-      i++;
-    }
-    return out;
-  }
-  const calc = (items, vat) => {
-    const supply = items.reduce((a, x) => a + Math.round((Number(x.qty) || 0) * (Number(x.price) || 0)), 0);
-    const tax = vat === '별도' ? Math.floor(supply * 0.1) : 0;
-    return { supply, tax, total: supply + tax };
-  };
-
-  // ───────── PDF
+  // ───────── PDF — 레이아웃은 quote-layout.js (NAS 서버와 같은 파일)
   async function build(q) {
     const L = await libs_();
-    const { PDFDocument, rgb } = window.PDFLib;
-    const pdf = await PDFDocument.create();
-    pdf.registerFontkit(window.fontkit);
-    const R = await pdf.embedFont(L.r, { subset: true }), B = await pdf.embedFont(L.b, { subset: true });
-    const sym = await pdf.embedPng(L.sym);
-    pdf.setTitle(`견적서 · ${q.title}`); pdf.setAuthor('주식회사 맹그라미'); pdf.setCreator('맹그라미 업무 허브');
-    const C = (WCT.data && WCT.data.companyInfo) || {};
-    const W = 595.28, H = 841.89, M = 46;
-    const ink = rgb(0.1, 0.1, 0.1), dim = rgb(0.42, 0.42, 0.42), faint = rgb(0.62, 0.62, 0.62), line = rgb(0.86, 0.86, 0.88);
-    const tint = rgb(0.985, 0.95, 0.97);
-    const CI = [[0xE8, 0x42, 0x78], [0xA6, 0x32, 0x85], [0x48, 0x25, 0x83]];
-    const grad = (t) => { const s = t < .5 ? 0 : 1, u = t < .5 ? t * 2 : (t - .5) * 2, a = CI[s], b = CI[s + 1];
-      return rgb(...[0, 1, 2].map((i) => (a[i] + (b[i] - a[i]) * u) / 255)); };
-    const gline = (pg, x, y, w, h) => { const n = 80; for (let i = 0; i < n; i++) pg.drawRectangle({ x: x + w * i / n, y, width: w / n + .4, height: h, color: grad(i / (n - 1)) }); };
-    const tw = (f, s, t) => f.widthOfTextAtSize(t, s);
-    const text = (pg, t, x, y, o = {}) => {
-      const f = o.f || R, s = o.s || 9.5; t = String(t == null ? '' : t);
-      if (o.align === 'right') x -= tw(f, s, t); else if (o.align === 'center') x -= tw(f, s, t) / 2;
-      pg.drawText(t, { x, y, size: s, font: f, color: o.c || ink });
-    };
-    const wrap = (t, f, s, w) => {
-      const out = [];
-      String(t || '').split('\n').forEach((para) => {
-        let cur = '';
-        for (const ch of para) {
-          if (tw(f, s, cur + ch) > w && cur) {
-            const k = cur.lastIndexOf(' ');
-            if (k > cur.length * .5) { out.push(cur.slice(0, k)); cur = cur.slice(k + 1) + ch; }
-            else { out.push(cur); cur = ch; }
-          } else cur += ch;
-        }
-        out.push(cur);
-      });
-      return out;
-    };
-    const tot = calc(q.items, q.vat);
-    const pages = [];
-    const foot = (pg) => {
-      pg.drawLine({ start: { x: M, y: 40 }, end: { x: W - M, y: 40 }, thickness: .6, color: line });
-      text(pg, `${C['회사명'] || '주식회사 맹그라미'} · 미디어 콘텐츠 그룹 · mgrm.kr · Tel ${C['대표전화'] || '054-853-6231'} · ${C['계산서이메일'] || 'wlsdnr601@mgrm.kr'}`, M, 27, { s: 7.5, c: faint });
-    };
-    const page = () => { const pg = pdf.addPage([W, H]); pages.push(pg); foot(pg); return pg; };
-
-    // 1쪽 머리
-    let pg = page(), y = H - M;
-    const sh = 26, sw = sh * sym.width / sym.height;
-    pg.drawImage(sym, { x: M, y: y - sh, width: sw, height: sh });
-    text(pg, '견 적 서', W - M, y - 20, { f: B, s: 22, align: 'right' });
-    text(pg, 'QUOTATION', W - M, y - 33, { s: 7.5, c: faint, align: 'right' });
-    y -= sh + 12;
-    gline(pg, M, y, W - 2 * M, 1.6);
-    y -= 26;
-
-    // 받는 곳 (왼쪽) / 공급자 (오른쪽 상자)
-    const colR = W / 2 + 6, boxW = W - M - colR;
-    text(pg, `${q.to || ''}  귀하`, M, y, { f: B, s: 14 });
-    let ly = y - 22;
-    [['견적일', q.date], ['견적번호', q.no], ['건명', q.title], ['유효기간', q.valid]].forEach(([k, v]) => {
-      if (!v) return;
-      text(pg, k, M, ly, { s: 8.5, c: dim });
-      const ls = wrap(v, R, 9.5, colR - M - 70);
-      ls.forEach((l, i) => text(pg, l, M + 56, ly - i * 13, { s: 9.5 }));
-      ly -= 13 * ls.length + 4;
-    });
-    text(pg, '아래와 같이 견적합니다.', M, ly - 6, { s: 9, c: dim });
-    ly -= 6;
-    const sup = [['상호', C['회사명'] || '주식회사 맹그라미'], ['사업자번호', C['사업자번호'] || ''], ['대표', C['대표자'] || ''],
-      ['주소', C['사업장주소'] || ''], ['업태 · 종목', [C['업태'], C['종목']].filter(Boolean).join(' · ')],
-      ['연락처', [C['대표전화'], C['계산서이메일']].filter(Boolean).join(' · ')]];
-    let ry = y + 6, rl = [];
-    sup.forEach(([k, v]) => { const ls = wrap(v, R, 8.5, boxW - 78); rl.push([k, ls]); });
-    const boxH = rl.reduce((a, [, ls]) => a + ls.length * 11.5 + 3, 0) + 26;
-    pg.drawRectangle({ x: colR, y: ry - boxH + 6, width: boxW, height: boxH, borderColor: line, borderWidth: .8 });
-    text(pg, '공 급 자', colR + 10, ry - 9, { f: B, s: 8.5, c: dim });
-    ry -= 24;
-    rl.forEach(([k, ls]) => { text(pg, k, colR + 10, ry, { s: 7.8, c: faint });
-      ls.forEach((l, i) => text(pg, l, colR + 72, ry - i * 11.5, { s: 8.5 })); ry -= ls.length * 11.5 + 3; });
-    y = Math.min(ly, y + 6 - boxH) - 22;
-
-    // 합계 줄
-    pg.drawRectangle({ x: M, y: y - 12, width: W - 2 * M, height: 30, color: tint });
-    gline(pg, M, y - 12, 3, 30);
-    const vatTxt = q.vat === '별도' ? '부가세 포함' : q.vat === '포함' ? '부가세 포함' : '면세';
-    text(pg, `합계 금액 (${vatTxt})`, M + 14, y, { f: B, s: 10 });
-    text(pg, `일금 ${hangulWon(tot.total)}원정  (₩ ${won(tot.total)})`, W - M - 12, y, { f: B, s: 12, align: 'right' });
-    y -= 42;
-
-    // 항목 표
-    const cols = [{ k: 'no', t: 'No', w: 24, a: 'center' }, { k: 'name', t: '항목', w: 120 }, { k: 'spec', t: '내용 · 규격', w: 150 },
-      { k: 'qty', t: '수량', w: 38, a: 'right' }, { k: 'unit', t: '단위', w: 32, a: 'center' }, { k: 'price', t: '단가', w: 70, a: 'right' },
-      { k: 'amt', t: '금액', w: 0, a: 'right' }];
-    cols[cols.length - 1].w = W - 2 * M - cols.slice(0, -1).reduce((a, c) => a + c.w, 0);
-    const head = () => {
-      pg.drawLine({ start: { x: M, y: y + 12 }, end: { x: W - M, y: y + 12 }, thickness: 1.2, color: ink });
-      let x = M; cols.forEach((c) => { text(pg, c.t, c.a === 'right' ? x + c.w - 5 : c.a === 'center' ? x + c.w / 2 : x + 5, y, { f: B, s: 8.3, c: dim, align: c.a }); x += c.w; });
-      y -= 8; pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: .6, color: line }); y -= 14;
-    };
-    head();
-    q.items.forEach((it, i) => {
-      const amt = Math.round((Number(it.qty) || 0) * (Number(it.price) || 0));
-      const nm = wrap(it.name, R, 9, cols[1].w - 10), sp = wrap(it.spec, R, 8.5, cols[2].w - 10);
-      const n = Math.max(nm.length, sp.length), rh = n * 12 + 9;
-      if (y - rh < 150) { pg = page(); y = H - M - 20; head(); }
-      const v = { no: String(i + 1), qty: it.qty === '' || it.qty == null ? '' : won(it.qty), unit: it.unit, price: it.price ? won(it.price) : '', amt: amt ? won(amt) : '' };
-      let x = M;
-      cols.forEach((c) => {
-        if (c.k === 'name') nm.forEach((l, j) => text(pg, l, x + 5, y - j * 12, { s: 9 }));
-        else if (c.k === 'spec') sp.forEach((l, j) => text(pg, l, x + 5, y - j * 12, { s: 8.5, c: dim }));
-        else text(pg, v[c.k], c.a === 'right' ? x + c.w - 5 : c.a === 'center' ? x + c.w / 2 : x + 5, y, { s: 9, align: c.a });
-        x += c.w;
-      });
-      y -= rh - 9; pg.drawLine({ start: { x: M, y: y - 3 }, end: { x: W - M, y: y - 3 }, thickness: .4, color: line }); y -= 15;
-    });
-    // 소계
-    if (y < 190) { pg = page(); y = H - M - 20; }
-    const sumRow = (k, v, bold) => { text(pg, k, W - M - 150, y, { f: bold ? B : R, s: bold ? 10 : 9, c: bold ? ink : dim });
-      text(pg, v, W - M - 5, y, { f: bold ? B : R, s: bold ? 10.5 : 9, align: 'right' }); y -= bold ? 18 : 15; };
-    y -= 4;
-    sumRow('공급가액', won(tot.supply) + '원');
-    sumRow('부가세', q.vat === '별도' ? won(tot.tax) + '원' : q.vat === '포함' ? '포함' : '면세');
-    pg.drawLine({ start: { x: W - M - 155, y: y + 9 }, end: { x: W - M, y: y + 9 }, thickness: .8, color: ink });
-    y -= 3;
-    sumRow('합계', won(tot.total) + '원', true);
-
-    // 비고
-    if (q.note) {
-      const ls = wrap(q.note, R, 8.8, W - 2 * M - 16);
-      if (y - (ls.length * 13 + 30) < 60) { pg = page(); y = H - M - 20; }
-      y -= 10;
-      text(pg, '비고', M, y, { f: B, s: 9, c: dim }); y -= 8;
-      pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: .6, color: line }); y -= 14;
-      ls.forEach((l) => { text(pg, l, M + 4, y, { s: 8.8 }); y -= 13; });
-    }
-    if (pages.length > 1) pages.forEach((p2, i) => text(p2, `${i + 1} / ${pages.length}`, W - M, 27, { s: 7.5, c: faint, align: 'right' }));
-    return pdf.save();
+    return L_().build(q, { PDFLib: window.PDFLib, fontkit: window.fontkit, fontR: L.r, fontB: L.b, symbol: L.sym,
+      company: (WCT.data && WCT.data.companyInfo) || {} });
   }
 
   // ───────── 화면
@@ -287,7 +122,7 @@
     q.items = q.items.filter((x) => x.name || x.price);
     if (!q.items.length) throw new Error('항목을 하나 이상 넣어 주세요.');
     if (!q.to) throw new Error('받는 곳을 적어 주세요.');
-    q.no = `${(Q.p.code || 'MGRM').toUpperCase()}-Q${String(verNext()).padStart(2, '0')}-${q.date.slice(2).replace(/-/g, '')}`;
+    q.no = `${(Q.p.code || 'MGRM').toUpperCase()}-Q${String(verNext()).padStart(2, '0')}-${q.date.slice(2).replace(/-/g, '')}`;   // quote-layout.js quoteNo 와 같은 규칙
     return q;
   };
   async function preview() {
