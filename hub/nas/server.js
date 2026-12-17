@@ -2913,11 +2913,12 @@ function QUOTE_save_(b, who) {
 /* ══════════════════════════════════════════ 견적서 PDF 를 서버에서 만들기 (1.35.0 — Claude 커넥터 hub_quote)
    허브 화면과 같은 레이아웃 파일(quote-layout.js)·글꼴·심볼을 씁니다. 추가 설치 없이 아래 폴더에 파일 6개만 두면 됨:
      HubData/quote-lib/  (= 컨테이너 /data/quote-lib — 이미 연결된 폴더라 docker-compose 수정 없음)
+     또는 Container/mgrm-hub/quote-lib/ (server.js 옆 — /share 로 이미 붙어 있음)
        pdf-lib.min.js · fontkit.umd.min.js · quote-layout.js · NanumSquareR.ttf · NanumSquareB.ttf · mgrm-symbol.png
    (저장소 hub/public/vendor/ 와 hub/public/quote-layout.js 를 그대로 복사) */
 const QUOTEPDF = (() => {
   const FILES = ['pdf-lib.min.js', 'fontkit.umd.min.js', 'quote-layout.js', 'NanumSquareR.ttf', 'NanumSquareB.ttf', 'mgrm-symbol.png'];
-  const DIRS = [process.env.QUOTE_LIB_DIR, path.join(DATA, 'quote-lib'), '/app/quote-lib'].filter(Boolean);
+  const DIRS = [process.env.QUOTE_LIB_DIR, path.join(DATA, 'quote-lib'), '/share/Container/mgrm-hub/quote-lib', '/app/quote-lib'].filter(Boolean);   // server.js 옆 폴더도 (컨테이너에 /share 가 그대로 붙어 있음)
   let lib = null;
   function dir_() { return DIRS.find((d) => FILES.every((f) => fs.existsSync(path.join(d, f)))) || null; }
   function status() {
