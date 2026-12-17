@@ -24,6 +24,7 @@
                                               관리 콘솔 도메인 전체 위임에 https://www.googleapis.com/auth/contacts 범위 추가 필요
     16. 시안 확인 (1.33.0)                    의뢰 폴더 10_PRE/14_DESIGN_시안/<차수>/<시안>/01_장면.png(+.mp4) → hub.mgrm.kr/s/<키>
                                               장면별 의견 · 전체 의견 · 최종 시안 승인(승인하면 잠김). 그림은 Web/proposal/<키> 바로가기로 NAS 웹 서버가 내보냄
+    17. 작업 순서 옮기기 (1.34.0)            프로젝트 방 작업 탭에서 끌어서 순서 바꾸기 · 다른 단계(프리·프로덕션·포스트)로 옮기기 → task.order
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -39,7 +40,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.33.0';
+const VERSION = 'hub-store 1.34.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -2895,7 +2896,7 @@ function QUOTE_save_(b, who) {
 // ══════════════════════════════════════════ 허브 기능 (로그인 필요)
 const PD_ALLOWED = [
   'bootstrap', 'me', 'project.add', 'project.update', 'project.delete',
-  'task.add', 'task.set', 'task.delete', 'board.add', 'board.delete', 'board.pin',
+  'task.add', 'task.set', 'task.delete', 'task.order', 'board.add', 'board.delete', 'board.pin',
   'folder.list', 'folder.make', 'folder.link',
   'shoot.save', 'shoot.delete', 'shoot.bulk', 'shoot.import',
   'shoot.gear', 'gear.tpl', 'calendar.agenda',                  // 장비 체크 · 홈 오늘·내일 일정
@@ -5717,6 +5718,18 @@ function admin_(a, b, who) {
       if (r) patch_(r, { '완료': b.done === undefined ? undefined : !!b.done, '제목': b.title,
         '담당': b.assignee, '마감일': b.due, '캘린더': b.cal === undefined ? undefined : !!b.cal,
         '시작일': b.start, '캘린더이름': b.calName });
+      return { ok: true };
+    }
+
+    case 'task.order': {   // 작업 순서 (1.34.0) — ids 차례대로 순서 1, 2, 3… · stage 가 오면 그 단계로 옮김
+      const STG = ['프리', '프로덕션', '포스트'];
+      if (b.stage && !STG.includes(b.stage)) return { ok: false, error: '단계는 프리·프로덕션·포스트 중 하나예요.' };
+      (b.ids || []).forEach((id, i) => {
+        const r = byId_('작업', id);
+        if (!r || (b.projectId && Number(r['프로젝트ID']) !== Number(b.projectId))) return;
+        if (b.stage && r['단계'] !== b.stage) hist_(r['프로젝트ID'], who, '작업', `작업 단계 옮김 · ${r['제목']} (${r['단계']} → ${b.stage})`);
+        patch_(r, { '순서': i + 1, '단계': b.stage || undefined });
+      });
       return { ok: true };
     }
 

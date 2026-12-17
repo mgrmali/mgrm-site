@@ -58,6 +58,18 @@
   .tcal input{width:13px;height:13px;margin:0;accent-color:var(--accent)}
   .tcal.on{border-color:var(--ci-b);color:var(--ci-c);background:var(--tint);font-weight:700}
   .task.on .tmeta{opacity:.45}
+  /* 작업 순서 끌어 옮기기 (1.34.0) */
+  .task .grip{flex:none;width:22px;margin:-2px 0 0 -4px;padding:4px 0;text-align:center;color:var(--faint);
+    cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:15px;line-height:1;letter-spacing:-3px}
+  .task .grip:hover{color:var(--fg)}
+  .task.drag{opacity:.55;background:var(--tint);border-radius:8px}
+  #dTasks.dragging{user-select:none;-webkit-user-select:none}
+  #dTasks.dragging .task .grip{cursor:grabbing}
+  .tgrp.empty{display:none}
+  #dTasks.dragging .tgrp.empty{display:block}
+  .tdrop{display:none;margin:4px 0 8px;padding:12px;border:1.5px dashed var(--line);border-radius:10px;
+    text-align:center;font-size:12px;color:var(--dim)}
+  #dTasks.dragging .tgrp.empty .tdrop{display:block}
   .tsel{width:auto;padding:3px 6px;font-size:11px;background:var(--soft)}
   .tstart{width:120px;padding:4px 7px;font-size:11px;background:var(--soft)}
   .fbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;
@@ -1710,14 +1722,16 @@ async function renderColor() {
 }
 
 function renderTasks() {
+  if ($('dTasks').classList.contains('dragging')) return;   // 끄는 도중 새로고침이 와도 흐트러지지 않게
   const all = tasksOf(CUR.id);
-  $('dTasks').innerHTML = ['프리', '프로덕션', '포스트'].map((st) => {
+  $('dTasks').innerHTML = all.length ? ['프리', '프로덕션', '포스트'].map((st) => {
     const list = all.filter((t) => t.stage === st).sort((a, b) => a.order - b.order || a.id - b.id);
-    if (!list.length) return '';
     const done = list.filter((t) => t.done).length;
-    return `<div class="stagehd">${st} <span class="ln"></span>
-      <span class="dim" style="font-weight:400">${done}/${list.length}</span></div>` +
-      list.map((t) => `<div class="task ${t.done ? 'on' : ''}">
+    return `<div class="tgrp ${list.length ? '' : 'empty'}" data-stage="${st}"><div class="stagehd">${st} <span class="ln"></span>
+      <span class="dim" style="font-weight:400">${list.length ? `${done}/${list.length}` : ''}</span></div>
+      <div class="tdrop">여기에 놓으면 ${st} 단계로 옮겨요</div>` +
+      list.map((t) => `<div class="task ${t.done ? 'on' : ''}" data-id="${t.id}">
+        <span class="grip" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⋮⋮</span>
         <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id}, this.checked)">
         <div class="tx">
           <div>${esc(t.title)}</div>
@@ -1739,9 +1753,58 @@ function renderTasks() {
           </div>
         </div>
         <button class="x" onclick="delTask(${t.id})">×</button>
-      </div>`).join('');
-  }).join('') || '<div class="dim" style="margin-top:16px;font-size:12.5px">작업이 없습니다. 아래에서 추가하세요.</div>';
+      </div>`).join('') + '</div>';
+  }).join('') : '<div class="dim" style="margin-top:16px;font-size:12.5px">작업이 없습니다. 아래에서 추가하세요.</div>';
 }
+
+/* 작업 순서 끌어 옮기기 (1.34.0) — 왼쪽 ⋮⋮ 를 잡고 위아래로. 다른 단계 칸에 놓으면 그 단계로 옮겨요.
+   손가락·마우스 모두 되도록 포인터 이벤트로 직접 처리 (아이패드 사파리는 기본 끌기가 불안정해서) */
+(() => {
+  let D = null;
+  const box = () => $('dTasks');
+  const scroller = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight) return e; } return document.scrollingElement; };
+  const place = (y) => {
+    const groups = [...box().querySelectorAll('.tgrp')];
+    let g = groups.find((x) => { const r = x.getBoundingClientRect(); return y >= r.top && y <= r.bottom; });
+    if (!g) g = y < groups[0].getBoundingClientRect().top ? groups[0] : groups[groups.length - 1];
+    const rows = [...g.querySelectorAll('.task')].filter((r) => r !== D.row);
+    const after = rows.find((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+    if (after) g.insertBefore(D.row, after); else g.appendChild(D.row);
+    box().querySelectorAll('.tgrp').forEach((x) => x.classList.toggle('empty', !x.querySelector('.task')));
+  };
+  const tick = () => {
+    if (!D) return;
+    const vh = innerHeight, sc = D.sc;
+    if (D.y < 90) sc.scrollTop -= Math.max(4, (90 - D.y) / 4); else if (D.y > vh - 70) sc.scrollTop += Math.max(4, (D.y - (vh - 70)) / 4);
+    place(D.y); D.raf = requestAnimationFrame(tick);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    const grip = e.target.closest('#dTasks .grip'); if (!grip || e.button > 0) return;
+    e.preventDefault();
+    const row = grip.closest('.task');
+    D = { row, id: Number(row.dataset.id), from: row.closest('.tgrp').dataset.stage, y: e.clientY, sc: scroller(row), pid: e.pointerId };
+    row.classList.add('drag'); box().classList.add('dragging');
+    try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+    D.raf = requestAnimationFrame(tick);
+  });
+  document.addEventListener('pointermove', (e) => { if (D && e.pointerId === D.pid) { D.y = e.clientY; e.preventDefault(); } }, { passive: false });
+  const end = async (e) => {
+    if (!D || (e && e.pointerId !== D.pid)) return;
+    const d = D; D = null; cancelAnimationFrame(d.raf);
+    d.row.classList.remove('drag'); box().classList.remove('dragging');
+    const g = d.row.closest('.tgrp'), stage = g.dataset.stage;
+    const ids = [...g.querySelectorAll('.task')].map((r) => Number(r.dataset.id));
+    const T = WCT.data.tasks || [], before = T.filter((t) => t.projectId === CUR.id && t.stage === stage)
+      .sort((a, b) => a.order - b.order || a.id - b.id).map((t) => t.id);
+    if (stage === d.from && ids.join() === before.join()) { renderTasks(); return; }   // 그대로면 저장 안 함
+    ids.forEach((id, i) => { const t = T.find((x) => x.id === id); if (t) { t.order = i + 1; t.stage = stage; } });
+    renderTasks(); render();
+    try { await WCT.api('task.order', { projectId: CUR.id, stage, ids }); WCT.syncLater(); if (stage !== d.from) toast(`${stage} 단계로 옮겼어요.`); }
+    catch (err) { toast(err.message, true); await WCT.load(true); renderTasks(); render(); }
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+})();
 
 window.toggleTask = async (id, done) => {
   const t = WCT.data.tasks.find((x) => x.id === id);
