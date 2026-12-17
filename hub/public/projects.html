@@ -58,7 +58,41 @@
   .tcal input{width:13px;height:13px;margin:0;accent-color:var(--accent)}
   .tcal.on{border-color:var(--ci-b);color:var(--ci-c);background:var(--tint);font-weight:700}
   .task.on .tmeta{opacity:.45}
-  /* 작업 순서 끌어 옮기기 (1.34.0) */
+  /* 작업 탭 (1.34.0): 진행 막대 · 단계 보드 · 자세한 작업 끌어 옮기기 */
+  .tksum{display:flex;align-items:center;gap:16px;margin:4px 0 12px}
+  .tkh{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+  .tkh b{color:var(--fg)}
+  .tkseg{display:flex;gap:3px;margin-top:6px}
+  .tkseg>div{height:8px;background:#F4C0D1;overflow:hidden}
+  .tkseg>div:first-child{border-radius:4px 0 0 4px} .tkseg>div:last-child{border-radius:0 4px 4px 0}
+  .tkseg i{display:block;height:100%;background:var(--ci-a,#E84278)}
+  .tklab{display:flex;font-size:11px;color:var(--dim);margin-top:4px;gap:3px} .tklab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tknow{text-align:right;font-size:11.5px;color:var(--dim);white-space:nowrap} .tknow b{display:block;font-size:15px;color:var(--ci-b)}
+  .tboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .tcol{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:130px;transition:border-color .15s,background .15s}
+  .tcol.now{border-color:var(--ci-a);box-shadow:inset 0 0 0 .5px var(--ci-a)}
+  .tcol.over{border-color:var(--accent);background:var(--tint)}
+  .tch{display:flex;justify-content:space-between;align-items:baseline;font-size:13px} .tch span{font-size:12px;color:var(--dim)} .tch span.ok{color:var(--ok)}
+  .tbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 2px} .tbar i{display:block;height:100%;background:var(--ci-a,#E84278)}
+  .tcards{min-height:8px}
+  .tcard{background:var(--card,#fff);border:1px solid var(--line);border-radius:9px;padding:8px 9px;margin-top:7px;font-size:12.5px;line-height:1.45;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .tcard:hover{border-color:var(--dim)}
+  .tcard.dn{color:var(--dim)} .tcard .ck{color:var(--ok)}
+  .tcard.drag{opacity:.6;border-color:var(--accent);background:var(--tint)}
+  .tchip{display:inline-block;font-size:10.5px;padding:1px 7px;border:1px solid var(--line);border-radius:10px;margin:5px 4px 0 0;color:var(--dim);white-space:nowrap}
+  .tchip.cal{color:var(--ci-b);border-color:var(--tint2);background:var(--tint)}
+  .tempty{font-size:12px;color:var(--dim);text-align:center;margin-top:16px}
+  .tmore{display:block;width:100%;margin-top:6px;background:none;border:0;color:var(--dim);font-size:12px;cursor:pointer;padding:4px;text-align:left}
+  .tmore:hover{color:var(--fg)}
+  .tkhint{font-size:11.5px;margin-top:8px}
+  .tkdh{display:flex;align-items:center;gap:10px;margin:24px 0 2px;font-size:14px} .tkdh .ln{flex:1;height:1px;background:var(--line)}
+  .tkdh label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--dim);margin:0;cursor:pointer;white-space:nowrap} .tkdh input{width:auto;margin:0}
+  .task.flash{background:var(--tint);border-radius:8px;transition:background .3s}
+  @media (max-width:700px){
+    .tboard{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+    .tcol{scroll-snap-align:start}
+    #dTasks.dragb .tboard{scroll-snap-type:none}
+  }
   .task .grip{flex:none;width:22px;margin:-2px 0 0 -4px;padding:4px 0;text-align:center;color:var(--faint);
     cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:15px;line-height:1;letter-spacing:-3px}
   .task .grip:hover{color:var(--fg)}
@@ -66,10 +100,10 @@
   #dTasks.dragging{user-select:none;-webkit-user-select:none}
   #dTasks.dragging .task .grip{cursor:grabbing}
   .tgrp.empty{display:none}
-  #dTasks.dragging .tgrp.empty{display:block}
+  #dTasks.dragl .tgrp.empty{display:block}
   .tdrop{display:none;margin:4px 0 8px;padding:12px;border:1.5px dashed var(--line);border-radius:10px;
     text-align:center;font-size:12px;color:var(--dim)}
-  #dTasks.dragging .tgrp.empty .tdrop{display:block}
+  #dTasks.dragl .tgrp.empty .tdrop{display:block}
   .tsel{width:auto;padding:3px 6px;font-size:11px;background:var(--soft)}
   .tstart{width:120px;padding:4px 7px;font-size:11px;background:var(--soft)}
   .fbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;
@@ -1721,16 +1755,65 @@ async function renderColor() {
         <span class="m">${x.kind === 'single' ? '스틸 1장' : `스틸 ${x.count}장`}${x.kc ? ' · 키컷' : ''}${x.shares.length ? ' · 공유 중' : ''}</span></a>`).join('')}</div>` : '') + '</div>';
 }
 
+/* ══════════════ 작업 탭 (1.34.0)
+   위: 전체 진행 막대 + 단계 보드(프리·프로덕션·포스트는 남은 작업, 완료 칸은 끝난 작업) — 카드를 끌어 단계 옮기기·완료 처리
+   아래: 자세한 작업(체크·마감일·캘린더) — 왼쪽 ⋮⋮ 로 순서·단계 옮기기. 폰에선 보드를 옆으로 밀어서 보고, 카드는 꾹 눌러야 끌려요 */
+const TK_ST = ['프리', '프로덕션', '포스트'];
+const TK_MORE = 4;
+const TK_OPEN = new Set();             // '+ N개 더' 로 펼친 칸
+let TK_HIDE = (() => { try { return localStorage.getItem('wct.tkHide') !== '0'; } catch (_) { return true; } })();
+let TK_PID = 0;                        // 처음 열 때 지금 단계 칸으로 옆 스크롤 맞추기용
+const tkSort = (a, b) => a.order - b.order || a.id - b.id;
+function tkNow(all) {
+  if (TK_ST.includes(CUR.stage)) return CUR.stage;
+  return TK_ST.find((st) => all.some((t) => t.stage === st && !t.done)) || (CUR.stage === '완료' ? '완료' : '프리');
+}
+function tkDueChip(t) {
+  if (!t.due) return '';
+  const d = _dd(t.due);
+  return `<span class="tchip" style="${d && d.color ? `color:${d.color};border-color:${d.color}` : ''}">${esc(t.due.slice(5).replace('-', '/'))}${d ? ' · ' + esc(d.text) : ''}</span>`;
+}
 function renderTasks() {
-  if ($('dTasks').classList.contains('dragging')) return;   // 끄는 도중 새로고침이 와도 흐트러지지 않게
+  const box = $('dTasks');
+  if (box.classList.contains('dragging')) return;   // 끄는 도중 새로고침이 와도 흐트러지지 않게
   const all = tasksOf(CUR.id);
-  $('dTasks').innerHTML = all.length ? ['프리', '프로덕션', '포스트'].map((st) => {
-    const list = all.filter((t) => t.stage === st).sort((a, b) => a.order - b.order || a.id - b.id);
-    const done = list.filter((t) => t.done).length;
-    return `<div class="tgrp ${list.length ? '' : 'empty'}" data-stage="${st}"><div class="stagehd">${st} <span class="ln"></span>
-      <span class="dim" style="font-weight:400">${list.length ? `${done}/${list.length}` : ''}</span></div>
-      <div class="tdrop">여기에 놓으면 ${st} 단계로 옮겨요</div>` +
-      list.map((t) => `<div class="task ${t.done ? 'on' : ''}" data-id="${t.id}">
+  if (!all.length) { box.innerHTML = '<div class="dim" style="margin-top:16px;font-size:12.5px">작업이 없습니다. 아래에서 추가하세요.</div>'; return; }
+  const now = tkNow(all);
+  const by = (st) => all.filter((t) => t.stage === st).sort(tkSort);
+  const doneN = all.filter((t) => t.done).length, pct = Math.round(doneN / all.length * 100);
+  // 맨 위 진행 막대
+  const segs = TK_ST.map((st) => { const L = by(st), d = L.filter((t) => t.done).length; return { st, n: L.length, d }; }).filter((x) => x.n);
+  const sum = `<div class="tksum"><div style="flex:1;min-width:0">
+      <div class="tkh"><span>전체 진행</span><span><b>${doneN} / ${all.length}</b> · ${pct}%</span></div>
+      <div class="tkseg">${segs.map((x) => `<div style="flex:${x.n}"><i style="width:${Math.round(x.d / x.n * 100)}%"></i></div>`).join('')}</div>
+      <div class="tklab">${segs.map((x) => `<span style="flex:${x.n}">${x.st} ${x.d}/${x.n}</span>`).join('')}</div></div>
+    <div class="tknow">지금 단계<b>${esc(now)}</b></div></div>`;
+  // 단계 보드
+  const card = (t, sub) => `<div class="tcard${t.done ? ' dn' : ''}" data-id="${t.id}" title="눌러서 아래 자세한 작업으로">
+      ${t.done ? '<span class="ck">✓</span> ' : ''}${esc(t.title)}
+      <div>${sub || ''}${!t.done ? tkDueChip(t) : ''}${t.cal && !t.done ? '<span class="tchip cal">캘린더</span>' : ''}</div></div>`;
+  const col = (st, list, head) => {
+    const open = TK_OPEN.has(st), show = open ? list : list.slice(0, TK_MORE), rest = list.length - show.length;
+    return `<div class="tcol${st === now ? ' now' : ''}" data-stage="${st}">${head}
+      <div class="tcards">${show.map((t) => card(t, st === '완료' ? `<span class="tchip">${esc(t.stage)}</span>` : '')).join('')}</div>
+      ${!list.length ? `<div class="tempty">${st === '완료' ? '아직 끝난 작업이 없어요' : '남은 작업 없음'}</div>` : ''}
+      ${rest > 0 ? `<button type="button" class="tmore" onclick="tkMore('${st}')">+ ${rest}개 더</button>` : open && list.length > TK_MORE ? `<button type="button" class="tmore" onclick="tkMore('${st}')">접기</button>` : ''}</div>`;
+  };
+  const board = `<div class="tboard" id="tkBoard">${TK_ST.map((st) => {
+      const L = by(st), d = L.filter((t) => t.done).length;
+      return col(st, L.filter((t) => !t.done), `<div class="tch"><b>${st}</b><span${L.length && d === L.length ? ' class="ok"' : ''}>${L.length ? `${d}/${L.length}${d === L.length ? ' ✓' : ''}` : '—'}</span></div>
+        <div class="tbar"><i style="width:${L.length ? Math.round(d / L.length * 100) : 0}%"></i></div>`);
+    }).join('')}${col('완료', TK_ST.flatMap((st) => by(st).filter((t) => t.done)).reverse(), `<div class="tch"><b>완료</b><span>${doneN}</span></div><div class="tbar" style="visibility:hidden"></div>`)}</div>
+    <div class="dim tkhint">카드를 다른 칸으로 끌면 단계가 바뀌고, 완료 칸에 놓으면 완료로 바뀌어요${matchMedia('(pointer: coarse)').matches ? ' (꾹 누른 뒤 끌기)' : ''}</div>`;
+  // 자세한 작업
+  const detail = `<div class="tkdh"><b>자세한 작업</b><span class="ln"></span>
+      <label><input type="checkbox" ${TK_HIDE ? 'checked' : ''} onchange="tkHide(this.checked)"> 완료 숨기기</label></div>` +
+    TK_ST.map((st) => {
+      const L = by(st), list = TK_HIDE ? L.filter((t) => !t.done) : L, done = L.filter((t) => t.done).length;
+      return `<div class="tgrp ${list.length ? '' : 'empty'}" data-stage="${st}"><div class="stagehd">${st} <span class="ln"></span>
+        <span class="dim" style="font-weight:400">${L.length ? `${done}/${L.length}` : ''}</span></div>
+        <div class="tdrop">여기에 놓으면 ${st} 단계로 옮겨요</div>` +
+        list.map((t) => `<div class="task ${t.done ? 'on' : ''}" data-id="${t.id}" id="tk${t.id}">
         <span class="grip" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⋮⋮</span>
         <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id}, this.checked)">
         <div class="tx">
@@ -1754,53 +1837,139 @@ function renderTasks() {
         </div>
         <button class="x" onclick="delTask(${t.id})">×</button>
       </div>`).join('') + '</div>';
-  }).join('') : '<div class="dim" style="margin-top:16px;font-size:12.5px">작업이 없습니다. 아래에서 추가하세요.</div>';
+    }).join('') + (TK_HIDE && doneN ? `<div class="dim" style="font-size:12px;margin-top:8px">끝난 작업 ${doneN}개는 숨겼어요.</div>` : '');
+  const sc = box.querySelector('.tboard') ? box.querySelector('.tboard').scrollLeft : null;
+  box.innerHTML = sum + board + detail;
+  const b = $('tkBoard');
+  if (TK_PID !== CUR.id) {                          // 처음 열 땐 지금 단계 칸이 보이게 (폰에서 옆으로 밀어 보는 경우)
+    TK_PID = CUR.id;
+    const c = b.querySelector('.tcol.now');
+    if (c && b.scrollWidth > b.clientWidth) b.scrollLeft = c.offsetLeft - 8;
+  } else if (sc != null) b.scrollLeft = sc;
+}
+window.tkMore = (st) => { TK_OPEN.has(st) ? TK_OPEN.delete(st) : TK_OPEN.add(st); renderTasks(); };
+window.tkHide = (v) => { TK_HIDE = v; try { localStorage.setItem('wct.tkHide', v ? '1' : '0'); } catch (_) {} renderTasks(); };
+
+// 한 작업을 stage 단계의 beforeId 앞(없으면 끝)으로 — 끝난 작업까지 포함한 그 단계 전체 순서를 다시 매김
+async function tkMove(id, stage, beforeId, done) {
+  const T = WCT.data.tasks || [], t = T.find((x) => x.id === id);
+  if (!t) return;
+  const was = { stage: t.stage, done: t.done };
+  const ids = T.filter((x) => x.projectId === CUR.id && x.stage === stage && x.id !== id).sort(tkSort).map((x) => x.id);
+  const at = beforeId ? ids.indexOf(beforeId) : -1;
+  ids.splice(at < 0 ? ids.length : at, 0, id);
+  const same = was.stage === stage && (done === undefined || done === was.done)
+    && ids.join() === T.filter((x) => x.projectId === CUR.id && x.stage === stage).sort(tkSort).map((x) => x.id).join();
+  if (same) { renderTasks(); return; }
+  ids.forEach((x, i) => { const r = T.find((y) => y.id === x); if (r) { r.order = i + 1; r.stage = stage; } });
+  if (done !== undefined) t.done = done;
+  renderTasks(); render();
+  try {
+    if (done !== undefined && done !== was.done) await WCT.api('task.set', { id, done });
+    await WCT.api('task.order', { projectId: CUR.id, stage, ids });
+    WCT.syncLater();
+    if (done === true && !was.done) toast('완료로 바꿨어요.');
+    else if (stage !== was.stage) toast(`${stage} 단계로 옮겼어요.`);
+    else if (done === false && was.done) toast('다시 열었어요.');
+  } catch (err) { toast(err.message, true); await WCT.load(true); renderTasks(); render(); }
+}
+async function tkDone(id) {
+  const t = (WCT.data.tasks || []).find((x) => x.id === id);
+  if (!t || t.done) { renderTasks(); return; }
+  t.done = true; renderTasks(); render();
+  try { await WCT.api('task.set', { id, done: true }); WCT.syncLater(); toast('완료로 바꿨어요.'); }
+  catch (err) { toast(err.message, true); await WCT.load(true); renderTasks(); render(); }
 }
 
-/* 작업 순서 끌어 옮기기 (1.34.0) — 왼쪽 ⋮⋮ 를 잡고 위아래로. 다른 단계 칸에 놓으면 그 단계로 옮겨요.
-   손가락·마우스 모두 되도록 포인터 이벤트로 직접 처리 (아이패드 사파리는 기본 끌기가 불안정해서) */
+/* 끌기 — 손가락·마우스 모두 포인터 이벤트로 직접 처리 (아이패드 사파리는 기본 끌기가 불안정해서)
+   자세한 작업: ⋮⋮ 를 잡으면 바로 / 보드 카드: 마우스는 조금 움직이면, 손가락은 0.35초 꾹 누르면 */
 (() => {
-  let D = null;
+  let D = null, P = null;
   const box = () => $('dTasks');
   const scroller = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight) return e; } return document.scrollingElement; };
-  const place = (y) => {
+  const placeList = (x, y) => {
     const groups = [...box().querySelectorAll('.tgrp')];
-    let g = groups.find((x) => { const r = x.getBoundingClientRect(); return y >= r.top && y <= r.bottom; });
+    let g = groups.find((q) => { const r = q.getBoundingClientRect(); return y >= r.top && y <= r.bottom; });
     if (!g) g = y < groups[0].getBoundingClientRect().top ? groups[0] : groups[groups.length - 1];
-    const rows = [...g.querySelectorAll('.task')].filter((r) => r !== D.row);
+    const rows = [...g.querySelectorAll('.task')].filter((r) => r !== D.el);
     const after = rows.find((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
-    if (after) g.insertBefore(D.row, after); else g.appendChild(D.row);
-    box().querySelectorAll('.tgrp').forEach((x) => x.classList.toggle('empty', !x.querySelector('.task')));
+    if (after) g.insertBefore(D.el, after); else g.appendChild(D.el);
+    box().querySelectorAll('.tgrp').forEach((q) => q.classList.toggle('empty', !q.querySelector('.task')));
+  };
+  const placeBoard = (x, y) => {
+    const cols = [...box().querySelectorAll('.tcol')];
+    const c = cols.find((q) => { const r = q.getBoundingClientRect(); return x >= r.left && x <= r.right; });
+    if (!c) return;
+    cols.forEach((q) => q.classList.toggle('over', q === c && q.dataset.stage !== D.from));
+    const wrap = c.querySelector('.tcards');
+    if (c.dataset.stage === '완료') { if (wrap.firstChild !== D.el) wrap.insertBefore(D.el, wrap.firstChild); return; }
+    const cards = [...wrap.querySelectorAll('.tcard')].filter((r) => r !== D.el);
+    const after = cards.find((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+    if (after) wrap.insertBefore(D.el, after); else wrap.appendChild(D.el);
   };
   const tick = () => {
     if (!D) return;
     const vh = innerHeight, sc = D.sc;
     if (D.y < 90) sc.scrollTop -= Math.max(4, (90 - D.y) / 4); else if (D.y > vh - 70) sc.scrollTop += Math.max(4, (D.y - (vh - 70)) / 4);
-    place(D.y); D.raf = requestAnimationFrame(tick);
+    if (D.kind === 'board') {
+      const b = $('tkBoard'), r = b.getBoundingClientRect();
+      if (D.x < r.left + 40) b.scrollLeft -= 8; else if (D.x > r.right - 40) b.scrollLeft += 8;
+      placeBoard(D.x, D.y);
+    } else placeList(D.x, D.y);
+    D.raf = requestAnimationFrame(tick);
+  };
+  const start = (kind, el, e) => {
+    D = { kind, el, id: Number(el.dataset.id), from: el.closest(kind === 'board' ? '.tcol' : '.tgrp').dataset.stage,
+      x: e.clientX, y: e.clientY, sc: scroller(el), pid: e.pointerId };
+    el.classList.add('drag'); box().classList.add('dragging', kind === 'board' ? 'dragb' : 'dragl');
+    if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+    D.raf = requestAnimationFrame(tick);
   };
   document.addEventListener('pointerdown', (e) => {
-    const grip = e.target.closest('#dTasks .grip'); if (!grip || e.button > 0) return;
-    e.preventDefault();
-    const row = grip.closest('.task');
-    D = { row, id: Number(row.dataset.id), from: row.closest('.tgrp').dataset.stage, y: e.clientY, sc: scroller(row), pid: e.pointerId };
-    row.classList.add('drag'); box().classList.add('dragging');
-    try { grip.setPointerCapture(e.pointerId); } catch (_) {}
-    D.raf = requestAnimationFrame(tick);
+    if (e.button > 0 || D) return;
+    const grip = e.target.closest('#dTasks .grip');
+    if (grip) { e.preventDefault(); try { grip.setPointerCapture(e.pointerId); } catch (_) {} start('list', grip.closest('.task'), e); return; }
+    const c = e.target.closest('#dTasks .tcard');
+    if (!c) return;
+    P = { c, x: e.clientX, y: e.clientY, pid: e.pointerId, touch: e.pointerType !== 'mouse', moved: false };
+    if (P.touch) P.t = setTimeout(() => { if (P && !P.moved) { const p = P; P = null; start('board', p.c, { clientX: p.x, clientY: p.y, pointerId: p.pid }); } }, 350);
   });
-  document.addEventListener('pointermove', (e) => { if (D && e.pointerId === D.pid) { D.y = e.clientY; e.preventDefault(); } }, { passive: false });
-  const end = async (e) => {
-    if (!D || (e && e.pointerId !== D.pid)) return;
+  document.addEventListener('pointermove', (e) => {
+    if (P && e.pointerId === P.pid) {
+      const far = Math.abs(e.clientX - P.x) + Math.abs(e.clientY - P.y) > 8;
+      if (far && P.touch) { clearTimeout(P.t); P = null; return; }                 // 손가락으로 그냥 밀면 화면 넘기기
+      if (far && !P.touch) { const p = P; P = null; e.preventDefault(); start('board', p.c, e); }
+      return;
+    }
+    if (D && e.pointerId === D.pid) { D.x = e.clientX; D.y = e.clientY; e.preventDefault(); }
+  }, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (D) e.preventDefault(); }, { passive: false });   // 끄는 동안 화면이 같이 밀리지 않게
+  const end = (e) => {
+    if (P && e.pointerId === P.pid) {                                              // 끌지 않고 누르기만 → 아래 자세한 작업으로
+      clearTimeout(P.t); const id = P.c.dataset.id; P = null;
+      if (e.type === 'pointerup') {
+        const t = (WCT.data.tasks || []).find((x) => x.id === Number(id));
+        if (t && t.done && TK_HIDE) tkHide(false);
+        const row = $('tk' + id);
+        if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400); }
+      }
+      return;
+    }
+    if (!D || e.pointerId !== D.pid) return;
     const d = D; D = null; cancelAnimationFrame(d.raf);
-    d.row.classList.remove('drag'); box().classList.remove('dragging');
-    const g = d.row.closest('.tgrp'), stage = g.dataset.stage;
-    const ids = [...g.querySelectorAll('.task')].map((r) => Number(r.dataset.id));
-    const T = WCT.data.tasks || [], before = T.filter((t) => t.projectId === CUR.id && t.stage === stage)
-      .sort((a, b) => a.order - b.order || a.id - b.id).map((t) => t.id);
-    if (stage === d.from && ids.join() === before.join()) { renderTasks(); return; }   // 그대로면 저장 안 함
-    ids.forEach((id, i) => { const t = T.find((x) => x.id === id); if (t) { t.order = i + 1; t.stage = stage; } });
-    renderTasks(); render();
-    try { await WCT.api('task.order', { projectId: CUR.id, stage, ids }); WCT.syncLater(); if (stage !== d.from) toast(`${stage} 단계로 옮겼어요.`); }
-    catch (err) { toast(err.message, true); await WCT.load(true); renderTasks(); render(); }
+    d.el.classList.remove('drag'); box().classList.remove('dragging', 'dragb', 'dragl');
+    box().querySelectorAll('.tcol.over').forEach((q) => q.classList.remove('over'));
+    if (e.type === 'pointercancel') { renderTasks(); return; }
+    if (d.kind === 'board') {
+      const c = d.el.closest('.tcol'), st = c.dataset.stage;
+      if (st === '완료') { tkDone(d.id); return; }
+      const nx = d.el.nextElementSibling;
+      tkMove(d.id, st, nx && nx.classList.contains('tcard') ? Number(nx.dataset.id) : 0, false);
+    } else {
+      const g = d.el.closest('.tgrp');
+      let nx = d.el.nextElementSibling; while (nx && !nx.classList.contains('task')) nx = nx.nextElementSibling;
+      tkMove(d.id, g.dataset.stage, nx ? Number(nx.dataset.id) : 0);
+    }
   };
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
