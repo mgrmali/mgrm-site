@@ -466,3 +466,12 @@ Claude 에게 "KSP 견적서 새로 만들어줘 (항목…)" 하면 허브 화�
   나눔스퀘어 EB 도 R·B 처럼 힌팅을 빼고 글자 데이터를 4바이트로 맞춰 다시 저장한 것 (원본 그대로면 글자가 빠짐)
 - 확인: `hub_quote action=list` 의 `serverPdf` 가 `ready (layout 1.1.0)` 이고 '없는 선택 파일' 이 안 보이면 끝
 - 배포: NAS `Container/mgrm-hub/server.js` 교체 + quote-lib 에 `quote-layout.js` 덮어쓰기 · 위 4개 파일 넣기 → 컨테이너 재시작 (YAML 그대로). Worker 는 main 에 올리면 자동.
+
+## 기존 견적서 등록 (hub-store 1.37.0)
+
+허브 밖에서 만든 견적서 PDF(예 `KSP_준공기념영상_견적서_MGRM-E-261120-01.pdf`)를 **파일은 그대로 두고** 허브 '견적서' 기록에만 연결합니다.
+
+- 커넥터: `hub_quote action=import project=KSP file="MGRM-Qnap/1. 의뢰/…/x.pdf" no=원래번호 date=… to=… items=[…] supply=… total=…`
+- 그 프로젝트 의뢰 폴더 안의 PDF 만, 같은 파일은 한 번만 등록. 버전은 그 프로젝트 기록 다음 번호 (v01, v02…)
+- 기록의 양식은 '기존'. 허브 화면이나 커넥터로 고쳐서 새 버전을 만들면 MGRM-E 양식 PDF 로 새로 만들어짐
+- 배포: NAS `Container/mgrm-hub/server.js` 교체 → 컨테이너 재시작. Worker 는 main 에 올리면 자동

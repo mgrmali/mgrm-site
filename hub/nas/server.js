@@ -29,6 +29,7 @@
                                               레이아웃은 허브 화면과 같은 quote-layout.js · 파일은 HubData/quote-lib/
     19. 견적서 양식 고르기 (1.36.0)          layout: mgrm(MGRM-E 견적서 양식 · 기본 · 직인) / form(예전 엑셀 양식 · 직인) / brand(1.0.0 디자인)
                                               항목 group(구분) · 담당 · 부제 · 조건 칸 추가. quote-lib 에 직인·글꼴 4개 더 (없으면 직인 없이·굵은 글꼴로)
+    20. 기존 견적서 등록 (1.37.0)            quote.import — 허브 밖에서 만든 견적서 PDF 를 그대로 두고 기록만 허브 '견적서' 에 연결 (양식 '기존')
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -44,7 +45,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.36.0';
+const VERSION = 'hub-store 1.37.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -114,7 +115,7 @@ const SHEETS = {
   '회차':   ['ID', '프로젝트ID', '회차', '날짜', '장소', '주소', '집합', '내용', '상태', '등록일', '장비'],
   // 견적서 (1.24.0) — 항목은 JSON 으로 두고 다시 고쳐 새 버전으로 저장
   '견적서': ['ID', '프로젝트ID', '버전', '일자', '받는곳', '제목', '항목', '부가세', '비고', '공급가액', '합계', '파일', '작성자', '등록일', '유효기간',
-            '양식', '담당', '부제', '조건'],   // 1.36.0 양식 mgrm|form|brand · 조건 [{k,v}] JSON
+            '양식', '담당', '부제', '조건', '원래번호'],   // 1.36.0 양식 mgrm|form|brand(|기존 1.37.0) · 조건 [{k,v}] JSON · 원래번호 = 허브 밖에서 만든 견적서 번호
   '작업':   ['ID', '프로젝트ID', '단계', '제목', '담당', '마감일', '완료', '순서', '등록일', '캘린더',
              '시작일', '캘린더이름'],
   '지급':   ['ID', '인력ID', '성명', '지급일', '귀속월', '프로젝트', '역할',
@@ -2920,6 +2921,39 @@ function QUOTE_save_(b, who) {
   return Object.assign(out, { id, ver, supply, total, no: q.no || undefined, layout: QUOTE_layout_(q.layout) });
 }
 
+/* 기존 견적서 등록 (1.37.0) — 의뢰 폴더 안에 이미 있는 PDF 를 손대지 않고 허브 기록만 만듦.
+   b: { projectId, file('1. 의뢰/…/x.pdf' 또는 의뢰 폴더 기준 경로), quote: { date, to, title, vat, items, note, valid, person, subtitle, conditions, supply?, total?, no? } } */
+function QUOTE_import_(b, who) {
+  const N = (x) => String(x || '').normalize('NFC');
+  const p = byId_('프로젝트', b.projectId);
+  if (!p) return { ok: false, error: '프로젝트를 찾지 못했어요.' };
+  if (!FOLDER.ready()) return { ok: false, error: "NAS '1. 의뢰' 폴더에 연결되지 않았어요." };
+  const rel = N(b.file).replace(/^\/+/, '').replace(/^MGRM-Qnap\//, '').replace(/^1\. 의뢰\//, '');
+  if (!/\.pdf$/i.test(rel)) return { ok: false, error: 'PDF 파일만 등록할 수 있어요.' };
+  const abs = realPath_(FOLDER.ROOT, rel);
+  if (!abs || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) return { ok: false, error: 'NAS 에서 PDF 를 찾지 못했어요: ' + rel };
+  const base = p['폴더'] ? realPath_(FOLDER.ROOT, N(p['폴더'])) : null;
+  if (!base || !abs.startsWith(base + path.sep)) return { ok: false, error: '이 프로젝트 의뢰 폴더 안의 PDF 만 등록할 수 있어요.' };
+  const fileRel = '1. 의뢰/' + path.relative(FOLDER.ROOT, abs).split(path.sep).map(N).join('/');
+  if (rows_('견적서').some((r) => N(r['파일']) === fileRel)) return { ok: false, error: '이미 허브에 등록된 견적서예요: ' + fileRel };
+  const q = b.quote || {};
+  const items = QUOTE_items_(q);
+  const vat = ['별도', '포함', '면세'].includes(q.vat) ? q.vat : '별도';
+  const calc = items.reduce((a, x) => a + Math.round(x.qty * x.price), 0);
+  const supply = Math.round(Number(q.supply)) || calc;
+  const total = Math.round(Number(q.total)) || (vat === '별도' ? supply + Math.floor(supply * 0.1) : supply);
+  const ver = rows_('견적서').filter((r) => Number(r['프로젝트ID']) === Number(p.ID)).reduce((m, r) => Math.max(m, Number(r['버전']) || 0), 0) + 1;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(q.date || '')) ? String(q.date) : kst_().slice(0, 10);
+  const id = nextId_('견적서');
+  append_('견적서', { 'ID': id, '프로젝트ID': Number(p.ID), '버전': ver, '일자': date,
+    '받는곳': String(q.to || '').slice(0, 80), '제목': String(q.title || '').slice(0, 120), '항목': JSON.stringify(items),
+    '부가세': vat, '비고': String(q.note || '').slice(0, 2000), '공급가액': supply, '합계': total, '파일': fileRel,
+    '작성자': who.name || who.user, '등록일': nowStr_(), '유효기간': String(q.valid || '').slice(0, 40),
+    '양식': '기존', '담당': String(q.person || '').slice(0, 80), '부제': String(q.subtitle || '').slice(0, 160),
+    '조건': JSON.stringify(QUOTE_conds_(q)), '원래번호': String(q.no || '').slice(0, 40) });
+  return { ok: true, id, ver, supply, total, path: fileRel, layout: '기존' };
+}
+
 /* ══════════════════════════════════════════ 견적서 PDF 를 서버에서 만들기 (1.35.0 — Claude 커넥터 hub_quote)
    허브 화면과 같은 레이아웃 파일(quote-layout.js)·글꼴·심볼을 씁니다. 추가 설치 없이 아래 폴더에 파일 6개만 두면 됨:
      HubData/quote-lib/  (= 컨테이너 /data/quote-lib — 이미 연결된 폴더라 docker-compose 수정 없음)
@@ -5644,6 +5678,7 @@ function admin_(a, b, who) {
     /* 견적서 (1.24.0) — 브라우저가 만든 PDF 를 의뢰 폴더 00_ADMIN/01_CONTRACT_견적계약 에 저장 */
     case 'upload.links': case 'upload.link': case 'upload.message': case 'upload.close': case 'upload.read': return INBOX.admin(a, b, who);
     case 'quote.save': return QUOTE_save_(b, who);
+    case 'quote.import': return QUOTE_import_(b, who);
     case 'quote.list': return QUOTE_list_(b);
     case 'quote.link': return QUOTE_link_(b, who);
     case 'quote.delete': {
@@ -6139,7 +6174,7 @@ const mapQuote_ = (r) => ({ id: Number(r['ID']), projectId: Number(r['프로젝�
   vat: String(r['부가세'] || '별도'), note: String(r['비고'] || ''), supply: Number(r['공급가액']) || 0,
   total: Number(r['합계']) || 0, file: String(r['파일'] || ''), by: String(r['작성자'] || ''), at: String(r['등록일'] || ''),
   valid: String(r['유효기간'] || ''), layout: String(r['양식'] || 'brand'), person: String(r['담당'] || ''),
-  subtitle: String(r['부제'] || ''), conditions: json_(r['조건'], []) });
+  subtitle: String(r['부제'] || ''), conditions: json_(r['조건'], []), no: String(r['원래번호'] || '') || undefined });
 const GEAR_DEFAULT = ['DIT 카트', '모니터 (17인치)', '스코프 모니터', 'LUT 박스', '노트북 + 충전기', 'SSD 백업 드라이브 ×2',
   '카드 리더기 (CFexpress)', 'SDI 케이블 세트', 'V마운트 배터리 + 충전기', '멀티탭 · 릴선', '헤드셋 · 무전기', '테이프 · 라벨'];
 const gearTpl_ = () => { const v = cfgGet_('장비템플릿'); return v ? json_(v, GEAR_DEFAULT) : GEAR_DEFAULT; };

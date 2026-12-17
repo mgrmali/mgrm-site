@@ -483,11 +483,16 @@ const TOOLS = [
       + '(layout: mgrm = MGRM-E 견적서 양식·직인(기본), form = 예전 엑셀 견적서 양식·직인, brand = 1.0.0 디자인) '
       + '(project·items 필수. to 를 비우면 프로젝트 클라이언트, title 을 비우면 프로젝트 이름, date 기본 오늘, valid 기본 "견적일로부터 30일", vat 기본 별도), '
       + 'revise = 기존 견적서(id)를 고쳐 다음 버전으로 저장(준 칸만 바뀜, items 를 주면 항목 전체를 바꿈. 예전 PDF 는 그대로), '
+      + 'import = 허브 밖에서 만든 기존 견적서 PDF(file, 그 프로젝트 의뢰 폴더 안)를 그대로 두고 기록만 등록 (금액·항목은 PDF 에서 읽어 넣음, supply·total 로 PDF 금액 그대로 맞출 수 있음, no = 원래 견적번호), '
       + 'link = 저장된 PDF 의 1회용 내려받기 주소(1시간, id). 버전은 프로젝트마다 v01, v02… 로 자동으로 올라감. '
       + '항목 group = 구분(기획·촬영·후반… 또는 정기·가족…, 같은 구분은 이어서). spec = 내용(form 양식에선 비고 칸). '
       + 'conditions 가 있으면 「조건」(MGRM-E 규칙: 납품 형식만), 없으면 note 를 「비고」로. 금액은 정수 원.',
     inputSchema: { type: 'object', required: ['action'], properties: {
-      action: { type: 'string', enum: ['list', 'get', 'create', 'revise', 'link'] },
+      action: { type: 'string', enum: ['list', 'get', 'create', 'revise', 'link', 'import'] },
+      file: { type: 'string', description: 'import: 기존 견적서 PDF 경로 (예 MGRM-Qnap/1. 의뢰/2026/…/x.pdf)' },
+      no: { type: 'string', description: 'import: 원래 견적번호 (예 MGRM-E-261120-01)' },
+      supply: { type: 'number', description: 'import: PDF 에 적힌 공급가액 (비우면 항목으로 계산)' },
+      total: { type: 'number', description: 'import: PDF 에 적힌 합계 (비우면 계산)' },
       project: { type: 'string', description: 'list·create: 프로젝트 (코드·이름·id)' },
       id: { type: 'number', description: 'get·revise·link: 견적서 id (list 결과의 quotes[].id)' },
       layout: { type: 'string', enum: ['mgrm', 'form', 'brand'], description: '양식: mgrm = MGRM-E 견적서 양식(기본), form = 예전 엑셀 양식, brand = 1.0.0 디자인. revise 에서 비우면 예전 것 그대로' },
@@ -1162,7 +1167,7 @@ const RUN = {
       price: Math.round(Number(x.price) || 0) })).filter((x) => x.name || x.price);
     const bad = (items) => items.find((x) => !Number.isFinite(x.qty) || x.qty < 0 || x.price < 0);
     const row = (x, pmap) => ({ id: x.id, project: label(pmap.get(x.projectId)), ver: 'v' + String(x.ver).padStart(2, '0'),
-      layout: x.layout, to: x.to, title: x.title, date: x.date, vat: x.vat, supply: x.supply, total: x.total, pdf: x.file || '(PDF 미저장)', by: x.by, at: x.at });
+      layout: x.layout, no: x.no || undefined, to: x.to, title: x.title, date: x.date, vat: x.vat, supply: x.supply, total: x.total, pdf: x.file || '(PDF 미저장)', by: x.by, at: x.at });
     const list = async (projectId) => {
       const r = await call(env, who, req, h, { action: 'quote.list', projectId });
       if (!r || !r.ok) throw new Error((r && r.error) || 'NAS 가 답하지 않았어요.');
@@ -1202,7 +1207,7 @@ const RUN = {
       if (a.layout !== undefined && !LAYOUTS.includes(a.layout)) return { error: 'layout 은 mgrm·form·brand 중 하나예요.' };
       const pick = (k) => (a[k] !== undefined ? String(a[k]) : (base[k] || ''));
       const out = await save(p, { to: pick('to'), title: pick('title'), date: a.date !== undefined ? String(a.date) : kstToday(),
-        valid: pick('valid'), vat: pick('vat'), note: pick('note'), items, layout: a.layout || base.layout || 'mgrm',
+        valid: pick('valid'), vat: pick('vat'), note: pick('note'), items, layout: a.layout || (LAYOUTS.includes(base.layout) ? base.layout : 'mgrm'),
         person: pick('person'), subtitle: pick('subtitle'), conditions: a.conditions !== undefined ? conds_(a.conditions) : (base.conditions || []) });
       if (out.ok) out.from = 'v' + String(base.ver).padStart(2, '0') + ' (예전 PDF 는 그대로)';
       return out;
@@ -1224,6 +1229,24 @@ const RUN = {
         note: a.note !== undefined ? String(a.note) : DEF_NOTE, items, layout: a.layout || 'mgrm',
         person: String(a.person || '').trim(), subtitle: String(a.subtitle || '').trim(), conditions: conds_(a.conditions) });
     }
+    if (act === 'import') {
+      const d = await load(env, who, req, h);
+      const p = findProject(d, a.project);
+      if (!p) return { error: a.project ? `'${a.project}' 프로젝트를 찾지 못했어요.` : 'project 가 필요해요.' };
+      if (!a.file) return { error: 'file (기존 견적서 PDF 경로) 이 필요해요.' };
+      const items = items_(a.items);
+      if (bad(items)) return { error: '수량·단가는 0 이상의 숫자로 적어 주세요.' };
+      if (a.vat !== undefined && !VATS.includes(a.vat)) return { error: 'vat 는 별도·포함·면세 중 하나예요.' };
+      if (a.date !== undefined && !isDate(a.date)) return { error: 'date 는 YYYY-MM-DD 로 적어 주세요.' };
+      const r = await call(env, who, req, h, { action: 'quote.import', projectId: p.id, file: String(a.file),
+        quote: { to: String(a.to || p.client || '').trim(), title: String(a.title || p.name || '').trim(), date: a.date || kstToday(),
+          valid: a.valid !== undefined ? String(a.valid) : '', vat: a.vat || '별도', note: a.note !== undefined ? String(a.note) : '', items,
+          person: String(a.person || '').trim(), subtitle: String(a.subtitle || '').trim(), conditions: conds_(a.conditions),
+          supply: a.supply, total: a.total, no: String(a.no || '').trim() } });
+      if (!r || !r.ok) return { error: (r && r.error) || 'NAS 가 답하지 않았어요.' };
+      return { ok: true, id: r.id, project: label(p), ver: 'v' + String(r.ver).padStart(2, '0'), supply: r.supply, total: r.total,
+        layout: '기존', pdf: r.path, note: 'PDF 는 그대로 두고 허브 기록만 만들었어요. 고쳐서 새 버전을 만들면 MGRM-E 양식으로 나와요.' };
+    }
     if (act === 'link') {
       if (!a.id) return { error: 'id 가 필요해요.' };
       const r = await call(env, who, req, h, { action: 'quote.link', id: Number(a.id) });
@@ -1231,7 +1254,7 @@ const RUN = {
       const url = h.origin + '/f/' + r.token;
       return { ok: true, path: r.path, url, expires: r.expires, command: `curl -fL -C - -o ${JSON.stringify(r.name)} "${url}"` };
     }
-    return { error: 'action 은 list·get·create·revise·link 중 하나예요.' };
+    return { error: 'action 은 list·get·create·revise·link·import 중 하나예요.' };
   },
 
   /* ── 1.2.0 회사 서류 */
