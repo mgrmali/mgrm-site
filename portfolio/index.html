@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Reverb 포트폴리오</title>
+<meta name="claude:search" content="컬러리버브(Color Reverb)의 색보정·현장 라이브 그레이딩 포트폴리오 웹페이지입니다. 영화·뮤직비디오·광고·캠페인 작품 스틸, 보정 전후·룩 시안 비교, 현장 그레이딩 신호 흐름, 작업 과정과 연락처를 세로 A4 책자처럼 넘겨 보며 PDF로도 저장할 수 있습니다. 밝은 표지와 어두운 작품 페이지로 구성된 컬러리스트 포트폴리오, 회사 소개서와 비슷한 형식입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--w:#fff;--ink:#1d1426;--mut:#6b6375;--pu:#4b1f7a;--ac:#d23a5c;--dk:#0f0d13;--dink:#eeeaf2;--dmut:#9b94a6;--dln:#2a2531;--ln:#e6e1ea;
+--sans:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;--en:"Montserrat","Pretendard",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:var(--dk);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;word-break:keep-all}
+img{max-width:100%;display:block}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.1}
+p{margin:0}
+a{color:inherit}
+.pg{padding:clamp(48px,7vw,96px) max(5vw,16px)}
+.in{max-width:860px;margin:0 auto}
+.light{background:var(--w);color:var(--ink)}
+.dark{background:var(--dk);color:var(--dink)}
+.en{font-family:var(--en)}
+.lab{font-size:14px;color:var(--mut);margin-bottom:10px}
+.dark .lab{color:var(--dmut)}
+h2{font-size:clamp(30px,4.6vw,46px);letter-spacing:-.01em}
+.lead{font-size:clamp(17px,2vw,19px);max-width:62ch;margin-top:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:9;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px)}
+nav img{height:14px;width:auto}
+nav .scroll{display:flex;gap:18px;overflow-x:auto;flex:1;scrollbar-width:none;font-size:14px}
+nav .scroll a{flex:none;text-decoration:none;color:var(--mut);padding:10px 0}
+nav .scroll a:hover{color:var(--pu)}
+nav button{flex:none;font:500 14px var(--sans);background:var(--pu);color:#fff;border:0;border-radius:999px;padding:0 18px;min-height:40px;cursor:pointer}
+nav button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#hint{font-size:13px;color:var(--mut);display:none}
+</style>
+<nav aria-label="섹션">
+  <a href="/color.html" aria-label="Color Reverb 페이지로"><img src="img/wordmark.png" alt="Color Reverb"></a>
+  <div class="scroll">
+    <a href="#about">소개</a><a href="#services">서비스</a><a href="#facility">작업실</a><a href="#works">작품</a><a href="#ba">전후 비교</a><a href="#look">룩 개발</a><a href="#onset">현장 그레이딩</a><a href="#process">작업 과정</a><a href="#contact">연락처</a>
+  </div>
+  <span id="hint">mgrm.kr에서 열면 저장돼요</span>
+  <button id="pdf" type="button">PDF 저장</button>
+</nav>
+
+<style>
+.cover{min-height:calc(100vh - 61px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.cover .sym{width:min(34vw,220px)}
+.cover .wm{width:min(56vw,300px);margin-top:clamp(22px,3vw,32px)}
+.cover .sub{margin-top:22px;font-size:17px;color:var(--mut)}
+.cover .foot{margin-top:clamp(40px,8vh,80px);font:400 14px var(--en);color:var(--mut)}
+</style>
+<section class="pg light cover" id="top">
+  <img class="sym" src="img/symbol.png" alt="">
+  <img class="wm" src="img/wordmark.png" alt="Color Reverb">
+  <p class="sub">DI 색보정 · 현장 라이브 그레이딩 — 컬러리스트 ALI</p>
+  <p class="foot">Portfolio 2026 · mgrm.kr</p>
+</section>
+
+<style>
+.layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:40px;background:var(--ln);border:1px solid var(--ln)}
+.layers div{background:var(--w);padding:18px 16px}
+.layers b{display:block;font-weight:600;font-size:17px}
+.layers span{font-size:14px;color:var(--mut)}
+.layers div:first-child{background:var(--pu);color:#fff}.layers div:first-child span{color:#d9cdea}
+.certs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:44px}
+.certs img{border:1px solid var(--ln);aspect-ratio:1.41;object-fit:cover;width:100%}
+.certs p{font-size:14px;margin-top:10px;line-height:1.45}
+.certs small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+@media(max-width:640px){.layers{grid-template-columns:repeat(2,minmax(0,1fr))}.certs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="pg light" id="about">
+  <div class="in">
+    <p class="lab">소개</p>
+    <h2>컬러리버브는 맹그라미의 DI 브랜드입니다</h2>
+    <p class="lead">영화·뮤직비디오·광고의 색보정(DI)과 촬영 현장의 라이브 그레이딩을 맡습니다. 촬영장에서 잡은 첫 룩을 후반 색보정과 최종 마스터까지 같은 사람이 이어서 봅니다.</p>
+    <div class="layers">
+      <div><b class="en">Color Reverb</b><span>DI 브랜드</span></div>
+      <div><b>맹그라미 D.I 센터</b><span>서울 작업 공간</span></div>
+      <div><b class="en">ALI</b><span>컬러리스트</span></div>
+      <div><b>(주)맹그라미</b><span>계약 · 세금계산서</span></div>
+    </div>
+    <div class="certs">
+      <figure style="margin:0"><img src="img/cert_ica.jpg" alt="ICA 수료증"><p>ICA Color Technology 201 · DaVinci Resolve 201<small>International Colorist Academy · 2024.02</small></p></figure>
+      <figure style="margin:0"><img src="img/cert_bmd.jpg" alt="Blackmagic Design 수료증"><p>The Beginner's Guide to DaVinci Resolve 19<small>Blackmagic Design · 2025.04</small></p></figure>
+      <figure style="margin:0"><img src="img/cert_dolby.jpg" alt="Dolby Vision 수료증"><p>Dolby Vision Essentials Training<small>Dolby Institute · 2025.09</small></p></figure>
+    </div>
+  </div>
+</section>
+
+<style>
+.svc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:40px;border-top:2px solid var(--ink)}
+.svc div{padding:24px 24px 28px 0;border-bottom:1px solid var(--ln)}
+.svc div:nth-child(2n){padding-left:24px;border-left:1px solid var(--ln)}
+.svc h3{font-size:21px}
+.svc p{font-size:15px;color:var(--mut);margin-top:8px}
+.svc ul{margin:12px 0 0;padding-left:18px;font-size:15px}
+@media(max-width:640px){.svc{grid-template-columns:minmax(0,1fr)}.svc div:nth-child(2n){padding-left:0;border-left:0}}
+</style>
+<section class="pg light" id="services">
+  <div class="in">
+    <p class="lab">서비스</p>
+    <h2>현장부터 납품까지 맡는 일</h2>
+    <div class="svc">
+      <div><h3>DI 색보정</h3><p>영화 · 뮤직비디오 · 광고 · 브랜드 필름</p><ul><li>컬러 코렉션 · 컬러 그레이딩</li><li>룩 개발과 레퍼런스 정리</li><li>GFX · VFX 연계, 마스터링</li></ul></div>
+      <div><h3>현장 라이브 그레이딩</h3><p>촬영 중 보정된 화면을 현장 모니터로</p><ul><li>DaVinci Resolve Live 실시간 보정</li><li>하이퍼덱 녹화 · 플레이백도 보정된 화면으로</li><li>CDL · LUT로 후반에 룩 전달</li></ul></div>
+      <div><h3>DIT · 데이터 관리</h3><p>카드 백업부터 데일리 리포트까지</p><ul><li>체크섬 검증 백업 (ASC MHL)</li><li>ARRIRAW · ProRes 워크플로</li><li>테이크 체크로 OK/NG 컷 공유</li></ul></div>
+      <div><h3>온라인 리뷰 · 납품</h3><p>메일 왕복 없이 확인하고 받아 가기</p><ul><li>리뷰 페이지에서 타임코드 코멘트</li><li>납품 페이지로 마스터 전달</li><li>납품 전 규격 확인</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.fac img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 16px;margin-top:28px}
+.eq div{border-top:1px solid var(--dln);padding-top:12px}
+.eq span{display:block;font-size:13px;color:var(--dmut)}
+.eq b{font:500 17px var(--en)}
+.addr{margin-top:28px;color:var(--dmut);font-size:15px}
+@media(max-width:640px){.eq{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="pg dark fac" id="facility">
+  <div class="in">
+    <p class="lab">작업실</p>
+    <h2>맹그라미 D.I 센터</h2>
+    <p class="lead" style="margin-bottom:32px">HDR·SDR 레퍼런스 모니터와 대형 OLED로 같은 장면을 나란히 확인합니다.</p>
+    <img src="img/diroom.jpg" alt="D.I 센터 색보정 데스크">
+    <div class="eq">
+      <div><span>HDR 레퍼런스 모니터</span><b>ASUS ProArt PA32UCG</b></div>
+      <div><span>SDR 레퍼런스 모니터</span><b>EIZO ColorEdge CG2700X</b></div>
+      <div><span>마스터링 확인 모니터</span><b>LG OLED C2 55"</b></div>
+      <div><span>그레이딩 패널</span><b>DaVinci Resolve Mini Panel</b></div>
+      <div><span>레퍼런스 출력</span><b>DeckLink 8K Pro G2</b></div>
+      <div><span>작업용 컴퓨터</span><b>i9-14900KF · RTX 4090 · 96GB</b></div>
+    </div>
+    <p class="addr">서울특별시 금천구 문성로 22-3, 103호</p>
+  </div>
+</section>
+
+<style>
+.idx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;margin-top:40px}
+.idx h3{font:500 15px var(--en);color:var(--dmut);border-bottom:1px solid var(--dln);padding-bottom:8px;margin-bottom:8px}
+.idx a{display:flex;justify-content:space-between;gap:12px;text-decoration:none;padding:6px 0;font-size:17px}
+.idx a:hover{color:#fff}
+.idx a i{font-style:normal;font-size:13px;color:var(--dmut)}
+.idx a.wait i{color:var(--ac)}
+@media(max-width:640px){.idx{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="pg dark" id="works">
+  <div class="in">
+    <p class="lab">작품</p>
+    <h2>Selected Works</h2>
+    <div class="idx" id="idx"></div>
+  </div>
+</section>
+
+<style>
+.work .in{display:flex;flex-direction:column;gap:22px}
+.wh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--dln);padding-bottom:16px}
+.wh .cat{font-size:14px;color:var(--dmut)}
+.wh h3{font-size:clamp(28px,4vw,40px);margin-top:4px}
+.wh .meta{font-size:14px;color:var(--dmut);text-align:right}
+.wh .meta b{display:block;color:var(--dink);font-weight:500}
+.wh .award{color:var(--ac)}
+.st{display:grid;gap:8px}
+.st img,.ph{width:100%;aspect-ratio:2.4;object-fit:cover;background:#1a1720}
+.st.g{grid-template-columns:repeat(2,minmax(0,1fr))}.st.g>:first-child{grid-column:1/-1}
+.st.w img{aspect-ratio:16/9}
+.ph{display:grid;place-items:center;color:var(--dmut);font-size:14px;border:1px dashed #3a3442;background:repeating-linear-gradient(135deg,#16131b 0 12px,#1b1821 12px 24px)}
+</style>
+<div id="wk"></div>
+
+<style>
+.ba{position:relative;aspect-ratio:2.4;overflow:hidden;--x:50%;margin-top:28px;background:#1a1720;user-select:none}
+.ba>div{position:absolute;inset:0;display:grid;place-items:center;font-size:14px}
+.ba .af{background:linear-gradient(90deg,#2a1830,#3b1a2c);color:#e9c7d4}
+.ba .bf{background:#3a3a3c;color:#c9c9cc;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.ba{aspect-ratio:2.35}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ba .ln{position:absolute;top:0;bottom:0;left:var(--x);width:2px;background:#fff;transform:translateX(-1px);pointer-events:none}
+.ba .ln::after{content:"";position:absolute;top:50%;left:50%;width:36px;height:36px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.ba .tg{position:absolute;bottom:10px;font-size:13px;background:rgba(0,0,0,.55);color:#fff;padding:3px 10px;border-radius:999px;pointer-events:none}
+.ba-cap{display:flex;justify-content:space-between;margin-top:10px;font-size:14px;color:var(--dmut)}
+.s3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.s3 figure{margin:0;position:relative}.s3 img{width:100%;aspect-ratio:16/9;object-fit:cover}.s3 figcaption{position:absolute;left:6px;bottom:6px;font-size:13px;background:rgba(0,0,0,.55);color:#fff;padding:2px 9px;border-radius:999px}
+.bah{font-size:22px;margin-top:48px}
+.l4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:32px}.l4 figure{margin:0;position:relative}.l4 img{width:100%;aspect-ratio:2.35;object-fit:cover}.l4 figcaption{position:absolute;left:8px;bottom:8px;font-size:13px;background:rgba(0,0,0,.55);color:#fff;padding:2px 9px;border-radius:999px}
+</style>
+<section class="pg dark" id="ba">
+  <div class="in">
+    <p class="lab">전후 비교</p>
+    <h2>Before / After</h2>
+    <p class="lead">가운데 선을 좌우로 움직이면 로그 원본과 최종 보정을 비교할 수 있어요.</p>
+    <div id="bas"></div>
+  </div>
+</section>
+<section class="pg dark" id="look">
+  <div class="in">
+    <p class="lab">룩 개발</p>
+    <h2>한 장면을 여러 룩으로</h2>
+    <p class="lead">키컷마다 룩 시안을 여러 개 만들어 연출과 함께 고릅니다.</p>
+    <div id="looks"></div>
+  </div>
+</section>
+
+<style>
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1.2fr) 28px minmax(0,1fr);align-items:center;margin-top:36px;gap:0}
+.nd{border:1px solid var(--dln);background:#16131b;padding:14px;min-height:96px}
+.nd span{display:block;font-size:13px;color:var(--dmut)}
+.nd b{display:block;font:500 15px var(--en);margin-top:4px;line-height:1.35}
+.nd.hot{border-color:var(--ac);background:#1f1219}
+.ar{text-align:center;color:var(--dmut);font-size:18px}
+.outs{display:grid;gap:10px}
+.rig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.rig div{border-top:1px solid var(--dln);padding-top:12px;font-size:14px;color:var(--dmut)}
+.rig b{display:block;color:var(--dink);font-weight:500;font-size:15px;margin-bottom:2px}
+.tc{margin-top:36px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:center;border:1px solid var(--dln);padding:22px}
+.tc h3{font-size:22px}
+.tc p{font-size:15px;color:var(--dmut)}
+.mock{background:#16131b;border:1px solid var(--dln);padding:12px;display:grid;gap:6px}
+.mock div{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;gap:10px;align-items:center;font:400 13px var(--en);color:var(--dmut)}
+.mock i{display:block;aspect-ratio:1.8;background:#2a2531}
+.mock em{font-style:normal;text-align:center;border-radius:4px;padding:2px 0;font-weight:600}
+.ok{background:#1f3a2a;color:#8fe0a8}.ng{background:#3a1f26;color:#f19aae}
+@media(max-width:700px){.flow{grid-template-columns:minmax(0,1fr)}.ar{transform:rotate(90deg);padding:4px 0}.rig{grid-template-columns:minmax(0,1fr)}.tc{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="pg dark" id="onset">
+  <div class="in">
+    <p class="lab">현장 그레이딩</p>
+    <h2>촬영장에서 보는 화면이 곧 룩입니다</h2>
+    <p class="lead">카메라 신호를 받아 실시간으로 보정하고, 감독·촬영감독·클라이언트 모니터에 보정된 화면을 보냅니다. 현장에서 정한 룩은 CDL·LUT로 후반 색보정에 그대로 넘어갑니다.</p>
+    <div class="flow" aria-label="현장 신호 흐름">
+      <div class="nd"><span>입력 · 녹화</span><b>카메라 SDI → HyperDeck<br>로그 녹화 · 리플레이</b></div>
+      <div class="ar">→</div>
+      <div class="nd hot"><span>실시간 보정</span><b>UltraStudio 4K Mini<br>DaVinci Resolve Live</b></div>
+      <div class="ar">→</div>
+      <div class="outs">
+        <div class="nd"><span>HDMI</span><b>EIZO CG2700X 레퍼런스</b></div>
+        <div class="nd"><span>SDI</span><b>분배기 1×8 → 현장 모니터</b></div>
+      </div>
+    </div>
+    <div class="rig">
+      <div><b>무선 수신</b>DJI SDR Transmission 2로 카메라 신호를 10bit로 수신</div>
+      <div><b>무선 송출</b>CineView SE 4K로 연출·클라이언트 모니터에 보정된 화면 전달</div>
+      <div><b>리플레이</b>HyperDeck Studio HD Pro에 로그로 녹화하고, 방금 찍은 테이크를 보정된 화면으로 다시 확인</div>
+      <div><b>레퍼런스 화면</b>iPad Pro 13 + SeeMo Pro SDI</div>
+      <div><b>룩 전달</b>Livegrade Pro로 ASC CDL · Show LUT를 후반까지 전달</div>
+      <div><b>전원</b>EcoFlow DELTA 3 Max로 배터리만으로 운용</div>
+    </div>
+    <div class="tc">
+      <div><h3>테이크 체크</h3><p style="margin-top:8px">촬영 클립 저용량본을 웹에 올려 스크립터·연출팀이 OK/NG 컷을 표시하고, 보정본과 원본을 나란히 확인합니다.</p></div>
+      <div class="mock" aria-hidden="true">
+        <div><i></i><span>A001C003 · S12 T2</span><em class="ok">OK</em></div>
+        <div><i></i><span>A001C004 · S12 T3</span><em class="ng">NG</em></div>
+        <div><i></i><span>A002C001 · S14 T1</span><em class="ok">OK</em></div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--dmut);margin-top:8px">화면 예시</p>
+  </div>
+</section>
+
+<style>
+.os{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px;margin-top:36px}
+.os .ph,.os .osi,.os .soon{aspect-ratio:1.78;width:100%;object-fit:cover}
+.os .soon{display:grid;place-content:center;text-align:center;gap:6px;background:linear-gradient(135deg,#1c1420,#241226);border:1px solid #3a2a3e}.os .soon b{font-size:22px}.os .soon span{font-size:14px;color:var(--ac)}
+.os h3{font-size:22px;margin-top:12px}
+.os p{font-size:14px;color:var(--dmut);margin-top:4px}
+.os .r{color:var(--dink);font-size:15px;margin-top:6px}
+@media(max-width:640px){.os{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="pg dark" id="onset-works">
+  <div class="in">
+    <p class="lab">현장 그레이딩 · DIT 참여작</p>
+    <h2>On-set Works</h2>
+    <div class="os" id="os"></div>
+  </div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:40px;border-top:2px solid var(--ink)}
+.steps div{padding:20px 14px 0 0;position:relative}
+.steps div::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--pu)}
+.steps div:last-child::before{background:var(--ac)}
+.steps h3{font-size:18px}
+.steps p{font-size:14px;color:var(--mut);margin-top:6px}
+@media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr);border-top:0;border-left:2px solid var(--ink);margin-left:6px}.steps div{padding:0 0 22px 22px}.steps div::before{top:4px;left:-7px}}
+</style>
+<section class="pg light" id="process">
+  <div class="in">
+    <p class="lab">작업 과정</p>
+    <h2>문의부터 납품까지</h2>
+    <div class="steps">
+      <div><h3>문의 · 문진표</h3><p>작품 정보와 일정, 원하는 톤을 먼저 받습니다.</p></div>
+      <div><h3>소스 전달</h3><p>편집본(XML·EDL)과 원본 소스, 레퍼런스를 정해진 폴더로 받습니다.</p></div>
+      <div><h3>그레이딩</h3><p>D.I 센터에서 레퍼런스 모니터로 보정합니다.</p></div>
+      <div><h3>온라인 리뷰</h3><p>리뷰 페이지에서 장면마다 타임코드 코멘트를 남깁니다.</p></div>
+      <div><h3>납품</h3><p>규격 검사를 마친 마스터를 납품 페이지로 전달합니다.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.ct{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:40px;align-items:start}
+.ct dl{margin:0;display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px 16px;font-size:16px}
+.ct dt{color:var(--mut);font-size:14px;padding-top:2px}
+.ct dd{margin:0}
+.ct .who{font-size:24px;font-weight:600}
+.ct .who span{display:block;font-size:15px;font-weight:400;color:var(--mut);margin-top:4px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.btns a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-weight:500;font-size:15px;border:1px solid var(--pu);color:var(--pu)}
+.btns a:first-child{background:var(--pu);color:#fff}
+.ct .sym{width:120px}
+.legal{margin-top:48px;padding-top:16px;border-top:1px solid var(--ln);font-size:13px;color:var(--mut)}
+@media(max-width:640px){.ct{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="pg light" id="contact">
+  <div class="in">
+    <p class="lab">연락처</p>
+    <h2>작업 문의</h2>
+    <div class="ct">
+      <div>
+        <img class="sym" src="img/symbol.png" alt="">
+        <p class="who" style="margin-top:20px">컬러리스트 ALI<span>맹진욱 · (주)맹그라미</span></p>
+        <div class="btns"><a href="/intake.html?from=colorreverb">문진표 작성하기</a><a href="mailto:wlsdnr601@mgrm.kr">메일 보내기</a></div>
+      </div>
+      <dl>
+        <dt>전화</dt><dd><a href="tel:01099826230">010-9982-6230</a></dd>
+        <dt>메일</dt><dd>wlsdnr601@mgrm.kr</dd>
+        <dt>인스타그램</dt><dd><a href="https://www.instagram.com/colorist_ali/">@Colorist_ali</a></dd>
+        <dt>서울</dt><dd>서울특별시 금천구 문성로 22-3, 103호<br><span style="color:var(--mut);font-size:14px">맹그라미 D.I 센터</span></dd>
+        <dt>안동</dt><dd>경상북도 안동시 경북대로 427, 202호<br><span style="color:var(--mut);font-size:14px">맹그라미 스튜디오</span></dd>
+        <dt>웹</dt><dd><a href="https://mgrm.kr">mgrm.kr</a></dd>
+      </dl>
+    </div>
+    <p class="legal">Color Reverb는 주식회사 맹그라미의 DI 브랜드입니다. 계약과 세금계산서는 (주)맹그라미 명의로 진행합니다.</p>
+  </div>
+</section>
+
+<style>
+@page{size:A4;margin:0}
+@media print{
+  body{background:#fff;font-size:10.5pt}
+  nav{display:none}
+  .pg{width:210mm;height:297mm;padding:16mm 15mm;break-after:page;overflow:hidden;display:block}
+  .in{max-width:none}
+  .cover{display:flex;min-height:0}
+  .cover .sym{width:58mm}.cover .wm{width:78mm}
+  h2{font-size:24pt}.lead{font-size:11.5pt;margin-top:4mm}
+  .lab{font-size:9.5pt}
+  .work .in{gap:5mm}
+  .wh h3{font-size:22pt}
+  .st{gap:2.5mm}
+  .layers{margin-top:10mm}.certs{margin-top:10mm;gap:5mm}.certs p{font-size:9pt}.certs small{font-size:8pt}
+  .svc{margin-top:10mm}.svc div{padding:6mm 6mm 7mm 0}.svc div:nth-child(2n){padding-left:6mm}.svc h3{font-size:14pt}.svc p,.svc ul{font-size:10pt}
+  .fac img{aspect-ratio:1.5}
+  .idx{margin-top:10mm;gap:7mm 10mm}.idx a{font-size:11pt;padding:1.2mm 0}
+  .ba{margin-top:6mm}.l4{margin-top:4mm;gap:2mm}.s3{margin-top:3mm;gap:2mm}.bah{font-size:13pt;margin-top:7mm}.ba-cap{margin-top:2mm}
+  .flow{margin-top:8mm}.nd{min-height:0;padding:3.5mm}.nd b{font-size:9.5pt}.rig{margin-top:7mm}.rig div{font-size:9pt}.tc{margin-top:8mm;padding:5mm}
+  .os{margin-top:8mm;gap:7mm 6mm}.os h3{font-size:14pt}.os p,.os .r{font-size:9.5pt}
+  .steps{margin-top:12mm}.steps h3{font-size:12.5pt}.steps p{font-size:9.5pt}
+  .ct{margin-top:12mm}.ct dl{font-size:11pt}
+}
+</style>
+
+<script>
+{
+const W=[
+ {g:'영화',k:'chan',t:'아무것도 되지 않아도 찬란했던',c:'단편영화',r:'DIT · 컬러리스트',m:'감독 이범규 · 촬영 조영대',a:'제6회 전라누벨바그영화제 심사위원 특별상',wide:1},
+ {g:'영화',k:'yuui',t:'유의 서점',c:'단편영화',r:'포스트 슈퍼바이저 · 색보정',a:'제16회 충무로 단편·독립영화제 아트상'},
+ {g:'영화',k:'lucky7',t:'럭키7',c:'장편영화',r:'Color Grading'},
+ {g:'영화',k:'snake',t:'뱀, 꽃',c:'단편영화',r:'Color Grading'},
+ {g:'영화',k:'talpi',t:'탈피',c:'단편영화',r:'Color Grading'},
+ {g:'영화',k:'hana',t:'하나',c:'단편영화',r:'Color Grading'},
+ {g:'영화',k:'handover',t:'인수인계',c:'단편영화',r:'Color Grading'},
+ {g:'영화',k:'pasta',t:'파스타',c:'단편영화',r:'Color Grading'},
+ {g:'음악',k:'olafur',t:'Ólafur Arnalds',c:'뮤직비디오 · 댄스필름',r:'Color Grading'},
+ {g:'음악',k:'bin',t:'빈공간 라이브',c:'라이브 세션',r:'Color Grading',s:['bin4_1','bin1_2','bin2_2','bin3_2','bin6_2']},
+ {g:'광고 · 브랜드',k:'hyosung',t:'효성 TNC',c:'광고',r:'Color Grading',wide:1},
+ {g:'광고 · 브랜드',k:'pika',t:'삐카번쩍',c:'광고',r:'Color Grading'},
+ {g:'광고 · 브랜드',k:'inthemass',t:'인더매스커피',c:'브랜드 필름',r:'Color Grading'},
+ {g:'광고 · 브랜드',k:'roller',t:'롤러커피',c:'브랜드 필름',r:'Color Grading'},
+ {g:'캠페인',k:'autumn',t:'당신의 가을을 우아하게',c:'캠페인',r:'Color Grading'},
+ {g:'캠페인',k:'firefighter',t:'소방의 날',c:'캠페인',r:'Color Grading'},
+ {g:'캠페인',k:'farm',t:'농기계 안전사고 예방',c:'캠페인',r:'Color Grading'},
+ {g:'캠페인',k:'dog',t:'반려견 교통안전',c:'캠페인',r:'Color Grading',s:['dog1_1','dog1_2','dog2_1','dog2_2','dog2_3']},
+ {g:'캠페인',k:'cheongsong',t:'청송관광 여름편',c:'캠페인',r:'Color Grading'}
+];
+const O=[
+ {i:'skii',t:'SK-II',c:'광고 · 2026',r:'현장 색보정 (On-set Grading)',m:'감독 Paola Kudacki · 촬영 Tristan Sheridan · ARRIRAW'},
+ {i:'ader',t:'ADER error',c:'광고 · 2026',r:'현장 색보정 (On-set Grading)',m:'감독 Santiago Sierra Soler · 촬영 Gaul Porat · ARRIRAW'},
+ {soon:'개봉 예정',t:'유해한 낮',c:'영화 · 스튜디오 모락 · 2026',r:'DIT · 현장 그레이딩 · DI'},
+ {soon:'SBS 방영 예정',t:'풀카운트',c:'SBS 드라마',r:'DIT · 데이터 매니지먼트'}
+];
+const BA=[{b:'chan_log',a:'chan_final',lb:'로그 원본',la:'최종 보정',t:'〈아무것도 되지 않아도 찬란했던〉 로그 원본 → 최종 보정',r:'16/9'},{b:'look7_1',a:'look7_3',lb:'시안 1',la:'시안 3',t:'〈뱀, 꽃〉 2차 키컷 — 같은 장면의 두 시안'}];
+const e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ph='<div class="ph">스틸 준비 중</div>';
+// index
+const groups=[...new Set(W.map(w=>w.g))];
+document.getElementById('idx').innerHTML=groups.map(g=>'<div><h3>'+e(g)+'</h3>'+W.filter(w=>w.g===g).map(w=>'<a href="#w-'+w.k+'"'+(w.wait?' class="wait"':'')+'><span>'+e(w.t)+'</span><i>'+(w.wait?'스틸 준비 중':e(w.c))+'</i></a>').join('')+'</div>').join('');
+// work pages
+document.getElementById('wk').innerHTML=W.map(w=>{
+ let st;
+ if(w.wait)st='<div class="st">'+ph+ph+ph+'</div>';
+ else if(w.wide)st='<div class="st g w">'+[1,2,3].map(i=>'<img src="img/'+w.k+'_'+i+'.jpg" alt="'+e(w.t)+' 스틸 '+i+'">').join('')+'</div>';
+ else if(w.s)st='<div class="st g">'+w.s.map(n=>'<img src="img/'+n+'.jpg" alt="'+e(w.t)+' 스틸">').join('')+'</div>';
+ else st='<div class="st">'+[1,2,3].map(i=>'<img src="img/'+w.k+'_'+i+'.jpg" alt="'+e(w.t)+' 스틸 '+i+'">').join('')+'</div>';
+ return '<section class="pg dark work" id="w-'+w.k+'"><div class="in"><header class="wh"><div><p class="cat">'+e(w.c)+'</p><h3>'+e(w.t)+'</h3></div><p class="meta"><b>'+e(w.r)+'</b>'+(w.m?e(w.m)+'<br>':'')+(w.a?'<span class="award">'+e(w.a)+'</span>':'')+'</p></header>'+st+'</div></section>';
+}).join('');
+// on-set works
+document.getElementById('os').innerHTML=O.map(o=>'<div>'+(o.i?'<img class="osi" src="img/'+o.i+'.jpg" alt="'+e(o.t)+' 현장 화면">':o.soon?'<div class="soon"><b>'+e(o.t)+'</b><span>'+e(o.soon)+'</span></div>':'<div class="ph">스틸 준비 중</div>')+'<h3>'+e(o.t)+'</h3><p>'+e(o.c)+'</p><p class="r">'+e(o.r)+'</p>'+(o.m?'<p>'+e(o.m)+'</p>':'')+'</div>').join('');
+// before/after
+const one=(b,i)=>'<div class="ba" id="ba'+i+'"'+(b.r?' style="aspect-ratio:'+b.r+'"':'')+'><div class="af"><img src="img/'+b.a+'.jpg" alt="'+e(b.la)+'"></div><div class="bf"><img src="img/'+b.b+'.jpg" alt="'+e(b.lb)+'"></div><span class="tg" style="left:10px">'+e(b.lb)+'</span><span class="tg" style="right:10px">'+e(b.la)+'</span><div class="ln"></div><input type="range" min="0" max="100" value="50" aria-label="'+e(b.t)+' 비교 위치" id="bar'+i+'"></div><p class="ba-cap"><span>'+e(b.t)+'</span><span>좌우로 끌어 비교</span></p>';
+const steps='<div class="s3">'+[['chan_log','로그 원본'],['chan_mid','노멀라이즈'],['chan_final','최종 보정']].map(x=>'<figure><img src="img/'+x[0]+'.jpg" alt="'+x[1]+'"><figcaption>'+x[1]+'</figcaption></figure>').join('')+'</div>';
+document.getElementById('bas').innerHTML=one(BA[0],0)+steps;
+document.getElementById('looks').innerHTML=one(BA[1],1)+'<div class="l4">'+[1,2,3,4].map(n=>'<figure><img src="img/look13_'+n+'.jpg" alt="룩 시안 '+n+'"><figcaption>시안 '+n+'</figcaption></figure>').join('')+'</div><p class="ba-cap"><span>〈뱀, 꽃〉 2차 키컷 — 한 장면, 네 가지 룩</span></p>';
+document.querySelectorAll('.ba input').forEach(r=>r.addEventListener('input',()=>r.parentElement.style.setProperty('--x',r.value+'%')));
+// pdf
+const framed=(()=>{try{return window.self!==window.top}catch(x){return true}})();
+document.getElementById('pdf').addEventListener('click',()=>{if(framed){document.getElementById('hint').style.display='inline';return}try{window.print()}catch(x){}});
+}
+</script>
+</body>
+</html>
