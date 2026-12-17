@@ -3,7 +3,7 @@
    PDF 는 브라우저에서 만듭니다: pdf-lib + fontkit + 나눔스퀘어 (쓰는 글자만 담아 가볍게).
    모양(레이아웃)은 quote-layout.js 에 있고, Claude 커넥터(hub_quote)로 만들 때는 NAS 서버가 같은 파일로 만듭니다. */
 (function () {
-  const Q = { p: null, base: null };
+  const Q = { p: null, base: null, extra: {} };
   const loadJs = (src) => new Promise((ok, no) => {
     if (document.querySelector(`script[src="${src}"]`)) return ok();
     const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src + ' 을 불러오지 못했어요.'));
@@ -16,7 +16,10 @@
     // 심볼은 SVG 에서 미리 만든 PNG (서버와 같은 그림 — vendor/mgrm-symbol.png, 1200×334)
     const [r, b, sym] = await Promise.all(['vendor/NanumSquareR.ttf', 'vendor/NanumSquareB.ttf', 'vendor/mgrm-symbol.png']
       .map((u) => fetch(u).then((x) => { if (!x.ok) throw new Error(u + ' 을 불러오지 못했어요.'); return x.arrayBuffer(); })));
-    libs = { r, b, sym };
+    // 1.36.0 MGRM-E 양식 — 직인 · 나눔스퀘어 ExtraBold · Montserrat (없으면 건너뜀)
+    const opt = await Promise.all(['vendor/mgrm-stamp.png', 'vendor/NanumSquareEB.ttf', 'vendor/Montserrat-Regular.ttf', 'vendor/Montserrat-SemiBold.ttf']
+      .map((u) => fetch(u).then((x) => (x.ok ? x.arrayBuffer() : null)).catch(() => null)));
+    libs = { r, b, sym, stamp: opt[0], eb: opt[1], nr: opt[2], nb: opt[3] };
     return libs;
   }
   const L_ = () => window.QuoteLayout;
@@ -27,6 +30,7 @@
   async function build(q) {
     const L = await libs_();
     return L_().build(q, { PDFLib: window.PDFLib, fontkit: window.fontkit, fontR: L.r, fontB: L.b, symbol: L.sym,
+      stamp: L.stamp, fontEB: L.eb, fontNum: L.nr, fontNumB: L.nb,
       company: (WCT.data && WCT.data.companyInfo) || {} });
   }
 
@@ -43,6 +47,11 @@
         <button class="g sm" onclick="closeDlg($('qDlg'))">닫기</button>
       </div>
       <div class="row r3" style="margin-top:4px">
+        <div><label>양식</label><select id="qLayout" data-track><option value="mgrm">MGRM-E 견적서 양식 (직인)</option><option value="form">예전 엑셀 양식 (직인)</option><option value="brand">1.0 디자인</option></select></div>
+        <div><label>담당 (받는 곳)</label><input id="qPerson" data-track placeholder="예 인력양성지원실 ○○○ 팀장"></div>
+        <div><label>부제 (비우면 건명)</label><input id="qSub2" data-track></div>
+      </div>
+      <div class="row r3">
         <div><label>받는 곳 (귀하)</label><input id="qTo" data-track></div>
         <div><label>견적일</label><input type="date" id="qDate" data-track></div>
         <div><label>부가세</label><select id="qVat" data-track><option value="별도">별도 (공급가 + 10%)</option><option value="포함">포함 (금액에 들어 있음)</option><option value="면세">면세</option></select></div>
@@ -53,7 +62,7 @@
       </div>
       <label style="display:flex;align-items:center;gap:8px">항목 <span class="dim" style="font-weight:400">— 수량 × 단가 = 금액</span><span style="flex:1"></span>
         <select id="qPreset" style="width:auto;font-size:12px;padding:4px 8px"><option value="">자주 쓰는 항목 넣기…</option></select></label>
-      <div class="qtab"><table><thead><tr><th style="width:26%">항목</th><th>내용 · 규격</th><th style="width:64px">수량</th><th style="width:58px">단위</th><th style="width:110px">단가</th><th style="width:100px;text-align:right">금액</th><th style="width:28px"></th></tr></thead>
+      <div class="qtab"><table><thead><tr><th style="width:9%">구분</th><th style="width:22%">항목</th><th>내용 · 규격</th><th style="width:64px">수량</th><th style="width:58px">단위</th><th style="width:110px">단가</th><th style="width:100px;text-align:right">금액</th><th style="width:28px"></th></tr></thead>
         <tbody id="qRows"></tbody></table></div>
       <button class="g sm" id="qAdd" style="margin-top:8px">＋ 줄 추가</button>
       <div class="qsum" id="qSum"></div>
@@ -71,7 +80,7 @@
     PRESETS.forEach((p, i) => { $('qPreset').innerHTML += `<option value="${i}">${esc(p.name)}</option>`; });
     $('qPreset').onchange = () => { const p = PRESETS[$('qPreset').value]; $('qPreset').value = ''; if (!p) return;
       const rows = read_().items.filter((x) => x.name || x.price); rows.push(Object.assign({}, p)); fill_(rows); mark_(); };
-    $('qAdd').onclick = () => { const rows = read_().items; rows.push({ name: '', spec: '', qty: 1, unit: '식', price: '' }); fill_(rows); };
+    $('qAdd').onclick = () => { const rows = read_().items; rows.push({ group: '', name: '', spec: '', qty: 1, unit: '식', price: '' }); fill_(rows); };
     $('qRows').addEventListener('input', sum_);
     $('qVat').addEventListener('change', sum_);
     $('qRows').addEventListener('click', (e) => { const b = e.target.closest('.x'); if (!b) return;
@@ -92,6 +101,7 @@
   const mark_ = () => { $('qDlg').dataset.dirty = '1'; };
   function fill_(items) {
     $('qRows').innerHTML = items.map((x, i) => `<tr>
+      <td><input data-k="group" value="${esc(x.group || '')}" data-track></td>
       <td><input data-k="name" value="${esc(x.name || '')}" data-track></td>
       <td><input data-k="spec" value="${esc(x.spec || '')}" data-track></td>
       <td><input data-k="qty" inputmode="decimal" value="${esc(x.qty === 0 ? '0' : x.qty || '')}" data-track></td>
@@ -104,9 +114,11 @@
   function read_() {
     const items = [...$('qRows').querySelectorAll('tr')].map((tr) => {
       const g = (k) => tr.querySelector(`[data-k="${k}"]`).value;
-      return { name: g('name').trim(), spec: g('spec').trim(), qty: g('qty').trim() === '' ? '' : num(g('qty')), unit: g('unit').trim(), price: num(g('price')) };
+      return { group: g('group').trim(), name: g('name').trim(), spec: g('spec').trim(), qty: g('qty').trim() === '' ? '' : num(g('qty')), unit: g('unit').trim(), price: num(g('price')) };
     });
-    return { to: $('qTo').value.trim(), date: $('qDate').value, vat: $('qVat').value, title: $('qTitle').value.trim(),
+    return { layout: $('qLayout').value, person: $('qPerson').value.trim(), subtitle: $('qSub2').value.trim(),
+      conditions: Q.extra.conditions || [],
+      to: $('qTo').value.trim(), date: $('qDate').value, vat: $('qVat').value, title: $('qTitle').value.trim(),
       valid: $('qValid').value.trim(), note: $('qNote').value.trim(), items };
   }
   function sum_() {
@@ -162,6 +174,10 @@
     const v = verNext();
     $('qT').textContent = base ? `견적서 고치기 → v${String(v).padStart(2, '0')}` : `새 견적서 v${String(v).padStart(2, '0')}`;
     $('qSub').textContent = `${p.code ? `[${p.code}] ` : ''}${p.name}`;
+    $('qLayout').value = base && ['mgrm', 'form', 'brand'].includes(base.layout) ? base.layout : 'mgrm';
+    $('qPerson').value = base ? (base.person || '') : '';
+    $('qSub2').value = base ? (base.subtitle || '') : '';
+    Q.extra = { conditions: base && Array.isArray(base.conditions) ? base.conditions : [] };
     $('qTo').value = base ? base.to : (p.client || '');
     $('qDate').value = today();
     $('qVat').value = base ? base.vat : '별도';

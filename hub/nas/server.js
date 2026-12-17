@@ -27,6 +27,8 @@
     17. 작업 순서 옮기기 (1.34.0)            프로젝트 방 작업 탭에서 끌어서 순서 바꾸기 · 다른 단계(프리·프로덕션·포스트)로 옮기기 → task.order
     18. 견적서 서버에서 만들기 (1.35.0)        Claude 커넥터 hub_quote → quote.save(render) · quote.list · quote.link
                                               레이아웃은 허브 화면과 같은 quote-layout.js · 파일은 HubData/quote-lib/
+    19. 견적서 양식 고르기 (1.36.0)          layout: mgrm(MGRM-E 견적서 양식 · 기본 · 직인) / form(예전 엑셀 양식 · 직인) / brand(1.0.0 디자인)
+                                              항목 group(구분) · 담당 · 부제 · 조건 칸 추가. quote-lib 에 직인·글꼴 4개 더 (없으면 직인 없이·굵은 글꼴로)
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -42,7 +44,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.35.0';
+const VERSION = 'hub-store 1.36.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -111,7 +113,8 @@ const SHEETS = {
   '프로젝트사람': ['ID', '프로젝트ID', '사람ID', '맡은일', '쪽', '등록일'],
   '회차':   ['ID', '프로젝트ID', '회차', '날짜', '장소', '주소', '집합', '내용', '상태', '등록일', '장비'],
   // 견적서 (1.24.0) — 항목은 JSON 으로 두고 다시 고쳐 새 버전으로 저장
-  '견적서': ['ID', '프로젝트ID', '버전', '일자', '받는곳', '제목', '항목', '부가세', '비고', '공급가액', '합계', '파일', '작성자', '등록일', '유효기간'],
+  '견적서': ['ID', '프로젝트ID', '버전', '일자', '받는곳', '제목', '항목', '부가세', '비고', '공급가액', '합계', '파일', '작성자', '등록일', '유효기간',
+            '양식', '담당', '부제', '조건'],   // 1.36.0 양식 mgrm|form|brand · 조건 [{k,v}] JSON
   '작업':   ['ID', '프로젝트ID', '단계', '제목', '담당', '마감일', '완료', '순서', '등록일', '캘린더',
              '시작일', '캘린더이름'],
   '지급':   ['ID', '인력ID', '성명', '지급일', '귀속월', '프로젝트', '역할',
@@ -2862,8 +2865,13 @@ function QUOTE_where_(p) {
   } else warn = folder ? "NAS '1. 의뢰' 폴더에 연결되지 않아 PDF 는 저장하지 않았어요." : '연결된 의뢰 폴더가 없어 PDF 는 저장하지 않았어요. (기록은 남김)';
   return { code, ver: ver + 1, folder, base, dir, warn };
 }
+const QUOTE_LAYOUTS = ['mgrm', 'form', 'brand'];
+const QUOTE_layout_ = (v) => (QUOTE_LAYOUTS.includes(v) ? v : 'mgrm');
+const QUOTE_conds_ = (q) => (Array.isArray(q.conditions) ? q.conditions : []).slice(0, 12)
+  .map((c) => ({ k: String((c && (c.k != null ? c.k : c[0])) || '').slice(0, 30), v: String((c && (c.v != null ? c.v : c[1])) || '').slice(0, 300) }))
+  .filter((c) => c.k || c.v);
 const QUOTE_items_ = (q) => (Array.isArray(q.items) ? q.items : []).slice(0, 60).map((x) => ({
-  name: String(x.name || '').slice(0, 120), spec: String(x.spec || '').slice(0, 120),
+  group: String(x.group || '').slice(0, 20), name: String(x.name || '').slice(0, 120), spec: String(x.spec || '').slice(0, 120),
   qty: Number(x.qty) || 0, unit: String(x.unit || '').slice(0, 10), price: Math.round(Number(x.price) || 0) }))
   .filter((x) => x.name || x.price);
 
@@ -2906,8 +2914,10 @@ function QUOTE_save_(b, who) {
   append_('견적서', { 'ID': id, '프로젝트ID': Number(p.ID), '버전': ver, '일자': String(q.date || kst_().slice(0, 10)),
     '받는곳': String(q.to || '').slice(0, 80), '제목': String(q.title || '').slice(0, 120), '항목': JSON.stringify(items),
     '부가세': vat, '비고': String(q.note || '').slice(0, 2000), '공급가액': supply, '합계': total, '파일': fileRel,
-    '작성자': who.name || who.user, '등록일': nowStr_(), '유효기간': String(q.valid || '').slice(0, 40) });
-  return Object.assign(out, { id, ver, supply, total, no: q.no || undefined });
+    '작성자': who.name || who.user, '등록일': nowStr_(), '유효기간': String(q.valid || '').slice(0, 40),
+    '양식': QUOTE_layout_(q.layout), '담당': String(q.person || '').slice(0, 80), '부제': String(q.subtitle || '').slice(0, 160),
+    '조건': JSON.stringify(QUOTE_conds_(q)) });
+  return Object.assign(out, { id, ver, supply, total, no: q.no || undefined, layout: QUOTE_layout_(q.layout) });
 }
 
 /* ══════════════════════════════════════════ 견적서 PDF 를 서버에서 만들기 (1.35.0 — Claude 커넥터 hub_quote)
@@ -2915,10 +2925,12 @@ function QUOTE_save_(b, who) {
      HubData/quote-lib/  (= 컨테이너 /data/quote-lib — 이미 연결된 폴더라 docker-compose 수정 없음)
      또는 Container/mgrm-hub/quote-lib/ (server.js 옆 — /share 로 이미 붙어 있음)
        pdf-lib.min.js · fontkit.umd.min.js · quote-layout.js · NanumSquareR.ttf · NanumSquareB.ttf · mgrm-symbol.png
+       (1.36.0 선택) mgrm-stamp.png(직인) · NanumSquareEB.ttf · Montserrat-Regular.ttf · Montserrat-SemiBold.ttf
    (저장소 hub/public/vendor/ 와 hub/public/quote-layout.js 를 그대로 복사) */
 const QUOTEPDF = (() => {
   const FILES = ['pdf-lib.min.js', 'fontkit.umd.min.js', 'quote-layout.js', 'NanumSquareR.ttf', 'NanumSquareB.ttf', 'mgrm-symbol.png'];
   const DIRS = [process.env.QUOTE_LIB_DIR, path.join(DATA, 'quote-lib'), '/share/Container/mgrm-hub/quote-lib', '/app/quote-lib'].filter(Boolean);   // server.js 옆 폴더도 (컨테이너에 /share 가 그대로 붙어 있음)
+  const EXTRA = { stamp: 'mgrm-stamp.png', fontEB: 'NanumSquareEB.ttf', fontNum: 'Montserrat-Regular.ttf', fontNumB: 'Montserrat-SemiBold.ttf' };
   let lib = null;
   function dir_() { return DIRS.find((d) => FILES.every((f) => fs.existsSync(path.join(d, f)))) || null; }
   function status() {
@@ -2930,7 +2942,8 @@ const QUOTEPDF = (() => {
     }
     let layout = '';
     try { layout = require(path.join(d, 'quote-layout.js')).LAYOUT_VER; } catch (e) { return { ready: false, dir: d, error: String(e.message || e) }; }
-    return { ready: true, dir: d, layout };
+    const extra = Object.values(EXTRA).filter((f) => !fs.existsSync(path.join(d, f)));
+    return { ready: true, dir: d, layout, missingExtra: extra.length ? extra : undefined };
   }
   function load_() {
     if (lib) return lib;
@@ -2939,7 +2952,8 @@ const QUOTEPDF = (() => {
     const req = (f) => require(path.join(d, f));
     const rd = (f) => fs.readFileSync(path.join(d, f));
     lib = { PDFLib: req('pdf-lib.min.js'), fontkit: req('fontkit.umd.min.js'), layout: req('quote-layout.js'),
-      fontR: rd('NanumSquareR.ttf'), fontB: rd('NanumSquareB.ttf'), symbol: rd('mgrm-symbol.png'), dir: d };
+      fontR: rd('NanumSquareR.ttf'), fontB: rd('NanumSquareB.ttf'), symbol: rd('mgrm-symbol.png'), dir: d, extra: {} };
+    Object.entries(EXTRA).forEach(([k, f]) => { if (fs.existsSync(path.join(d, f))) lib.extra[k] = rd(f); });
     return lib;
   }
   /** 지금 견적서에 나오는 공급자 칸만 (계좌는 넘기지 않음) */
@@ -2948,7 +2962,7 @@ const QUOTEPDF = (() => {
     const L = load_();
     const c = companyInfo_(), company = {};
     COMPANY_KEYS.forEach((k) => { company[k] = c[k]; });
-    const bytes = await L.layout.build(q, { PDFLib: L.PDFLib, fontkit: L.fontkit, fontR: L.fontR, fontB: L.fontB, symbol: L.symbol, company });
+    const bytes = await L.layout.build(q, Object.assign({ PDFLib: L.PDFLib, fontkit: L.fontkit, fontR: L.fontR, fontB: L.fontB, symbol: L.symbol, company }, L.extra));
     return Buffer.from(bytes);
   }
   /** quote.save 앞단 — PDF 가 안 왔고 render 면 서버가 만들어 b.pdf 에 넣음 (트랜잭션 밖에서) */
@@ -2964,7 +2978,8 @@ const QUOTEPDF = (() => {
     const vat = ['별도', '포함', '면세'].includes(q.vat) ? q.vat : '별도';
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(q.date || '')) ? String(q.date) : kst_().slice(0, 10);
     const full = { to: String(q.to).trim(), date, vat, title: String(q.title || p['이름'] || '').trim(),
-      valid: String(q.valid || '').trim(), note: String(q.note || '').trim(), items, no: L.layout.quoteNo(w.code, w.ver, date) };
+      valid: String(q.valid || '').trim(), note: String(q.note || '').trim(), items, no: L.layout.quoteNo(w.code, w.ver, date),
+      layout: QUOTE_layout_(q.layout), person: String(q.person || '').trim(), subtitle: String(q.subtitle || '').trim(), conditions: QUOTE_conds_(q) };
     const buf = await render(full);
     b.quote = full; b.pdf = buf.toString('base64'); b._ver = w.ver;
     return b;
@@ -6123,7 +6138,8 @@ const mapQuote_ = (r) => ({ id: Number(r['ID']), projectId: Number(r['프로젝�
   date: ymd_(r['일자']), to: String(r['받는곳'] || ''), title: String(r['제목'] || ''), items: json_(r['항목'], []),
   vat: String(r['부가세'] || '별도'), note: String(r['비고'] || ''), supply: Number(r['공급가액']) || 0,
   total: Number(r['합계']) || 0, file: String(r['파일'] || ''), by: String(r['작성자'] || ''), at: String(r['등록일'] || ''),
-  valid: String(r['유효기간'] || '') });
+  valid: String(r['유효기간'] || ''), layout: String(r['양식'] || 'brand'), person: String(r['담당'] || ''),
+  subtitle: String(r['부제'] || ''), conditions: json_(r['조건'], []) });
 const GEAR_DEFAULT = ['DIT 카트', '모니터 (17인치)', '스코프 모니터', 'LUT 박스', '노트북 + 충전기', 'SSD 백업 드라이브 ×2',
   '카드 리더기 (CFexpress)', 'SDI 케이블 세트', 'V마운트 배터리 + 충전기', '멀티탭 · 릴선', '헤드셋 · 무전기', '테이프 · 라벨'];
 const gearTpl_ = () => { const v = cfgGet_('장비템플릿'); return v ? json_(v, GEAR_DEFAULT) : GEAR_DEFAULT; };

@@ -448,3 +448,21 @@ Claude 에게 "KSP 견적서 새로 만들어줘 (항목…)" 하면 허브 화�
   → 컨테이너 안에서는 `/data/quote-lib` (이미 연결된 폴더라 docker-compose 수정 없음, 추가 설치 없음)
 - 확인: `hub_quote action=list` 결과의 `serverPdf` 가 `ready (layout 1.0.0)` 이면 준비됨
 - 공급자 칸은 지금 견적서와 같은 항목만 서버가 넘김 (계좌는 넘기지 않음)
+
+## 견적서 양식 고르기 (hub-store 1.36.0 · quote-layout 1.1.0)
+
+견적서 PDF 를 세 가지 양식 중 하나로 만듭니다. 기본은 **MGRM-E 견적서 양식**(2026-11 대표 결정 디자인, 기준 원본 `KSP_준공기념영상_견적서_MGRM-E-261120-01.pdf`).
+
+| layout | 모양 |
+|---|---|
+| `mgrm` (기본) | 심볼 · 견적번호/견적일 → CI 선 → 「견 적 서」+부제 → 받는 곳·공급자 → 퍼플 합계 상자 → 세부 내역(구분·항목·내용·(단가)·수량·금액) → 공급가액·부가세·합계 → 조건(없으면 비고) → 「위와 같이 견적합니다. 주식회사 맹그라미 (인)」 + 직인 |
+| `form` | 예전 엑셀 견적서 양식 — 굵은 제목 상자 · 공급자 표 + 직인 · 품명/수량/단가/합계/비고 · 구분 묶음 칸 · 「합계 : 금○○원정」 |
+| `brand` | 1.0.0 디자인 (예전 기록은 이 양식으로 남아 있음) |
+
+- 새 칸: 항목 `group`(구분), 견적서 `person`(받는 곳 담당) · `subtitle`(부제) · `conditions`([{k,v}], 조건) · `layout`. 허브 '견적서' 기록에 `양식·담당·부제·조건` 으로 저장
+- 허브 화면(프로젝트 방 → 예산 → 견적서)에도 양식 · 담당 · 부제 · 구분 칸이 생김
+- 부가세 '포함' 이면 MGRM-E 양식은 합계를 공급가액(÷1.1)·부가세로 나눠 보여 줌
+- quote-lib 에 더 둘 파일 (선택 — 없으면 직인 없이, 굵은 글꼴로 대신): `mgrm-stamp.png`(직인, 엑셀 견적서에서 꺼낸 투명 PNG) · `NanumSquareEB.ttf` · `Montserrat-Regular.ttf` · `Montserrat-SemiBold.ttf` (← `public/vendor/`)
+  나눔스퀘어 EB 도 R·B 처럼 힌팅을 빼고 글자 데이터를 4바이트로 맞춰 다시 저장한 것 (원본 그대로면 글자가 빠짐)
+- 확인: `hub_quote action=list` 의 `serverPdf` 가 `ready (layout 1.1.0)` 이고 '없는 선택 파일' 이 안 보이면 끝
+- 배포: NAS `Container/mgrm-hub/server.js` 교체 + quote-lib 에 `quote-layout.js` 덮어쓰기 · 위 4개 파일 넣기 → 컨테이너 재시작 (YAML 그대로). Worker 는 main 에 올리면 자동.
