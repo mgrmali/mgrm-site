@@ -1161,7 +1161,7 @@ const RUN = {
     const DEF_NOTE = '· 촬영 일정 · 회차가 늘어나면 별도 협의합니다.\n· 계약금 50%, 잔금 50% (납품 후 7일 이내)';
     const VATS = ['별도', '포함', '면세'];
     const LAYOUTS = ['mgrm', 'form', 'brand'];
-    const conds_ = (arr) => (Array.isArray(arr) ? arr : []).map((c) => ({ k: String((c && c.k) || '').trim(), v: String((c && c.v) || '').trim() })).filter((c) => c.k || c.v);
+    const conds_ = (arr) => { if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch { arr = arr.trim() ? [{ k: '조건', v: arr }] : []; } } return (Array.isArray(arr) ? arr : []).map((c) => ({ k: String((c && c.k) || '').trim(), v: String((c && c.v) || '').trim() })).filter((c) => c.k || c.v); };
     const items_ = (arr) => (Array.isArray(arr) ? arr : []).map((x) => ({ group: String(x.group || '').trim(), name: String(x.name || '').trim(), spec: String(x.spec || '').trim(),
       qty: x.qty === undefined || x.qty === null || x.qty === '' ? 1 : Number(x.qty), unit: String(x.unit == null ? '식' : x.unit).trim(),
       price: Math.round(Number(x.price) || 0) })).filter((x) => x.name || x.price);
