@@ -276,6 +276,8 @@
   .crow.new{background:var(--note-bg)}
   .crow .tc{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--ci-c);white-space:nowrap}
   .crow .tx{flex:1;word-break:break-all} .crow .dn{font-size:11.5px;color:var(--ok);white-space:nowrap}
+  .crow>button{flex:none;align-self:center} .crow.cdone .tx{color:var(--dim);text-decoration:line-through}
+  @media(max-width:600px){.crow.cdone .dn{display:none}}
   /* 시안 확인 (1.33.0) — 시안별 장면 줄 */
   @media(min-width:641px){.span2{grid-column:span 2}}
   .pvrow{padding:8px 0;border-bottom:1px solid var(--line)} .pvrow.off{opacity:.5}
@@ -1490,9 +1492,8 @@ function renderRev() {
         <a class="g sm lbtn" href="${esc(r.link)}" target="_blank" rel="noopener">열어보기 ↗</a>
         <a class="g sm lbtn" href="reviews.html?open=${encodeURIComponent(r.key)}">편집</a>
         <button class="g sm" onclick="unlinkReview('${esc(r.key)}')" title="리뷰는 그대로 두고 연결만 끊어요">연결 끊기</button></div>
-      <div class="stagehd">코멘트 <span class="dim" style="font-weight:400">${cms.length}</span> <span class="ln"></span></div>
-      ${cms.length ? cms.map((c) => `<div class="crow${c.read ? '' : ' new'}"><span class="tc">${esc(c.ver)} ${esc(c.tc)}</span><span class="tx">${esc(c.txt)} <span class="dim">— ${esc(c.who || '익명')}</span></span><span class="dn">${c.done ? '✓ ' + esc(c.done) : ''}</span></div>`).join('')
-        : '<div class="dim" style="font-size:12.5px">아직 코멘트가 없어요.</div>'}
+      <div class="stagehd">코멘트 <span class="dim" style="font-weight:400">${cms.filter((c) => !c.done).length} 남음 · 전체 ${cms.length}</span> <span class="ln"></span></div>
+      ${cms.length ? revCms(r.key, cms) : '<div class="dim" style="font-size:12.5px">아직 코멘트가 없어요.</div>'}
       <div class="stagehd">납품 파일 <span class="dim" style="font-weight:400">${fs.filter((f) => f.active).length}</span> <span class="ln"></span>
         <a class="g sm lbtn" href="reviews.html?files=${encodeURIComponent(r.key)}">납품 폴더에서 연결</a></div>
       ${fs.length ? fs.map((f) => `<div class="crow"><span class="tx"><b>${esc(f.name)}</b> <span class="dim">${esc([f.kind, f.spec, f.size].filter(Boolean).join(' · '))}</span>${f.hash ? `<div class="dim" style="font-size:11px;word-break:break-all">${esc(f.hash)}</div>` : ''}</span><span class="dn">${f.active ? (String(f.url).startsWith('prj:') ? '프로젝트 폴더' : String(f.url).startsWith('nas:') ? '납품 폴더' : '링크') : '<span class="dim">숨김</span>'}</span></div>`).join('')
@@ -1508,6 +1509,20 @@ function renderRev() {
         <button class="g sm" onclick="if($('rLinkSel').value) linkReview($('rLinkSel').value)">연결</button>
         <a class="b sm lbtn" href="reviews.html?new=${CUR.id}">＋ 새 리뷰 만들기</a></div></div>`;
 }
+/* 코멘트: 남은 것 5개까지 + 더 보기, 완료한 것은 접어 둠. 줄마다 오른쪽 [완료] 버튼 */
+const REV_MORE = 5, REV_OPEN = new Set();   // 펼친 칸: '<키>' (남은 것 전부) · '<키>:done' (완료한 것)
+function revCms(key, cms) {
+  const row = (c) => `<div class="crow${c.read || c.done ? '' : ' new'}${c.done ? ' cdone' : ''}"><span class="tc">${esc(c.ver)} ${esc(c.tc)}</span><span class="tx">${esc(c.txt)} <span class="dim">— ${esc(c.who || '익명')}</span></span>${c.done ? `<span class="dn">✓ ${esc(String(c.done).replace(/^완료 /, ''))}</span>` : ''}<button class="g sm" type="button" onclick="revDone('${esc(c.id)}', ${c.done ? 'false' : 'true'})">${c.done ? '되돌리기' : '완료'}</button></div>`;
+  const left = cms.filter((c) => !c.done), done = cms.filter((c) => c.done);
+  const all = REV_OPEN.has(key), show = all ? left : left.slice(0, REV_MORE), rest = left.length - show.length;
+  return (left.length ? show.map(row).join('') : '<div class="dim" style="font-size:12.5px;padding:6px 4px">남은 코멘트가 없어요. 모두 완료했어요.</div>')
+    + (rest > 0 ? `<button type="button" class="tmore" onclick="revMore('${esc(key)}')">+ ${rest}개 더 보기</button>` : all && left.length > REV_MORE ? `<button type="button" class="tmore" onclick="revMore('${esc(key)}')">접기</button>` : '')
+    + (done.length ? `<button type="button" class="tmore" onclick="revMore('${esc(key)}:done')">${REV_OPEN.has(key + ':done') ? '완료한 코멘트 접기' : `✓ 완료한 코멘트 ${done.length}개 보기`}</button>` + (REV_OPEN.has(key + ':done') ? done.map(row).join('') : '') : '');
+}
+window.revMore = (k) => { REV_OPEN.has(k) ? REV_OPEN.delete(k) : REV_OPEN.add(k); renderRev(); };
+window.revDone = async (id, done) => {
+  try { await WCT.api('review.comment.set', { id, done, read: true }); await WCT.load(true); renderRev(); renderRoom(); } catch (e) { toast(e.message, true); }
+};
 /* 리뷰·납품 안내 문구 — 링크·비밀번호·안내를 한 번에 (예전 리뷰·납품 화면의 '안내 문구 복사'와 같은 글) */
 window.revCopy = async (key, which) => {
   const r = ((WCT.data.reviews || {}).projects || []).find((x) => x.key === key); if (!r) return;
