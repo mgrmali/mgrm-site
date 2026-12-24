@@ -11,23 +11,24 @@
 <link rel="stylesheet" href="wct-style.css">
 <style>
   .sbox{display:flex;gap:8px;align-items:center}
-  .sbox input{flex:1;font-size:16px;padding:13px 14px}
+  .fhd{margin:14px 0 32px} .fq{font-size:36px;font-weight:800;letter-spacing:-.02em;margin:0 0 14px} .sbox input{flex:1;font-size:20px;padding:14px 16px;border:1.5px solid var(--fg)} .sbox .b{align-self:stretch;padding:0 24px;font-size:15px}
+  @media(max-width:640px){.fq{font-size:26px} .sbox input{font-size:16px}}
   .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
-  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--dim);font-family:inherit}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:4px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--dim);font-family:inherit}
   .chip.on{background:var(--tint);border-color:var(--tint2);color:var(--ci-a);font-weight:700}
-  .chips select{width:auto;padding:6px 10px;font-size:12.5px;border-radius:20px}
+  .chips select{width:auto;padding:6px 10px;font-size:12.5px;border-radius:4px}
   .chips .sp{flex:1}
   .meta{font-size:12px;color:var(--dim);margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .crumb{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:13px;margin:4px 0 10px}
-  .crumb a{color:var(--ci-b);cursor:pointer;padding:2px 4px;border-radius:5px}
+  .crumb a{color:var(--ci-b);cursor:pointer;padding:2px 4px;border-radius:4px}
   .crumb a:hover{background:var(--tint)}
   .crumb .x{color:var(--faint)}
   .res{border-top:1px solid var(--line)}
   .it{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
   .it:hover{background:var(--soft)}
-  .ic{width:38px;height:38px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  .ic{width:38px;height:38px;flex:none;border-radius:4px;display:flex;align-items:center;justify-content:center;
     font-size:10px;font-weight:800;letter-spacing:.02em;background:var(--soft);border:1px solid var(--line);color:var(--dim);text-transform:uppercase}
-  .ic.video{background:#F1ECFA;color:var(--ci-c);border-color:#E2D8F4}
+  .ic.video{background:var(--tint);color:var(--ci-c);border-color:#E2D8F4}
   .ic.image{background:var(--tint);color:var(--ci-a);border-color:var(--tint2)}
   .ic.audio{background:#E9F7EE;color:var(--ok);border-color:#CDEBD8}
   .ic.doc{background:#FFF4E5;color:var(--warn);border-color:#F6DFBF}
@@ -54,9 +55,9 @@
   }
   .empty{color:var(--dim);text-align:center;padding:40px 10px;font-size:13.5px;line-height:1.9}
   .more{text-align:center;margin:16px 0}
-  .menu2{position:absolute;z-index:60;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.12);
+  .menu2{position:absolute;z-index:60;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 28px rgba(0,0,0,.12);
     padding:6px;min-width:250px}
-  .menu2 button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:9px 10px;border-radius:7px;font-size:13px;cursor:pointer;font-family:inherit}
+  .menu2 button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:9px 10px;border-radius:4px;font-size:13px;cursor:pointer;font-family:inherit}
   .menu2 button:hover{background:var(--soft)}
   .menu2 small{display:block;color:var(--faint);font-size:11px;word-break:break-all}
   .pv{position:fixed;inset:0;z-index:80;background:rgba(15,15,20,.86);display:flex;flex-direction:column}
@@ -65,19 +66,20 @@
   .pv .top .s{font-size:11.5px;color:#bbb;font-weight:400}
   .pv .top button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
   .pv .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 16px 16px}
-  .pv video,.pv img{max-width:100%;max-height:100%;border-radius:6px;background:#000}
+  .pv video,.pv img{max-width:100%;max-height:100%;border-radius:4px;background:#000}
   .pv audio{width:min(600px,100%)}
-  .pv iframe{width:min(1000px,100%);height:100%;border:0;border-radius:6px;background:#fff}
+  .pv iframe{width:min(1000px,100%);height:100%;border:0;border-radius:4px;background:#fff}
   .pv .err{color:#eee;text-align:center;line-height:1.9;font-size:14px}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FEFDFA">
 <meta name="apple-mobile-web-app-title" content="MGRM 허브">
 </head>
 <body>
 <div class="wrap">
-  <div class="card">
+  <div class="fhd">
+    <label for="q" class="fq">무엇을 찾으세요?</label>
     <div class="sbox">
       <input id="q" type="search" placeholder="파일·폴더 이름으로 찾기  (예: 한흑구 가편, KSP mov, 견적서)" autocomplete="off" enterkeyhint="search">
       <button class="b" id="go">찾기</button>

@@ -905,7 +905,10 @@ const RUN = {
     try { const v = await call(env, who, req, h, { action: 'review.videos' });
       videos = (v.videos || []).slice(0, 40).map((x) => ({ name: x.name, size: (x.size / 1048576).toFixed(0) + 'MB',
         at: new Date(x.at + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') })); } catch {}
-    return { count: projects.length, reviews: projects, recentDeliveries: records,
+    // 묶음 리뷰 (hub-store 1.39.0) — 링크 하나로 여러 리뷰. 만들기·고치기는 허브 프로젝트 방 › 리뷰·납품
+    const groups = (rv.groups || []).map((g) => ({ key: g.key, title: g.title, link: g.link, until: g.until, active: g.active, password: g.pw ? '있음' : '없음',
+      reviews: (rv.projects || []).filter((p) => p.group === g.key).map((p) => p.key) }));
+    return { count: projects.length, reviews: projects, groups, recentDeliveries: records,
       videos, videoFolder: 'Web/review (NAS 경로) — 새 영상은 nas_upload_link 로 여기에' };
   },
 

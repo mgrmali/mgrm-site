@@ -12,9 +12,9 @@
 <style>
   .cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
   .cats button{padding:8px 14px;background:var(--card);border:1px solid var(--line);
-    border-radius:20px;color:var(--dim);font-size:12.5px;font-family:inherit;cursor:pointer}
+    border-radius:4px;color:var(--dim);font-size:12.5px;font-family:inherit;cursor:pointer}
   .cats button.on{border-color:var(--ci-b);color:var(--ci-c);background:var(--tint);font-weight:700}
-  .item{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  .item{background:var(--card);border:1px solid var(--line);border-radius:4px;
     padding:15px 17px;margin-bottom:10px}
   .item .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .item .nm{font-weight:700;font-size:15px;flex:1;min-width:0}
@@ -25,7 +25,7 @@
     align-items:flex-start;cursor:pointer}
   .frow:last-child{border-bottom:0}
   .frow .k{color:var(--dim);font-size:12px;width:88px;flex:none;padding-top:2px}
-  .frow .v{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  .frow .v{flex:1;font-family:var(--display);
     font-size:13.5px;word-break:break-all;line-height:1.6}
   .frow .c{color:var(--accent);font-size:11px;flex:none;padding-top:3px}
   .frow:active{background:var(--soft)}
@@ -33,16 +33,12 @@
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FEFDFA">
 <meta name="apple-mobile-web-app-title" content="MGRM 허브">
 </head>
 <body>
 <div class="wrap">
-  <div class="note" style="border-left-color:var(--bad)">
-    라이선스 키·계정 정보를 <b>암호화해서</b> 보관합니다. 주민등록번호와 같은 방식입니다.<br>
-    관리자만 볼 수 있고, 조연출·제작PD 계정으로는 열리지 않습니다.<br>
-    열어본 값은 <b>30초 뒤 자동으로 다시 가려집니다.</b>
-  </div>
+  <div class="lhd"><div><h1>금고</h1><p>관리자만 볼 수 있어요. 열어본 값은 30초 뒤 다시 가려집니다.</p></div></div>
 
   <div class="bar">
     <button class="b" id="btnNew">＋ 항목 추가</button>
@@ -134,7 +130,7 @@ function render() {
       <div class="hd">
         <span class="pill">${esc(x.cat)}</span>
         <span class="nm">${esc(x.name)}</span>
-        <button class="g sm" onclick="reveal(${x.id}, this)">열기</button>
+        <button class="g sm" onclick="reveal(${x.id}, this)">보기</button>
         <button class="g sm" onclick="openItem(${x.id})">수정</button>
       </div>
       ${x.memo ? `<div class="memo">${esc(x.memo)}</div>` : ''}

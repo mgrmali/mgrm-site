@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0e10">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>리뷰 — 맹그라미</title>
+<!-- 묶음 리뷰 (2026-12) — 링크 하나로 여러 영상. 영상 하나짜리 링크는 review.html 이 그대로 맡음.
+     만들기·고치기: 업무 허브 › 프로젝트 › 리뷰·납품 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/moonspam/NanumSquare@2.0/nanumsquare.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap">
+<style>
+:root{--ink:#0e0e10;--p1:#18181c;--p2:#26262c;--line:#2c2c33;--edge:#3a3a43;--fg:#f2f2f2;--dim:#a0a0a8;--hot:#f98bad;--pink:#f54d80;--ok:#7fd1a0;--num:Montserrat,NanumSquare,sans-serif;--h:100dvh}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+html,body{margin:0;background:var(--ink)}
+body{color:var(--fg);font:14px/1.5 NanumSquare,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+h1,h2,p{margin:0} button,input,textarea{font:inherit;color:inherit} button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+input,textarea{width:100%;background:var(--p1);border:1px solid var(--edge);border-radius:4px;padding:10px 12px;font-size:14px} ::placeholder{color:var(--dim)}
+.bt{height:38px;padding:0 14px;border:1px solid var(--edge);border-radius:4px;background:none;font-size:13px;font-weight:700;white-space:nowrap;color:var(--fg);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.bt.w{background:var(--fg);border-color:var(--fg);color:var(--ink)} .bt:disabled{opacity:.5}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+.top{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;min-height:64px;padding:10px 24px;border-bottom:1px solid var(--line)}
+.top img{height:16px;filter:brightness(0) invert(1)} .top h1{font-size:18px;font-weight:800} .top span{color:var(--dim)} #sum{flex:1}
+.g3{display:grid;grid-template-columns:256px minmax(0,1fr) 336px;height:calc(100vh - 65px)}
+#list{border-right:1px solid var(--line);padding:12px 0;overflow-y:auto}
+#list button{display:flex;gap:12px;width:100%;padding:14px 18px 14px 17px;border:0;border-left:3px solid transparent;background:none;text-align:left}
+#list button[aria-pressed=true]{background:var(--p2);border-left-color:var(--pink)}
+#list b{flex:none;min-width:34px;font-size:18px;font-weight:800;line-height:1.3} #list b.long{font-size:14px;flex:1 1 auto}
+#list .m{flex:1;min-width:0} #list .t{display:block;font-weight:700} #list small{display:block;margin-top:2px;font-size:12px;color:var(--dim)}
+.s-ok{color:var(--ok)} .s-hot{color:var(--hot)}
+main{padding:22px 24px 32px;overflow-y:auto;min-width:0}
+.nm{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px} .nm h2{flex:1 1 260px;font-size:22px;font-weight:800}
+.vers{display:flex;gap:4px} .vers button{height:34px;padding:0 12px} .vers button[aria-pressed=true]{background:var(--fg);color:var(--ink);border-color:var(--fg)}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}
+.track{position:relative;height:34px;background:var(--p1);margin-top:10px} .track:focus-within{outline:2px solid var(--fg)}
+.track i{position:absolute;left:0;top:0;bottom:0;background:var(--line)} .track u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--pink)}
+.track em{position:absolute;top:9px;width:4px;height:16px;margin-left:-2px;background:var(--hot)} .track em.d{background:var(--dim)}
+.track input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px} .ctl .tc{flex:1 1 160px;font-size:20px;font-weight:600} .ctl .tc small{font-size:14px;color:var(--dim)} .ctl .tc b{display:none}
+.hint{margin-top:22px;font-size:13px;color:var(--dim)}
+aside{border-left:1px solid var(--line);padding:22px 20px;display:flex;flex-direction:column;gap:14px;min-height:0} aside h2{font-size:18px;font-weight:800} aside h2 .num{color:var(--hot)}
+#coms{flex:1;min-height:120px;overflow-y:auto;border-top:1px solid var(--line);padding-right:6px}
+.c{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)} .c>button{flex:none;width:48px;padding:0;border:0;background:none;text-align:left;font-weight:700;font-size:14px;align-self:flex-start} .c>div{flex:1;min-width:0}
+.c p{white-space:pre-wrap} .c small{font-size:12px;color:var(--dim)} .c .ac{display:inline-flex;gap:10px;margin-left:8px} .c .ac button{border:0;background:none;padding:4px 0;font-size:12px;color:var(--fg);text-decoration:underline;text-underline-offset:3px}
+.none{padding:20px 0;color:var(--dim)}
+#cf textarea{resize:none;display:block;margin:6px 0 8px} #cf label{font-size:13px;color:var(--dim)} #cf .bt,#okB{width:100%;height:42px;font-size:14px} #cf .ft{display:none}
+#okB{background:var(--pink);border-color:var(--pink);color:var(--ink)} #okB.on{background:none;border-color:var(--edge);color:var(--fg)}
+#msg{min-height:20px;font-size:13px;color:var(--dim)} #msg.err{color:var(--hot)}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)} .who button{border:0;background:none;padding:4px 0;text-decoration:underline;text-underline-offset:3px;color:var(--fg)}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.gate{position:fixed;inset:0;z-index:9;background:var(--ink);display:grid;place-items:center;padding:24px} .gate form{width:100%;max-width:360px} .gate img{height:20px;filter:brightness(0) invert(1);margin-bottom:28px} .gate h1{font-size:26px;font-weight:800;line-height:1.35} .gate p{color:var(--dim);margin:6px 0 20px} .gate label{display:block;font-size:13px;color:var(--dim);margin-top:12px} .gate input{margin-top:6px;height:48px;font-size:16px} .gate .bt{width:100%;height:48px;margin-top:18px;font-size:15px}
+.hide{display:none!important}
+@media(min-width:901px) and (max-width:1180px){.g3{grid-template-columns:200px minmax(0,1fr) 300px}}
+/* 휴대폰: 위(영상·위치 줄·시간)와 아래(적는 칸)는 고정, 가운데만 움직임 */
+@media(max-width:900px){
+  body{position:fixed;inset:0;height:var(--h);overflow:hidden;font-size:15px}
+  #app{height:var(--h);display:flex;flex-direction:column}
+  .top{flex:none;min-height:48px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;flex-wrap:nowrap;border:0;gap:12px} .top h1{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #sum{flex:none;font-size:13px} #until{display:none}
+  .g3{flex:1;min-height:0;height:auto;display:grid;grid-template:"v" auto "s" minmax(0,1fr) "f" auto / minmax(0,1fr)}
+  .fix{grid-area:v;border-bottom:1px solid var(--line)} main,aside{display:contents} .scr{grid-area:s;overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 24px}
+  video{max-height:38vh} .track{margin:10px 16px 0} .ctl{margin:0;padding:8px 16px 10px;flex-wrap:nowrap} .ctl .tc{flex:1;font-size:15px} .ctl .tc b{display:inline;font-family:NanumSquare,sans-serif;font-weight:800;margin-right:6px} .ctl .tc small{font-size:13px} .ctl .fr{display:none} .ctl .bt{height:44px}
+  #list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border:0;padding:0;overflow:visible} #list button{display:block;min-height:60px;padding:6px 4px;border:0;border-radius:4px;background:var(--p2);text-align:center;line-height:1.35} #list b{display:block;font-size:17px;min-width:0} #list b.long{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #list .t,#list .vr{display:none} #list small{margin:0}
+  #list button[aria-pressed=true]{background:var(--pink);color:var(--ink)} #list button[aria-pressed=true] small,#list button[aria-pressed=true] small span{color:var(--ink)}
+  .nm{margin:24px 0 14px} .nm h2{flex-basis:100%;font-size:20px} .vers button{height:44px;min-width:48px}
+  #okB{height:48px;margin-bottom:8px} .side{margin-top:20px} aside h2{padding-bottom:10px;border-bottom:1px solid var(--fg)} #coms{overflow:visible;border:0;padding:0;min-height:0} .c>button{min-height:32px} .hint{margin:18px 0 0}
+  #cf{grid-area:f;display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--p1);border-top:1px solid var(--line)} #cf label{flex:1;min-width:0;font-size:0} #cf textarea{margin:0;height:46px;font-size:16px;background:var(--ink);line-height:1.5} #cf .ft{display:block;font-weight:700;color:var(--hot)} #cf .bt{width:auto;height:46px} #cf .bt .l{display:none}
+  #cf .bt::after{content:"보내기"}
+  .ac button{min-height:32px}
+}
+@media(max-width:900px) and (orientation:landscape) and (max-height:500px){
+  .top,.scr,#cf,.track,.ctl{display:none!important} .g3{display:block} .fix{height:var(--h);border:0} video{width:100%;height:100%;max-height:none;aspect-ratio:auto}
+}
+body.typing video{max-height:22vh}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><form id="gf">
+  <img src="logo.png" alt="맹그라미"><h1 id="gT">리뷰</h1><p id="gD">불러오는 중…</p>
+  <div id="gB" class="hide"><label id="gPw">비밀번호<input type="password" id="pw" autocomplete="off"></label>
+    <label>이름 (코멘트에 함께 적혀요)<input id="nmI" autocomplete="name" maxlength="40" required></label><button class="bt w" id="go">열기</button></div>
+</form></div>
+
+<div id="app" class="hide">
+  <header class="top"><img src="logo.png" alt="맹그라미"><h1 id="hT"></h1><span id="sum"></span><span id="until"></span></header>
+  <div class="g3" id="g3"></div>
+</div>
+
+<script>
+const ENDPOINT = 'https://hub.mgrm.kr/api/public';
+const $ = (id) => document.getElementById(id), KEY = new URLSearchParams(location.search).get('g') || '';
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+async function ask(b) {
+  const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(20000) });
+  return r.json();
+}
+const f2 = (n) => String(Math.floor(n)).padStart(2, '0'), ms = (s) => `${f2(s / 60)}:${f2(s % 60)}`;
+const toTC = (s, fps) => `${f2(s / 3600)}:${f2(s / 60 % 60)}:${f2(s % 60)}:${f2(Math.floor((s % 1) * fps + 1e-6))}`;
+const isOk = (c) => String(c.txt).startsWith('[승인]');
+let G = null, E = null, VER = '', WHO = store.get('rv.who'), v = null, DRAFT = {};
+let SEEN = {}; try { SEEN = JSON.parse(store.get('rv.seen.' + KEY) || '{}'); } catch {}
+const no = (e) => { const m = String(e.title).normalize('NFC').match(/(\d+)\s*편/); return m && G.items.filter((x) => String(x.title).normalize('NFC').match(new RegExp(`(^|\\D)${m[1]}\\s*편`))).length === 1 ? m[1] + '편' : ''; };
+const okOf = (e) => e.comments.find((c) => isOk(c) && c.ver === e.ver), notes = (e) => e.comments.filter((c) => !isOk(c));
+
+/* ── 잠금 화면 */
+const ERR = { expired: '이 링크는 볼 수 있는 기간이 지났어요. 다시 필요하시면 연락 주세요.', off: '지금은 닫혀 있는 링크예요.', pw: '비밀번호가 맞지 않아요.' };
+(async () => {
+  let r; try { r = await ask({ action: 'review.gmeta', g: KEY }); } catch { r = { error: 'net' }; }
+  if (r.title) { $('gT').textContent = r.title; document.title = r.title + ' 리뷰 — 맹그라미'; }
+  if (!r.ok) { $('gD').textContent = ERR[r.error] || (r.error === 'none' ? '주소가 맞지 않아요. 받은 링크를 다시 확인해 주세요.' : '지금 연결할 수 없어요. 잠시 뒤 새로고침해 주세요.'); return; }
+  $('gD').textContent = r.need ? '받으신 비밀번호를 넣어 주세요.' : '이름을 적고 들어오세요.';
+  $('gPw').classList.toggle('hide', !r.need); $('gB').classList.remove('hide'); $('nmI').value = WHO;
+  (r.need ? $('pw') : $('nmI')).focus();
+})();
+$('gf').onsubmit = async (e) => {
+  e.preventDefault(); WHO = $('nmI').value.trim(); if (!WHO) return;
+  $('go').disabled = true; $('gD').textContent = '여는 중…';
+  try {
+    const r = await ask({ action: 'review.gopen', g: KEY, pw: $('pw').value });
+    if (!r.ok) $('gD').textContent = ERR[r.error] || '지금 연결할 수 없어요. 잠시 뒤 다시 눌러 주세요.';
+    else if (!r.items.length) $('gD').textContent = '아직 담긴 영상이 없어요.';
+    else { store.set('rv.who', WHO); G = r; start(); }
+  } catch { $('gD').textContent = '지금 연결할 수 없어요. 잠시 뒤 다시 눌러 주세요.'; }
+  $('go').disabled = false;
+};
+
+/* ── 화면: 넓으면 3단, 휴대폰이면 위 고정·가운데 스크롤·아래 고정 (순서가 달라서 다시 놓음) */
+const parts = {};
+function start() {
+  const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
+  parts.list = el('<nav id="list" aria-label="영상 목록"></nav>');
+  parts.nm = el('<div class="nm"><h2 id="nT"></h2><div class="vers" id="vers" role="group" aria-label="버전"></div></div>');
+  parts.fix = el(`<div class="fix"><video id="v" controls controlsList="nodownload noplaybackrate" disablePictureInPicture playsinline preload="metadata"></video>
+    <div class="track"><i id="tI"></i><span id="tM"></span><u id="tU"></u><input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="재생 위치"></div>
+    <div class="ctl"><span class="tc num"><b id="cN"></b><span id="cT">00:00</span> <small>/ <span id="cD">00:00</span></small></span><button type="button" class="bt fr" data-f="-1">1프레임 앞</button><button type="button" class="bt fr" data-f="1">1프레임 뒤</button><button type="button" class="bt" id="nx"></button></div></div>`);
+  parts.hint = el('<div><div class="links" id="links"></div><p class="hint">리뷰용으로 용량을 줄인 영상이라 최종본과 조금 다를 수 있어요. 영상 아래 줄의 작은 표시는 코멘트가 있는 자리입니다.</p></div>');
+  parts.ok = el('<button type="button" class="bt" id="okB"></button>');
+  parts.side = el('<div class="side" style="display:contents"><h2 id="sT"></h2><div id="coms"></div></div>');
+  parts.msg = el('<p id="msg" role="status"></p>');
+  parts.who = el('<div class="who"><span id="whoT"></span><button type="button" id="whoB">이름 바꾸기</button></div>');
+  parts.cf = el('<form id="cf"><span class="ft num" id="cF">00:00</span><label>고칠 내용<textarea id="txt" rows="2" maxlength="3000" placeholder="예: 자막 오타가 있어요"></textarea></label><button class="bt w" id="send"><span class="l"></span></button></form>');
+  const mq = matchMedia('(max-width:900px)');
+  const lay = () => {
+    const m = document.createElement('main'), a = document.createElement('aside');
+    if (mq.matches) { const s = document.createElement('div'); s.className = 'scr'; parts.side.style.display = 'block'; s.append(parts.list, parts.nm, parts.ok, parts.msg, parts.side, parts.who, parts.hint); $('g3').replaceChildren(parts.fix, s, parts.cf); }
+    else { parts.side.style.display = 'contents'; m.append(parts.nm, parts.fix, parts.hint); a.append(parts.side, parts.who, parts.cf, parts.ok, parts.msg); $('g3').replaceChildren(parts.list, m, a); }
+  };
+  lay(); mq.addEventListener('change', lay);
+  $('gate').classList.add('hide'); $('app').classList.remove('hide');
+  $('hT').textContent = G.title; if (G.until) $('until').textContent = `${+G.until.slice(5, 7)}월 ${+G.until.slice(8)}일까지 볼 수 있어요`;
+  $('whoT').textContent = `${WHO} 이름으로 남겨요`;
+  $('whoB').onclick = () => { const n = (prompt('이름', WHO) || '').trim(); if (n) { WHO = n.slice(0, 40); store.set('rv.who', WHO); $('whoT').textContent = `${WHO} 이름으로 남겨요`; draw(); } };
+  v = $('v'); v.addEventListener('contextmenu', (e) => e.preventDefault());
+  ['timeupdate', 'seeking', 'loadedmetadata', 'durationchange'].forEach((n) => v.addEventListener(n, tick)); v.addEventListener('loadedmetadata', marks);
+  v.addEventListener('error', () => { if (v.getAttribute('src')) say('영상을 불러오지 못했어요. 잠시 뒤 다시 골라 주세요.', true); });
+  $('seek').oninput = () => { v.currentTime = Number($('seek').value); };
+  document.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => { v.pause(); v.currentTime = Math.max(0, v.currentTime + Number(b.dataset.f) / E.fps); }; });
+  $('nx').onclick = () => pick(G.items[(G.items.indexOf(E) + 1) % G.items.length]);
+  $('list').onclick = (e) => { const b = e.target.closest('button'); if (b) pick(G.items[b.dataset.i]); };
+  $('vers').onclick = (e) => { const b = e.target.closest('button'); if (b) play(b.dataset.v); };
+  $('txt').onfocus = () => { v.pause(); document.body.classList.add('typing'); }; $('txt').onblur = () => document.body.classList.remove('typing');
+  $('txt').oninput = () => { DRAFT[E.key] = $('txt').value; };
+  $('cf').onsubmit = send; $('okB').onclick = approve; $('coms').onclick = comAct;
+  if (window.visualViewport) { const fit = () => { document.documentElement.style.setProperty('--h', visualViewport.height + 'px'); if (mq.matches) window.scrollTo(0, 0); }; visualViewport.addEventListener('resize', fit); fit(); }   // 아이폰: 키보드가 올라오면 적는 칸도 같이 올라오게
+  window.addEventListener('beforeunload', (e) => { if (Object.values(DRAFT).some((x) => x && x.trim())) e.preventDefault(); });
+  pick(G.items.find((e) => SEEN[e.key] !== e.ver) || G.items[0]);
+}
+function pick(e) {
+  E = e; SEEN[e.key] = e.ver; store.set('rv.seen.' + KEY, JSON.stringify(SEEN));
+  $('txt').value = DRAFT[e.key] || ''; say(''); play(e.ver); draw();
+}
+function play(ver) {
+  VER = ver; const t = E.vers.concat({ ver: E.ver, src: E.src }).find((x) => x.ver === ver);
+  v.pause(); v.src = t.src; $('cT').textContent = $('cF').textContent = '00:00'; $('cD').textContent = '00:00'; vers(); marks();
+}
+function vers() {
+  const l = E.vers.concat({ ver: E.ver });
+  $('vers').innerHTML = l.length > 1 ? l.map((x) => `<button type="button" class="bt num" data-v="${esc(x.ver)}" aria-pressed="${x.ver === VER}">${esc(x.ver)}</button>`).join('') : '';
+}
+function tick() {
+  const d = v.duration || 0, t = v.currentTime || 0, p = d ? t / d * 100 : 0;
+  $('cT').textContent = $('cF').textContent = ms(t); $('cD').textContent = ms(d); $('tI').style.width = $('tU').style.left = p + '%';
+  $('seek').max = d || 1; $('seek').value = t; $('seek').setAttribute('aria-valuetext', ms(t));
+  $('send').querySelector('.l').textContent = `${ms(t)}에 코멘트 남기기`;
+}
+function marks() { const d = v.duration || 0; $('tM').innerHTML = d ? notes(E).filter((c) => Number(c.sec) <= d).map((c) => `<em class="${c.done ? 'd' : ''}" style="left:${Number(c.sec) / d * 100}%"></em>`).join('') : ''; tick(); }
+function draw() {
+  const nOk = G.items.filter(okOf).length; $('sum').textContent = `${G.items.length}편 중 ${nOk}편 승인`;
+  $('list').innerHTML = G.items.map((e, i) => { const n = notes(e).length, s = okOf(e) ? '<span class="s-ok">승인</span>' : n ? `<span class="s-hot">코멘트 ${n}</span>` : SEEN[e.key] === e.ver ? '코멘트 없음' : SEEN[e.key] ? '<span class="s-hot">새 버전</span>' : '아직 안 봄', k = no(e);
+    return `<button type="button" data-i="${i}" aria-pressed="${e === E}" title="${esc(e.title)}"><b class="${k ? '' : 'long'}">${esc(k || e.title)}</b><span class="m">${k ? `<span class="t">${esc(name(e, k))}</span>` : ''}<small><span class="num vr">${esc(e.ver)} · </span>${s}</small></span></button>`; }).join('');
+  const k = no(E), nx = G.items[(G.items.indexOf(E) + 1) % G.items.length];
+  $('nT').textContent = E.title; $('cN').textContent = k; $('nx').classList.toggle('hide', G.items.length < 2); $('nx').textContent = '다음' + (no(nx) ? ' · ' + no(nx) : '');
+  const ok = okOf(E); $('okB').classList.toggle('on', !!ok); $('okB').textContent = ok ? `승인됨 (${ok.who}) · 취소` : `${k ? k + ' ' : ''}이대로 승인`;
+  $('links').innerHTML = (E.delivery ? `<a class="bt" href="delivery.html?p=${encodeURIComponent(E.key)}">납품 파일 받기</a>` : '') + (/^https:\/\//.test(E.color) ? `<a class="bt" href="${esc(E.color)}" target="_blank" rel="noopener">컬러 레퍼런스</a>` : '');
+  const l = notes(E).sort((a, b) => Number(a.sec) - Number(b.sec)); $('sT').innerHTML = `${esc(k)} 코멘트 <span class="num">${l.length || ''}</span>`;
+  $('coms').innerHTML = l.map((c) => `<div class="c" data-id="${esc(c.id)}"><button type="button" class="num" data-a="go" aria-label="${ms(Number(c.sec))} 위치로">${ms(Number(c.sec) || 0)}</button><div><p>${esc(c.txt)}</p><small>${esc(c.who || '이름 없음')} · ${esc(c.ver)} · <span class="${c.done ? 's-ok' : 's-hot'}">${c.done ? '반영됨' : '확인 중'}</span></small>${c.id && c.who === WHO && !c.done ? '<span class="ac"><button type="button" data-a="ed">고치기</button><button type="button" data-a="rm">지우기</button></span>' : ''}</div></div>`).join('')
+    || '<p class="none">아직 코멘트가 없어요. 고칠 곳에서 멈추고 적어 주세요.</p>';
+  marks();
+}
+const name = (e, k) => String(e.title).normalize('NFC').replace(new RegExp('^.*?' + k.replace('편', '\\s*편') + '[\\s_·\\-:.]*'), '') || e.title;
+function say(t, bad) { $('msg').textContent = t; $('msg').className = bad ? 'err' : ''; }
+const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+async function post(b) { try { return !!(await ask(Object.assign({ action: 'review.comment', '프로젝트키': E.key, '프로젝트': E.title }, b))).ok; } catch { return false; } }
+async function send(e) {
+  e.preventDefault(); const txt = $('txt').value.trim(), it = E; if (!txt) { say('고칠 내용을 적어 주세요.', true); return; }
+  const c = { id: newId(), sec: v.currentTime.toFixed(2), tc: toTC(v.currentTime, E.fps), txt, who: WHO, ver: VER, done: false };
+  $('send').disabled = true; say('보내는 중…');
+  const ok = await post({ '작업': '등록', '코멘트ID': c.id, '버전': c.ver, '타임코드': c.tc, '초': c.sec, '작성자': WHO, '내용': txt });
+  $('send').disabled = false;
+  if (!ok) { say('보내지 못했어요. 적은 글은 그대로 있으니 다시 눌러 주세요.', true); return; }
+  it.comments.push(c); delete DRAFT[it.key]; if (it === E) { $('txt').value = ''; $('txt').blur(); } say(`${ms(Number(c.sec))} 코멘트를 보냈어요.`); draw();
+}
+async function approve() {
+  const ok = okOf(E), it = E; if (!confirm(ok ? '승인을 취소할까요?' : `'${E.title}' ${E.ver} 를 이대로 확정할까요?`)) return;
+  const c = ok || { id: newId(), sec: '', tc: '—', txt: '[승인] 이 버전으로 확정합니다.', who: WHO, ver: it.ver };
+  $('okB').disabled = true;
+  const r = await post(ok ? { '작업': '삭제', '코멘트ID': ok.id } : { '작업': '등록', '코멘트ID': c.id, '버전': c.ver, '타임코드': c.tc, '초': '', '작성자': WHO, '내용': c.txt });
+  $('okB').disabled = false; if (!r) { say('보내지 못했어요. 다시 눌러 주세요.', true); return; }
+  if (ok) it.comments.splice(it.comments.indexOf(ok), 1); else it.comments.push(c);
+  say(ok ? '승인을 취소했어요.' : '승인했어요. 감사합니다.'); draw();
+}
+async function comAct(e) {
+  const b = e.target.closest('[data-a]'); if (!b) return; const c = E.comments.find((x) => x.id === b.closest('.c').dataset.id), it = E; if (!c) return;
+  if (b.dataset.a === 'go') { if (E.vers.concat({ ver: E.ver }).some((x) => x.ver === c.ver) && c.ver !== VER && !c.done) { play(c.ver); v.addEventListener('loadedmetadata', () => { v.currentTime = Number(c.sec); }, { once: true }); } else { v.pause(); v.currentTime = Number(c.sec); } return; }
+  if (b.dataset.a === 'rm') { if (!confirm('이 코멘트를 지울까요?')) return; if (await post({ '작업': '삭제', '코멘트ID': c.id })) { it.comments.splice(it.comments.indexOf(c), 1); draw(); } else say('지우지 못했어요.', true); return; }
+  const t = (prompt('코멘트 고치기', c.txt) || '').trim(); if (!t || t === c.txt) return;
+  if (await post({ '작업': '수정', '코멘트ID': c.id, '내용': t })) { c.txt = t; draw(); say('고쳤어요.'); } else say('고치지 못했어요.', true);
+}
+</script>
+</body>
+</html>

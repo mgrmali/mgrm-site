@@ -11,16 +11,15 @@
 <link rel="stylesheet" href="wct-style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
-  .tabs button{padding:9px 16px;background:var(--card);border:1px solid var(--line);
-    border-radius:9px;color:var(--dim);font-size:13px;font-family:inherit;cursor:pointer}
-  .tabs button.on{border-color:var(--ci-b);color:var(--ci-c);background:var(--tint);font-weight:700}
+  .tabs{margin-bottom:18px}
+  .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1.5px solid var(--fg);border-bottom:1px solid var(--line);margin-bottom:28px} .flow button{border:0;border-left:1px solid var(--line);background:none;text-align:left;padding:16px;font:inherit;color:var(--fg);cursor:pointer;min-width:0} .flow button:first-child{border-left:0;padding-left:0} .flow button:hover b{color:var(--ci-c)} .flow span{display:block;font-size:14px;font-weight:700} .flow b{display:block;font-size:28px;font-weight:600;line-height:1.4;letter-spacing:-.02em} .flow b.hot{color:var(--ci-a)} .flow i{font-style:normal;font-size:13px;color:var(--dim)}
+  @media(max-width:760px){.flow{grid-template-columns:1fr 1fr} .flow button{padding:12px;border-top:1px solid var(--line)} .flow button:nth-child(odd){border-left:0;padding-left:0} .flow button:nth-child(-n+2){border-top:0} .flow b{font-size:20px}}
   .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
   @media(max-width:860px){.kpi{grid-template-columns:repeat(2,1fr)}}
-  .kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .kpi div{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px}
   .kpi span{display:block;color:var(--dim);font-size:11.5px;margin-bottom:5px}
   .kpi b{font-size:18px;font-variant-numeric:tabular-nums}
-  .st{padding:2px 9px;border-radius:20px;font-size:10.5px;border:1px solid var(--line);
+  .st{padding:2px 9px;border-radius:4px;font-size:10.5px;border:1px solid var(--line);
     color:var(--dim);white-space:nowrap}
   .st.plan{color:var(--warn);border-color:var(--warn)}
   .st.issued{color:var(--info);border-color:var(--info)}
@@ -44,10 +43,10 @@
   #xDlg td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   #xDlg select{padding:5px 6px;font-size:12px;min-width:110px}
   #xDlg tr.skip td{opacity:.45}
-  .drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--dim);font-size:12.5px;cursor:pointer;margin-top:10px}
+  .drop{border:1.5px dashed var(--line);border-radius:4px;padding:14px;text-align:center;color:var(--dim);font-size:12.5px;cursor:pointer;margin-top:10px}
   .drop.on{border-color:var(--ci-a);color:var(--fg);background:var(--soft)}
   tbody tr:hover{background:var(--soft)}
-  .vatbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .vatbox{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px}
   .vatline{display:flex;justify-content:space-between;padding:9px 0;
     border-bottom:1px solid var(--line);font-size:13.5px}
   .vatline:last-child{border-bottom:0}
@@ -56,14 +55,14 @@
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FEFDFA">
 <meta name="apple-mobile-web-app-title" content="MGRM 허브">
 </head>
 <body>
 <div class="wrap">
+  <div class="lhd"><div><h1>세금계산서</h1><p>왼쪽에서 오른쪽으로 옮겨 가면 끝입니다.</p></div></div>
+  <div class="flow" id="kpi"></div>
   <div class="tabs" id="tabs"></div>
-
-  <div class="kpi" id="kpi"></div>
 
   <!-- 자동 등록: 메일 알림 + 홈택스 엑셀 (hub-store 1.28.0) -->
   <div class="card" id="autoCard">
@@ -296,6 +295,7 @@ let sEditId = null, pEditId = null;
   $('sFilter').addEventListener('change', renderSales);
   $('pFilter').addEventListener('change', renderPurchases);
   $('vPeriod').addEventListener('change', renderVat);
+  $('kpi').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) [...document.querySelectorAll('#tabs button')].find((x) => x.textContent === b.dataset.t).click(); };
   $('btnNewSale').onclick = () => openSale(null);
   $('btnNewPur').onclick = () => openPur(null);
   $('btnHometax').onclick = () => $('xFile').click();
@@ -373,18 +373,11 @@ function fillFilters() {
 }
 
 function renderKpi() {
-  const y = String(new Date().getFullYear());
-  const yS = sales().filter((x) => x.date.startsWith(y));
-  const yP = purchases().filter((x) => x.date.startsWith(y));
-  const unpaid = sales().filter((x) => x.status === '발행완료');
-  const plan = sales().filter((x) => x.status === '발행예정');
-  $('kpi').innerHTML = `
-    <div><span>${y}년 매출 (공급가액)</span><b>${won(yS.reduce((a, x) => a + x.supply, 0))}</b></div>
-    <div><span>${y}년 매입 (공급가액)</span><b>${won(yP.reduce((a, x) => a + x.supply, 0))}</b></div>
-    <div><span>미수금</span><b style="${unpaid.length ? 'color:var(--warn)' : ''}">${
-      won(unpaid.reduce((a, x) => a + x.total, 0))}</b></div>
-    <div><span>발행 예정</span><b style="${plan.length ? 'color:var(--bad)' : ''}">${
-      plan.length}건</b></div>`;
+  const y = today().slice(0, 4), sum = (l) => won(l.reduce((a, x) => a + x.total, 0)), S = sales(), q = periodOf(today()), d = vatData(q), due = d.outVat - d.inVat;
+  const plan = S.filter((x) => x.status === '발행예정'), un = S.filter((x) => x.status === '발행완료'), old = un.filter((x) => x.issuedAt && dayDiff(x.issuedAt, today()) > 30).length, inn = S.filter((x) => x.status === '입금완료' && (x.paidAt || x.date).startsWith(y));
+  const next = (plan.map((x) => x.date).filter(Boolean).sort()[0] || ''), box = (tab, t, n, s, hot) => `<button type="button" data-t="${tab}"><span>${t}</span><b class="num${hot ? ' hot' : ''}">${n}</b><i>${s}</i></button>`;
+  $('kpi').innerHTML = box('미수금', '발행할 것', plan.length + '건', next ? `가장 가까운 날 ${mdS(next)}` : '밀린 것이 없어요', plan.length) + box('미수금', '입금 기다림', sum(un), old ? `30일 넘은 것 ${old}건` : `${un.length}건`, old)
+    + box('매출', '입금됨', sum(inn), `${y}년 합계`) + box('부가세', due >= 0 ? '이번 분기 부가세 예상' : '이번 분기 환급 예상', won(Math.abs(due)), periodLabel(q).split(' · ')[1]);
 }
 
 // ─────────── 매출
@@ -393,6 +386,13 @@ function statusPill(s) {
   return `<span class="st ${m[s] || ''}">${esc(s)}</span>`;
 }
 
+/* 한 번 눌러 다음 단계로 — 날짜는 오늘로 적음 (다르면 줄을 눌러 고침) */
+window.saleStep = async (id) => {
+  const x = sales().find((v) => v.id === id); if (!x) return; const iss = x.status === '발행예정';
+  if (!confirm(`${x.client} · ${won(x.total)}원\n${iss ? '발행' : '입금'}일을 오늘(${mdS(today())})로 적을까요?`)) return;
+  try { await WCT.api('sales.save', Object.assign({}, x, iss ? { status: '발행완료', issuedAt: today() } : { status: '입금완료', paidAt: today() })); await WCT.load(true); renderAll(); toast(iss ? '발행으로 바꿨어요.' : '입금됨으로 바꿨어요.'); }
+  catch (e) { toast(e.message, true); }
+};
 function renderSales() {
   const f = $('sFilter').value;
   const list = sales().filter((x) => !f || periodOf(x.date) === f)
@@ -402,7 +402,7 @@ function renderSales() {
     <td>${esc(x.item || '-')}</td>
     <td class="n hm">${won(x.supply)}</td><td class="n hm">${won(x.vat)}</td>
     <td class="n">${won(x.total)}</td><td>${statusPill(x.status)}</td>
-    <td style="text-align:right"><button class="g sm">수정</button></td></tr>`).join('')
+    <td style="text-align:right">${x.status === '입금완료' ? `<span class="dim">${x.paidAt ? mdS(x.paidAt) : ''}</span>` : `<button class="g sm" onclick="event.stopPropagation();saleStep(${x.id})">${x.status === '발행예정' ? '발행했어요' : '입금됐어요'}</button>`}</td></tr>`).join('')
     || '<tr><td colspan="9" class="dim">매출 기록이 없습니다.</td></tr>';
   const s = list.reduce((a, x) => ({ su: a.su + x.supply, v: a.v + x.vat, t: a.t + x.total }),
     { su: 0, v: 0, t: 0 });

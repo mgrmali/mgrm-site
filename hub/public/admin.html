@@ -10,45 +10,47 @@
 <title>맹그라미 업무 허브</title>
 <link rel="stylesheet" href="wct-style.css">
 <style>
-  /* 아래 정보: 카드 대신 위 선만 */
-  #app .card{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:14px 0 6px;background:none}
-  .due{display:flex;gap:14px;align-items:baseline;padding:8px 0;
-    border-bottom:1px solid var(--line)}
-  .due:last-child{border-bottom:0}
-  .due .ym{font-size:16px;font-weight:700;min-width:70px}
-  .stat{display:flex;justify-content:space-between;padding:7px 0;
-    border-bottom:1px solid var(--line);font-size:13px}
-  .stat:last-child{border-bottom:0}
-  .post{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
-  .post:last-child{border-bottom:0}
-  .post .t{font-size:13px}
-  .post .m{color:var(--dim);font-size:11.5px;margin-top:2px}
-  .tdy{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-  @media(max-width:760px){.tdy{grid-template-columns:1fr;gap:14px}}
-  .tdh{font-size:12px;font-weight:700;color:var(--dim);padding:2px 0 6px;border-bottom:1.5px solid var(--fg)}
-  .tdh b{color:var(--fg);font-size:14px;margin-right:6px}
-  .ev{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--fg)}
-  .ev:last-child{border-bottom:0}
-  .ev .tm{flex:none;width:44px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--dim);padding-top:1px}
-  .ev .bd{flex:1;min-width:0}
-  .ev .bd .s{font-size:11.5px;color:var(--dim);margin-top:2px}
-  .ev .k{display:inline-block;font-size:10.5px;font-weight:700;padding:0 5px;border-radius:4px;margin-right:6px;
-    background:var(--soft);color:var(--dim);vertical-align:1px}
-  .ev .k.sh{background:#fde7ef;color:#c2185b}
-  .ev .k.du{background:#efe9f8;color:#482583}
-  .ev.done{opacity:.5}
-  /* 결정할 일 모음 (1.26.0) */
-  .dgrp{margin-top:12px}
-  .dgrp>.dh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:4px 0 6px;font-size:13px}
-  .dgrp>.dh a{color:var(--fg);font-weight:800;text-decoration:none} .dgrp>.dh a:hover{color:var(--ci-a)}
-  .dgrp>.dh i{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;color:var(--ci-b);margin-right:5px}
-  .dgrp>.dh .m{color:var(--dim);font-size:12px}
-  .dgrp .ditem{margin-bottom:6px}
-  #wDec .more{font-size:12.5px;margin:0 0 4px 2px;display:inline-block}
+  #app{padding-top:36px;max-width:1184px;padding-left:32px;padding-right:32px}
+  .hero{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 24px}
+  .hero .bigd{font-family:var(--display);font-weight:600;font-size:144px;line-height:.74;letter-spacing:-.05em;margin-left:-7px}
+  .hero .dt{font-size:26px;font-weight:800;line-height:1.35}
+  .hero .sum{font-size:15px;color:var(--dim);line-height:1.45}
+  .wx{margin-left:auto;display:flex;align-items:flex-end;gap:14px;line-height:1.4}
+  .wx .now{font-family:var(--display);font-weight:600;font-size:64px;line-height:.78;letter-spacing:-.04em}
+  .wx b{display:block;font-size:15px;font-weight:800} .wx span.lo{font-size:13px;color:var(--dim);white-space:nowrap}
+  .tlw{overflow-x:auto;margin-top:22px;padding-top:14px} .tlw .tl{min-width:860px}
+  .two{display:flex;flex-wrap:wrap;gap:36px 44px;align-items:flex-start;margin:40px 0 44px}
+  .two>.l{flex:999 1 460px;min-width:0} .two>.r{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:32px}
+  .it{display:flex;align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
+  .it>label{margin:0;padding:10px;margin:-10px;flex:none;line-height:0} .it input{width:20px;height:20px;margin:0;padding:0}
+  .it .mk{width:20px;flex:none;text-align:center} .it .mk::before{content:"";display:inline-block;width:10px;height:10px;background:var(--ci-a)} .it .mk.tax::before{background:#b9ae99}
+  .it .d{flex:none;width:92px;white-space:nowrap;font-family:var(--display);font-weight:700;font-size:15px;line-height:1.3}
+  .it .d small{display:block;font-family:var(--body);font-weight:400;font-size:12px;color:var(--dim)} .it.hot .d{color:var(--ci-a)}
+  .it .t{flex:1;min-width:0} .it .t b{display:block;font-size:15px;font-weight:700} .it .t span{font-size:13px;color:var(--dim)}
+  .it.dn{opacity:.5} .it.dn .t b{text-decoration:line-through}
+  .nw .t b{font-size:14px} .nw .t span i{font-style:normal;font-weight:700;color:var(--ci-a)}
+  .it a:hover b{color:var(--ci-c)}
+  .pt{table-layout:fixed;min-width:720px} .pt th[scope=row]{font-weight:400;color:var(--fg);font-size:14px} .pt td{font-size:14px} .pt td,.pt tbody th{padding:12px 12px 12px 0} .pt thead th{padding:9px 12px 9px 0} .pt .num{font-weight:600}
+  .pt th[scope=row] a{font-weight:700} .pt small{color:var(--dim);font-size:12px}
+  .pt .fix{display:block;font-size:12px;font-weight:700;color:var(--ci-a);text-decoration:underline;text-underline-offset:3px}
+  .pt .hot{color:var(--ci-a);font-weight:700}
+  .more3{border-top:1px solid var(--line);margin-top:36px} .more3 details{border-bottom:1px solid var(--line)} .more3 summary{padding:12px 0;font-weight:700;font-size:13px;cursor:pointer} .more3 details>div{padding:0 0 14px}
+  .stat{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;max-width:420px}
+  .post{display:block;padding:8px 0;border-top:1px solid var(--line)} .post .t{font-size:13px} .post .m{color:var(--dim);font-size:11.5px;margin-top:2px}
+  .addw{position:relative} .addm{position:absolute;right:0;top:42px;z-index:70;width:200px;background:#fff;border:1.5px solid var(--fg);border-radius:4px}
+  .addm button{display:block;width:100%;min-height:44px;padding:11px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;font-size:14px;font-weight:700;color:var(--fg);cursor:pointer} .addm button:last-child{border:0} .addm button:hover{background:var(--soft)}
+  @media(max-width:640px){
+    #app{padding:22px 16px 60px} .hero{gap:12px 16px} .hero .bigd{font-size:92px;margin-left:-4px} .hero .dt{font-size:20px} .hero .sum{font-size:13.5px}
+    .hero>div:nth-child(2){flex:1;min-width:0} .wx{margin:4px 0 0;width:100%} .wx .now{font-size:36px}
+    .tlw .tl{min-width:760px} .tl .clip{padding:0 7px} .two{margin:26px 0 34px;gap:30px} .two>.l,.two>.r{flex:1 1 100%}
+    .it{gap:12px} .it .d{order:3;width:auto;text-align:right;font-size:14px} .it .op{display:none}
+    .pt{min-width:0!important;display:block;white-space:normal!important} .pt thead,.pt .c-st,.pt .c-n{display:none} .pt tbody{display:block}
+    .pt tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)} .pt td,.pt tbody th{display:block;border:0;padding:0} .pt tbody th{flex:1 1 60%} .pt .c-due{margin-left:auto} .pt .c-nx{flex:1 1 100%;order:3;font-size:13px;color:var(--dim)}
+  }
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FEFDFA">
 <meta name="apple-mobile-web-app-title" content="MGRM 허브">
 </head>
 <body>
@@ -59,44 +61,41 @@
   <p class="dim" id="lockSub">확인 중…</p>
 </div>
 <div id="app" class="wrap hide">
-  <div class="card" style="margin:0 0 18px">
-    <h2>결정할 일 <span id="decN" style="color:var(--ci-a)"></span>
-</h2>
-    <div id="wDec"><span class="dim">불러오는 중…</span></div>
-  </div>
-  <div class="card" style="margin:0 0 18px">
-    <h2>오늘 · 내일 <span class="dim" id="agNote" style="font-weight:400;font-size:11.5px;margin-left:6px"></span></h2>
-    <div class="tdy"><div id="wT0"></div><div id="wT1"></div></div>
-  </div>
-  <div class="grid g4">
-    <div class="card" style="margin:0">
-      <h2>다가오는 마감</h2>
-      <div id="wDue"><span class="dim">불러오는 중…</span></div>
-    </div>
-    <div class="card" style="margin:0">
-      <h2>현황</h2>
-      <div id="wStat"><span class="dim">불러오는 중…</span></div>
-    </div>
-    <div class="card" style="margin:0">
-      <h2>프로젝트</h2>
-      <div id="wProj"><span class="dim">불러오는 중…</span></div>
-      <a href="projects.html" class="dim" style="font-size:12px;display:inline-block;margin-top:10px">
-        보드 열기 →</a>
-    </div>
-    <div class="card" style="margin:0">
-      <h2>게시판</h2>
-      <div id="wBoard"><span class="dim">불러오는 중…</span></div>
-      <a href="board.html" class="dim" style="font-size:12px;display:inline-block;margin-top:10px">
-        전체 보기 →</a>
+  <section class="hero" aria-label="오늘">
+    <span class="bigd" id="hD"></span>
+    <div><div class="dt" id="hM"></div><div class="sum" id="hS"></div></div>
+    <div class="wx" id="hW" aria-label="안동 날씨"></div>
+  </section>
+  <div class="tlw" id="wTl"></div>
+  <div class="two">
+    <section class="l"><div class="sech"><h2>지금 할 일 <span class="num" id="doN"></span></h2><span class="sub">급한 순서</span><div class="fsel adminOnly" id="doF"></div></div><div id="wDo"></div></section>
+    <div class="r">
+      <section id="nwBox"><div class="sech"><h2>새 소식 <span class="num" id="nwN"></span></h2></div><div id="wNews"></div></section>
+      <section id="shBox"><div class="sech"><h2>다음 촬영</h2></div><div id="wShoot"></div></section>
     </div>
   </div>
-
-  <div class="card adminOnly" style="margin-top:16px">
-    <h2>확인할 제출</h2>
-    <div id="wSub"><span class="dim">불러오는 중…</span></div>
+  <section><div class="sech"><h2>진행 중 프로젝트 <span class="num" id="pjN"></span></h2><span class="sub" id="pjNote" style="color:var(--ci-a);font-weight:700"></span><a href="projects.html" style="font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px">프로젝트 전체 보기</a></div>
+    <div id="wProj" style="overflow-x:auto"></div></section>
+  <div class="more3">
+    <details><summary>현황 숫자</summary><div id="wStat"></div></details>
+    <details><summary>게시판</summary><div><div id="wBoard"></div><a href="board.html" class="dim" style="font-size:12px;display:inline-block;margin-top:10px">전체 보기 →</a></div></details>
+    <details class="adminOnly" id="subBox"><summary>확인할 제출 <span id="subN" style="color:var(--ci-a)"></span></summary><div id="wSub"></div></details>
   </div>
   <p class="wct-foot">(주)맹그라미 · 미디어 콘텐츠 그룹 · mgrm.kr</p>
 </div>
+
+<dialog id="aDlg" aria-labelledby="aT">
+  <form method="dialog" id="aForm">
+    <h3 id="aT"></h3>
+    <label for="aP">프로젝트</label><select id="aP" required></select>
+    <div id="aTask"><label for="aTitle">할 일</label><input id="aTitle" data-track maxlength="200">
+      <label for="aDue">언제까지</label><input type="date" id="aDue" data-track></div>
+    <div id="aShoot"><div class="row r3"><div><label for="aNo">회차</label><input id="aNo" data-track inputmode="numeric"></div><div><label for="aDate">날짜</label><input type="date" id="aDate" data-track></div><div><label for="aCall">집합 시간</label><input type="time" id="aCall" data-track></div></div>
+      <label for="aPlace">장소</label><input id="aPlace" data-track><label for="aAddr">주소 (도로명)</label><input id="aAddr" data-track></div>
+    <div class="msg bad hide" id="aMsg"></div>
+    <div class="bar" style="margin:18px 0 0;justify-content:flex-end"><button class="g" type="button" id="aNoB">취소</button><button class="b" type="submit" id="aOk">추가</button></div>
+  </form>
+</dialog>
 
 <script src="wct-core.js"></script>
 <script>
@@ -123,128 +122,221 @@ async function showHub() {
     history.replaceState(null, '', location.pathname);
   }
 
-  const now = new Date();
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const p2 = (n) => String(n).padStart(2, '0');
-  $('__appx').textContent = `${now.getFullYear()}.${p2(now.getMonth() + 1)}.${p2(now.getDate())} (${days[now.getDay()]})`;
+  const W = document.createElement('div'); W.className = 'addw';
+  W.innerHTML = `<button class="b" id="addBtn" type="button" aria-expanded="false" aria-haspopup="true">＋ 추가</button><div class="addm hide" id="addM">
+    <button type="button" data-k="task">할 일</button><button type="button" data-k="shoot">촬영 회차</button><button type="button" data-k="proj">프로젝트</button><button type="button" data-k="memo">메모</button></div>`;
+  document.querySelector('.appbar').appendChild(W);
+  const menu = (on) => { $('addM').classList.toggle('hide', !on); $('addBtn').setAttribute('aria-expanded', on); };
+  $('addBtn').onclick = () => menu($('addM').classList.contains('hide'));
+  document.addEventListener('click', (e) => { if (!W.contains(e.target)) menu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
+  $('addM').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; menu(false);
+    if (k === 'proj') location.href = 'projects.html?new'; else if (k === 'memo') location.href = 'board.html?new'; else openAdd(k); };
 
   const draw = () => {
     applyRole();
     const D = WCT.data;
-    renderDecAll(D); renderToday(D); renderDue(D); renderStat(D); renderProj(D); renderBoard(D); renderSub(D);
-    loadAgenda();       // 구글 캘린더 (MGRM 캘린더 전부) — 뒤에서
+    renderHero(D); renderTl(D); renderDo(D); renderNews(D); renderShoot(D); renderProj(D); renderStat(D); renderBoard(D); renderSub(D);
+    if (!AG) loadAgenda();
   };   // 왼쪽 메뉴 알림은 wct-core 가 모든 화면에서 같이 계산
-  window.__onReload = draw;
+  window.__onReload = () => { AG = null; DONE.clear(); draw(); };
+  loadWx();
   try {
     await WCT.loadThenRefresh(draw);   // 캐시로 먼저 그리고 뒤에서 갱신
   } catch (e) {
-    $('wDue').innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`;
+    $('wDo').innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`;
   }
 }
 
 
-/* ═══════════════ 오늘 · 내일 — 촬영 회차(집합·장소), 작업·프로젝트 마감, MGRM 캘린더 일정 */
-let AG = null;
-async function loadAgenda() {
-  try {
-    const j = await WCT.api('calendar.agenda', { from: today(), days: 2 });
-    AG = j; $('agNote').textContent = j.off ? '' : `MGRM 캘린더 포함${j.bad && j.bad.length ? ` · 못 읽은 캘린더: ${j.bad.join(', ')}` : ''}`;
-  } catch (e) { AG = { events: [] }; $('agNote').textContent = '캘린더를 읽지 못했어요'; }
-  renderToday(WCT.data);
-}
-function renderToday(D) {
-  const days = ['일', '월', '화', '수', '목', '금', '토'];
-  const projs = {}; (D.projects || []).forEach((p) => { projs[p.id] = p; });
-  const tag = (p) => p && p.code ? `[${p.code}] ` : '';
-  [0, 1].forEach((n) => {
-    const dt = new Date(); dt.setDate(dt.getDate() + n);
-    const d = ymd(dt), list = [];
-    (D.shoots || []).filter((x) => x.date === d && x.status !== '취소').forEach((x) => {
-      const p = projs[x.projectId]; if (!p || p.active === false) return;
-      list.push({ o: '1' + (x.call || '99:99'), tm: x.call || '', k: '<span class="k sh">촬영</span>', h: 'projects.html#p' + p.id,
-        t: `${tag(p)}${x.no}회차 · ${x.place || '장소 미정'}`, s: [p.name, x.addr, x.note && x.note.split('\n')[0]].filter(Boolean).join(' · ') });
-    });
-    (D.tasks || []).filter((t) => t.due === d).forEach((t) => {
-      const p = projs[t.projectId]; if (!p || p.active === false) return;
-      list.push({ o: '3', k: '<span class="k">작업</span>', h: 'projects.html#p' + p.id, done: t.done,
-        t: tag(p) + t.title, s: [p.name, t.assignee].filter(Boolean).join(' · ') });
-    });
-    (D.projects || []).filter((p) => p.due === d && p.active !== false && p.stage !== '완료').forEach((p) => {
-      list.push({ o: '2', k: '<span class="k du">마감</span>', h: 'projects.html#p' + p.id, t: tag(p) + p.name, s: p.client });
-    });
-    ((AG && AG.events) || []).filter((e) => e.date <= d && e.end >= d).forEach((e) => {
-      list.push({ o: e.allDay ? '0' : '1' + e.time, tm: e.allDay ? '종일' : e.time, k: `<span class="k">${esc(e.cal.replace(/^MGRM\s?/, ''))}</span>`,
-        t: e.title, s: [e.allDay ? '' : `~${e.endTime}`, e.loc].filter(Boolean).join(' · ') });
-    });
-    list.sort((a, b) => a.o.localeCompare(b.o));
-    $('wT' + n).innerHTML = `<div class="tdh"><b>${n ? '내일' : '오늘'}</b>${dt.getMonth() + 1}.${dt.getDate()} (${days[dt.getDay()]})</div>` +
-      (list.length ? list.map((x) => `<${x.h ? `a href="${x.h}"` : 'div'} class="ev${x.done ? ' done' : ''}"><span class="tm">${esc(x.tm || '')}</span>
-        <span class="bd"><div>${x.k}${esc(x.t)}</div>${x.s ? `<div class="s">${esc(x.s)}</div>` : ''}</span></${x.h ? 'a' : 'div'}>`).join('')
-        : '<div class="dim" style="padding:10px 0;font-size:12.5px">일정 없음</div>');
-  });
-}
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const dow = (s) => new Date(s + 'T00:00:00').getDay();
+// shortcut: 날짜가 고정된 공휴일만 흐리게 (설·추석·대체공휴일은 표시 안 함)
+const HOLI = ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'];
+const act = (D) => (D.projects || []).filter((p) => p.active !== false && p.stage !== '완료');
+const isTax = (p) => p && (p.code === 'TAX' || /세무|신고/.test(p.name));
+const short = (t) => String(t).split(' — ')[0];
 
-/* ═══════════════ 결정할 일 모음 — 프로젝트 방 '확인할 것'과 같은 계산 (wct-core projectDecide) */
-let DEC_ALL = false;
-function decBtn(p, g) {
-  if (!g) return '';
-  if (g.link) return `<button class="g sm" type="button" onclick="decLink(${p.id}, ${esc(JSON.stringify(g.link))})">${esc(g.t)}</button>`;
-  const h = g.href || `projects.html#p${p.id}${g.tab && g.tab !== 'ov' ? '/' + g.tab : ''}`;
-  return `<a class="g sm lbtn" href="${esc(h)}" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px;color:var(--fg);white-space:nowrap">${esc(g.t)}</a>`;
+/* ═══════════════ 날씨 · 캘린더 — 못 읽어도 나머지 화면은 그대로 */
+let WX = null, AG = null;
+const wxT = (c) => c === 0 ? '맑음' : c <= 2 ? '구름' : c === 3 ? '흐림' : c <= 48 ? '안개' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? '눈' : c >= 95 ? '천둥' : '비';
+const deg = (n) => String(n).replace('-', '−') + '°';
+async function loadWx() {
+  try { WX = await WCT.api('weather'); } catch { WX = null; }
+  const t = WX && (WX.days || []).find((d) => d.date === today());
+  $('hW').innerHTML = t ? `<span class="now">${deg(WX.now)}</span><div><b>${esc(WX.place)} ${wxT(WX.code)}</b><span class="lo">최고 ${deg(t.hi)} 최저 ${deg(t.lo)}</span></div>` : '';
+  if (WCT.data) renderTl(WCT.data);
 }
-function renderDecAll(D) {
-  const groups = decideAll(D), n = groups.reduce((a, x) => a + x.items.length, 0);
-  $('decN').textContent = n ? n : '';
-  if (!groups.length) { $('wDec').innerHTML = '<div style="color:var(--ok);font-size:13px;padding:4px 0">결정할 일 없음</div>'; return; }
-  const shown = DEC_ALL ? groups : groups.slice(0, 6);
-  $('wDec').innerHTML = shown.map(({ p, items }) => {
-    const d = p.due && p.stage !== '완료' ? _dd(p.due) : null;
-    return `<div class="dgrp"><div class="dh"><a href="projects.html#p${p.id}">${p.code ? `<i>${esc(p.code)}</i>` : ''}${esc(p.name)}</a>
-        <span class="m">${esc([p.client, p.stage].filter(Boolean).join(' · '))}${d ? ` · 마감 <span style="color:${d.color}">${d.text}</span>` : ''}</span></div>
-      ${items.slice(0, 4).map((x) => `<div class="ditem"><span class="k ${x.k}">${esc(x.kn)}</span><div class="t"><b>${esc(x.t)}</b>${x.s ? `<div class="dim" style="font-size:12px;margin-top:2px;word-break:break-all">${esc(x.s)}</div>` : ''}</div>${decBtn(p, x.go)}</div>`).join('')}
-      ${items.length > 4 ? `<a class="more" href="projects.html#p${p.id}">＋ ${items.length - 4}개 더 — 프로젝트 방에서 보기 →</a>` : ''}</div>`;
-  }).join('') + (groups.length > 6 && !DEC_ALL ? `<a href="#" class="more" style="font-size:12.5px;display:inline-block;margin-top:6px" onclick="DEC_ALL=true;renderDecAll(WCT.data);return false">다른 프로젝트 ${groups.length - 6}개 더 보기</a>` : '');
+async function loadAgenda() {
+  try { AG = await WCT.api('calendar.agenda', { from: today(), days: 14 }); } catch { AG = { events: [], bad: ['MGRM 캘린더'] }; }
+  renderHero(WCT.data); renderTl(WCT.data);
 }
-window.decLink = async (pid, key) => {
-  try { await WCT.api('review.project.save', { key, projectId: pid }); await WCT.load(true); toast('리뷰를 프로젝트에 연결했어요.'); renderDecAll(WCT.data); }
-  catch (e) { toast(e.message, true); }
+const shootsAhead = (D) => { const ids = new Map(act(D).map((p) => [p.id, p]));
+  return (D.shoots || []).filter((x) => x.date >= today() && x.status !== '취소' && ids.has(x.projectId)).map((x) => Object.assign({ p: ids.get(x.projectId) }, x)).sort((a, b) => (a.date + a.call).localeCompare(b.date + b.call)); };
+
+/* ═══════════════ 할 일 — 마감일이 있는 작업 + 프로젝트 마감 + 세무 기한 */
+let DO_F = '전체', DO_ALL = false; const DONE = new Set();   // DONE: 방금 체크한 것 (새로고침 전까지 줄을 남겨 되돌릴 수 있게)
+function todo(D) {
+  const P = new Map(act(D).map((p) => [p.id, p])), out = [];
+  (D.tasks || []).forEach((t) => { const p = P.get(t.projectId); if (!p || !t.due || (t.done && !DONE.has(t.id))) return;
+    out.push({ id: t.id, done: t.done, due: t.due, t: t.title, s: [p.name, t.assignee].filter(Boolean).join(' · '), h: `projects.html#p${p.id}/task`, tax: isTax(p) }); });
+  P.forEach((p) => { if (p.due) out.push({ due: p.due, t: `${p.name} ${isTax(p) ? '마감' : '납품'}`, s: [p.client, '프로젝트 마감일'].filter(Boolean).join(' · '), h: `projects.html#p${p.id}`, tax: isTax(p), dl: true }); });
+  if (WCT.isAdmin()) {
+    const filed = new Set((D.wht || []).filter((w) => w.hometax).map((w) => w.payYm));
+    new Set((D.payments || []).filter((p) => p.status !== '예정').map((p) => (p.payDate || '').slice(0, 7)).filter(Boolean)).forEach((m) => {
+      if (filed.has(m)) return; const a = whtAggregate(m);
+      out.push({ due: ymd(whtDeadline(m)), t: `원천세 신고 (${+m.slice(5)}월 지급분)`, s: `${won(a.tax + a.local)}원 · 홈택스와 위택스`, h: 'withholding.html', tax: true }); });
+    const un = {}; (D.payments || []).filter((p) => p.status === '지급완료').forEach((p) => { const m = payMonth(p); if (m) un[m] = (un[m] || 0) + 1; });
+    Object.keys(un).forEach((m) => out.push({ due: ymd(stmtDeadline(m)), t: `지급명세서 (${+m.slice(5)}월 지급분)`, s: `${un[m]}건`, h: 'withholding.html', tax: true }));
+  }
+  return out.sort((a, b) => a.due.localeCompare(b.due) || (b.dl ? 1 : 0) - (a.dl ? 1 : 0));
+}
+function renderDo(D) {
+  const all = todo(D), show = all.filter((x) => DO_F === '전체' || (DO_F === '세무') === !!x.tax), near = DO_ALL ? show : show.slice(0, 6);
+  $('doN').textContent = show.filter((x) => !x.done).length || '';
+  $('doF').innerHTML = ['전체', '프로젝트', '세무'].map((k) => `<button type="button" aria-pressed="${k === DO_F}" data-f="${k}">${k}</button>`).join('');
+  const P = new Set(act(D).map((p) => p.id)), nod = (D.tasks || []).filter((t) => !t.done && !t.due && P.has(t.projectId)).length;
+  $('wDo').innerHTML = (near.map((x) => { const n = dayDiff(today(), x.due);
+      return `<div class="it${n <= 7 ? ' hot' : ''}${x.done ? ' dn' : ''}">${x.id ? `<label><input type="checkbox" data-id="${x.id}" ${x.done ? 'checked' : ''} aria-label="${esc(short(x.t))} 완료"></label>` : `<span class="mk${x.tax ? ' tax' : ''}" title="마감"></span>`}
+        <div class="d">${mdS(x.due)}<small>${DAYS[dow(x.due)]} · ${leftS(x.due)}</small></div>
+        <a class="t" href="${x.h}"><b>${esc(short(x.t))}</b><span>${esc(x.s)}</span></a><a class="btnlike op" href="${x.h}" aria-label="${esc(short(x.t))} 열기">열기</a></div>`; }).join('')
+      || '<div class="dim" style="padding:14px 0">날짜가 정해진 할 일이 없어요.</div>')
+    + (show.length > 6 ? `<button type="button" class="txb" data-more>${DO_ALL ? '접기' : `${show.length - 6}개 더 보기`}</button>` : '')
+    + (nod ? `<div class="dim" style="font-size:12.5px;padding:10px 0">마감일이 없는 할 일 ${nod}개는 아래 프로젝트에 있어요.</div>` : '');
+}
+$('doF').onclick = (e) => { if (e.target.dataset.f) { DO_F = e.target.dataset.f; renderDo(WCT.data); } };
+$('wDo').onclick = (e) => { if ('more' in e.target.dataset) { DO_ALL = !DO_ALL; renderDo(WCT.data); } };
+$('wDo').onchange = async (e) => {
+  const id = Number(e.target.dataset.id), done = e.target.checked, t = (WCT.data.tasks || []).find((x) => x.id === id); if (!t) return;
+  const again = () => { renderDo(WCT.data); renderHero(WCT.data); renderTl(WCT.data); renderProj(WCT.data); };
+  t.done = done; DONE.add(id); again();
+  try { await WCT.api('task.set', { id, done }); WCT.syncLater(); toast(done ? '완료로 바꿨어요. 다시 누르면 되돌려요.' : '다시 열었어요.'); }
+  catch (er) { t.done = !done; again(); toast(er.message, true); }
 };
 
-function renderDue(D) {
-  if (!WCT.isAdmin()) {
-    $('wDue').innerHTML =
-      '<div class="dim" style="font-size:12.5px;line-height:1.7">' +
-      '세무 관련 항목은 관리자만 볼 수 있습니다.<br>' +
-      '프로젝트와 게시판을 이용하세요.</div>';
-    return;
-  }
-  const items = [];
-  const done = new Set((D.wht || []).filter((w) => w.hometax).map((w) => w.payYm));
-  [...new Set((D.payments || []).filter((p) => p.status !== '예정')
-    .map((p) => (p.payDate || '').slice(0, 7)).filter(Boolean))]
-    .filter((m) => !done.has(m)).sort().forEach((m) => {
-      const a = whtAggregate(m);
-      items.push({ ym: m, what: `원천세 · ${won(a.tax + a.local)}원`,
-        date: whtDeadline(m), d: dday(whtDeadline(m)) });
-    });
-
-  const un = {};
-  (D.payments || []).filter((p) => p.status === '지급완료')
-    .forEach((p) => { const m = payMonth(p); if (m) un[m] = (un[m] || 0) + 1; });
-  Object.keys(un).sort().forEach((ym) => {
-    items.push({ ym, what: `지급명세서 · ${un[ym]}건`,
-      date: stmtDeadline(ym), d: dday(stmtDeadline(ym)) });
-  });
-
-  items.sort((a, b) => a.date - b.date);
-  $('wDue').innerHTML = items.length ? items.slice(0, 6).map((i) => `
-    <a class="due" href="withholding.html">
-      <span class="ym">${i.ym}</span>
-      <span class="dim" style="flex:1">${esc(i.what)}</span>
-      <span style="color:${i.d.color}">${i.d.text}</span></a>`).join('')
-    : '<div style="color:var(--ok)">처리할 마감이 없습니다.</div>';
-
+/* ═══════════════ 새 소식 — 바깥에서 온 일. 프로젝트 방 '확인할 것'과 같은 계산(projectDecide)에서 작업·폴더만 뺌
+   코멘트·수령 [확인] = 읽음(모든 기기) / 나머지 [확인] = shortcut: 이 기기에서만 숨김, 여러 기기에서 맞춰야 하면 서버에 저장 */
+let NW_ALL = false;
+const seen = () => { try { return JSON.parse(localStorage.getItem('wct.seen') || '[]'); } catch { return []; } };
+function news(D) {
+  if (!WCT.isAdmin()) return [];
+  const S = new Set(seen()), out = [], u = (D.reviews && D.reviews.unread) || {};
+  decideAll(D).forEach(({ p, items }) => items.filter((x) => ['rev', 'dlv', 'take', 'bud'].includes(x.k)).forEach((x) =>
+    out.push({ kn: x.kn, t: x.t, s: [p.name, x.s].filter(Boolean).join(' · '), read: x.read, link: x.go && x.go.link ? [p.id, x.go.link] : null, key: `${p.id}|${x.kn}|${x.go && x.go.t}|${x.s}`,
+      h: (x.go && x.go.href) || `projects.html#p${p.id}${x.go && x.go.tab ? '/' + x.go.tab : ''}` })));
+  const n = (D.submissions || []).filter((s) => s.status === '대기').length;
+  if (n) out.unshift({ kn: '제출', t: `정산 정보 ${n}건이 들어왔어요`, s: '확인하고 명단에 넣어 주세요', h: 'withholding.html', stay: 1 });
+  if (u.inquiries || u.intakes) out.unshift({ kn: '문의', t: `새 문의 · 문진 ${(u.inquiries || 0) + (u.intakes || 0)}건`, s: '홈페이지에서 들어왔어요', h: 'reviews.html?inq', stay: 1 });
+  return out.filter((x) => x.read || x.stay || !S.has(x.key));
 }
+let NW = [];
+function renderNews(D) {
+  NW = news(D); $('nwBox').classList.toggle('hide', !NW.length); $('nwN').textContent = NW.length || '';
+  $('wNews').innerHTML = NW.slice(0, NW_ALL ? 99 : 3).map((x, i) => `<div class="it nw"><a class="t" href="${esc(x.h)}"><b>${esc(x.t)}</b><span><i>${esc(x.kn)}</i> ${esc(String(x.s).slice(0, 90))}</span></a>${
+    x.link ? `<button class="g sm" type="button" data-link="${i}">연결</button>` : x.stay ? `<a class="btnlike" href="${esc(x.h)}">열기</a>` : `<button class="g sm" type="button" data-ok="${i}" aria-label="${esc(x.t)} 확인함">확인</button>`}</div>`).join('')
+    + (NW.length > 3 ? `<button type="button" class="txb" data-more>${NW_ALL ? '접기' : `${NW.length - 3}개 더 보기`}</button>` : '');
+}
+$('wNews').onclick = async (e) => {
+  const d = e.target.dataset;
+  if ('more' in d) { NW_ALL = !NW_ALL; renderNews(WCT.data); return; }
+  const x = NW[d.ok !== undefined ? d.ok : d.link]; if (!x) return;
+  e.target.disabled = true;
+  try {
+    if (x.link) { await WCT.api('review.project.save', { key: x.link[1], projectId: x.link[0] }); await WCT.load(true); toast('리뷰를 프로젝트에 연결했어요.'); }
+    else if (x.read) {
+      if (x.read.ids) await Promise.all(x.read.ids.map((id) => WCT.api('review.comment.set', { id, read: true })));
+      else await WCT.api('review.markRead', x.read);
+      await WCT.load(true);
+    } else try { localStorage.setItem('wct.seen', JSON.stringify(seen().concat(x.key).slice(-200))); } catch {}
+  } catch (er) { toast(er.message, true); }
+  renderNews(WCT.data); renderHero(WCT.data);
+};
+
+/* ═══════════════ 맨 위 — 날짜와 요약 한 줄 */
+function renderHero(D) {
+  const t0 = today(), t1 = dayAdd(t0, 1);
+  $('hD').textContent = +t0.slice(8); $('hM').textContent = `${+t0.slice(5, 7)}월 ${DAYS[dow(t0)]}요일`;
+  const on = (d) => shootsAhead(D).filter((x) => x.date === d).map((x) => `${x.call ? x.call + ' ' : ''}${x.place || x.p.name} 촬영`)
+    .concat(((AG && AG.events) || []).filter((e) => e.date <= d && e.end >= d).map((e) => `${e.time ? e.time + ' ' : ''}${e.title}`));
+  const a = on(t0), b = on(t1), say = (n, l) => `${n} ${l[0]}${l.length > 1 ? ` 외 ${l.length - 1}건` : ''}`;
+  const ev = !a.length && !b.length ? '오늘과 내일은 일정이 없어요.' : [a.length ? say('오늘', a) : '오늘은 일정이 없어요', b.length ? say('내일', b) : ''].filter(Boolean).join(', ') + '.';
+  const n = todo(D).filter((x) => !x.done).length, m = news(D).length;
+  $('hS').innerHTML = `할 일 ${n}건${m ? `, 새 소식 ${m}건` : ''}. ${esc(ev)}${AG && AG.bad && AG.bad.length ? `<br>못 읽은 캘린더: ${esc(AG.bad.join(', '))}` : ''}`;
+}
+
+/* ═══════════════ 2주 타임라인 — 촬영·일정은 그날, 납품·세무·할 일은 지금부터 마감까지 */
+let TL_ALL = false;
+function renderTl(D) {
+  const t0 = today(), N = 14, last = dayAdd(t0, N - 1), wx = Object.fromEntries(((WX && WX.days) || []).map((d) => [d.date, d]));
+  const heads = Array.from({ length: N }, (_, i) => { const d = dayAdd(t0, i), w = dow(d), x = wx[d];
+    return { off: w === 0 || w === 6 || HOLI.includes(d.slice(5)), h: `${+d.slice(8)} <i>${DAYS[w]}</i><small>${x ? `${deg(x.hi)} ${wxT(x.code)}` : ''}</small>` }; });
+  const sh = [], shC = { t: '촬영', clips: sh };
+  shootsAhead(D).filter((x) => x.date <= last).forEach((x) => { const a = dayDiff(t0, x.date), q = sh.find((c) => c.pid === x.projectId && c.b === a);
+    if (q) { q.b++; q.title += `, ${x.no}회차 ${x.place}`; } else sh.push({ pid: x.projectId, a, b: a + 1, cls: 'sh', t: x.place || x.p.name, title: `${x.p.name} · ${x.no}회차 ${x.place}`, h: `projects.html#p${x.projectId}/sch` }); });
+  const ev = { t: '일정', clips: ((AG && AG.events) || []).filter((e) => e.end >= t0 && e.date <= last).map((e) => ({ a: Math.max(0, dayDiff(t0, e.date)), b: Math.min(N, dayDiff(t0, e.end) + 1), t: `${e.time ? e.time + ' ' : ''}${e.title}`, title: [e.title, e.time, e.loc].filter(Boolean).join(' · ') })) };
+  const by = { '납품': {}, '할 일': {}, '세무': {} };
+  todo(D).filter((x) => !x.done && x.due >= t0 && x.due <= last).forEach((x) => { const g = by[x.tax ? '세무' : x.dl ? '납품' : '할 일']; (g[x.due] = g[x.due] || []).push(x); });
+  const lanes = [shC, ev].concat(['납품', '세무', '할 일'].map((k) => ({ t: k, clips: Object.keys(by[k]).sort().map((d) => { const l = by[k][d], T = l.map((x) => short(x.t));
+    return { a: 0, b: dayDiff(t0, d) + 1, cls: k === '납품' ? 'dl' : '', t: T[0] + (T.length > 1 ? ` 외 ${T.length - 1}건` : ''), title: `${mdS(d)}까지 · ${T.join(' · ')}`, h: l[0].h }; }) }))).filter((l) => l.clips.length);
+  const total = lanes.reduce((a, l) => a + (l === shC || l === ev ? 1 : l.clips.length), 0);
+  let left = TL_ALL || total <= 6 ? 99 : 5;
+  const vis = lanes.map((l) => { const one = l === shC || l === ev, c = one ? l.clips : l.clips.slice(0, Math.max(0, left)); left -= one ? 1 : c.length; return Object.assign({}, l, { clips: c }); }).filter((l) => l.clips.length);
+  $('wTl').innerHTML = timeline(heads, vis, 0) + (total > 6 ? `<button type="button" class="txb" onclick="TL_ALL=!TL_ALL;renderTl(WCT.data)">${TL_ALL ? '접기' : '타임라인 더 보기'}</button>` : '')
+    + (total ? '' : '<div class="dim" style="padding:10px 0 0 52px;font-size:13px">2주 안에 잡힌 일이 없어요.</div>');
+}
+function renderShoot(D) {
+  const l = shootsAhead(D).slice(0, 3); $('shBox').classList.toggle('hide', !l.length);
+  $('wShoot').innerHTML = l.map((x) => `<div class="it"><div class="d" style="order:0;text-align:left;width:76px">${mdS(x.date)}<small>${DAYS[dow(x.date)]} ${esc(x.call || '')}</small></div>
+    <a class="t" href="projects.html#p${x.projectId}/sch"><b>${esc(x.place || '장소 미정')}</b><span>${esc([x.p.name, x.no + '회차', x.addr].filter(Boolean).join(' · '))}</span></a></div>`).join('');
+}
+
+/* ═══════════════ 진행 중 프로젝트 */
+function renderProj(D) {
+  const l = act(D).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')), no = l.filter((p) => !p.due).length;
+  $('pjN').textContent = l.length || ''; $('pjNote').textContent = no ? `마감일이 없는 프로젝트 ${no}건` : '';
+  if (!l.length) { $('wProj').innerHTML = '<div class="dim" style="padding:14px 0">진행 중인 프로젝트가 없습니다.</div>'; return; }
+  $('wProj').innerHTML = `<table class="pt"><thead><tr><th scope="col" style="width:35%">프로젝트</th><th scope="col" style="width:11%">단계</th><th scope="col" style="width:30%">다음 할 일</th><th scope="col" style="width:9%">남은 일</th><th scope="col" style="width:15%">마감</th></tr></thead><tbody>${l.map((p) => {
+    const n = projNext(p, D), hot = p.due && dayDiff(today(), p.due) <= 7;
+    return `<tr><th scope="row"><a href="projects.html#p${p.id}">${esc(p.name)}</a> <small>${esc(p.code || '')}</small></th><td class="c-st">${esc(p.stage)}</td>
+      <td class="c-nx">${n.next ? esc(short(n.next.title)) : `<button type="button" class="addb" data-task="${p.id}" aria-label="${esc(p.name)} 할 일 넣기">＋ 할 일</button>`}${n.old.length ? `<a class="fix" href="projects.html#p${p.id}/task">지난 단계에 ${n.old.length}개 남음 · 정리</a>` : ''}</td>
+      <td class="c-n num">${n.left}</td><td class="c-due">${p.due ? `<span class="${hot ? 'hot' : ''}"><span class="num">${mdS(p.due)}</span>${hot ? ` · ${leftS(p.due)}` : ''}</span>` : `<button type="button" class="addb" data-due="${p.id}" aria-label="${esc(p.name)} 마감일 넣기">＋ 마감일</button>`}</td></tr>`; }).join('')}</tbody></table>`;
+}
+$('wProj').onclick = (e) => {
+  const d = e.target.dataset;
+  if (d.task) openAdd('task', Number(d.task));
+  if (d.due) {
+    const c = e.target.parentNode; c.innerHTML = `<form class="bar" style="margin:0;flex-wrap:nowrap;gap:4px"><input type="date" required aria-label="마감일" style="padding:5px 6px;font-size:13px"><button class="g sm" type="submit">저장</button></form>`;
+    const f = c.firstChild, i = f.querySelector('input'); i.focus(); try { i.showPicker(); } catch {}
+    f.onsubmit = async (ev) => { ev.preventDefault();
+      try { await WCT.api('project.update', { id: Number(d.due), due: i.value }); await WCT.load(true); toast('마감일을 넣었어요.'); window.__onReload(); } catch (er) { toast(er.message, true); } };
+  }
+};
+
+/* ═══════════════ ＋ 추가 */
+let ADD = '';
+function openAdd(kind, pid) {
+  ADD = kind; const l = act(WCT.data);
+  if (!l.length) { toast('먼저 프로젝트를 만들어 주세요.', true); return; }
+  $('aForm').reset(); $('aMsg').classList.add('hide'); $('aT').textContent = kind === 'task' ? '할 일 추가' : '촬영 회차 추가';
+  $('aP').innerHTML = (pid ? '' : '<option value="">고르세요</option>') + l.map((p) => `<option value="${p.id}">${esc((p.code ? `[${p.code}] ` : '') + p.name)}</option>`).join('');
+  if (pid) $('aP').value = pid;
+  $('aTask').classList.toggle('hide', kind !== 'task'); $('aShoot').classList.toggle('hide', kind === 'task');
+  $('aTitle').required = kind === 'task'; $('aNo').required = $('aDate').required = kind !== 'task';
+  $('aDlg').showModal(); (pid ? $('aTitle') : $('aP')).focus();
+}
+$('aP').onchange = () => { if (ADD !== 'shoot') return;   // 다음 회차 번호를 미리 채움
+  const m = Math.max(0, ...(WCT.data.shoots || []).filter((x) => x.projectId === Number($('aP').value)).map((x) => parseInt(x.no, 10) || 0)); $('aNo').value = m + 1; };
+$('aNoB').onclick = () => closeDlg($('aDlg'));
+$('aForm').onsubmit = async (e) => {
+  e.preventDefault(); $('aOk').disabled = true;
+  const pid = Number($('aP').value), p = WCT.data.projects.find((x) => x.id === pid);
+  try {
+    if (ADD === 'task') await WCT.api('task.add', { projectId: pid, stage: p.stage, title: $('aTitle').value.trim(), due: $('aDue').value, cal: !!$('aDue').value });
+    else await WCT.api('shoot.save', { projectId: pid, no: $('aNo').value, date: $('aDate').value, call: $('aCall').value, place: $('aPlace').value, addr: $('aAddr').value });
+    delete $('aDlg').dataset.dirty; $('aDlg').close(); await WCT.load(true); toast('추가했어요.'); window.__onReload();
+  } catch (er) { $('aMsg').textContent = er.message; $('aMsg').classList.remove('hide'); }
+  $('aOk').disabled = false;
+};
 
 function renderStat(D) {
   if (!WCT.isAdmin()) {
@@ -275,34 +367,10 @@ function renderStat(D) {
       unpaidAmt ? 'color:var(--warn)' : ''}">${won(unpaidAmt)}원</b></div>`;
 }
 
-function renderProj(D) {
-  const act = (D.projects || []).filter((p) => p.active !== false && p.stage !== '완료');
-  if (!act.length) {
-    $('wProj').innerHTML = '<div class="dim">진행 중인 프로젝트가 없습니다.</div>';
-    return;
-  }
-  const byStage = {};
-  act.forEach((p) => { byStage[p.stage || '프리'] = (byStage[p.stage || '프리'] || 0) + 1; });
-  const colors = { '프리': '#482583', '프로덕션': '#E84278', '포스트': '#A63285' };
-
-  const soon = act.filter((p) => p.due && dday(new Date(p.due + 'T00:00:00')).left <= 7);
-  $('wProj').innerHTML =
-    ['프리', '프로덕션', '포스트'].filter((s) => byStage[s]).map((s) => `
-      <div class="stat"><span class="dim">
-        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;
-          background:${colors[s]};margin-right:7px"></span>${s}</span>
-        <b>${byStage[s]}건</b></div>`).join('') +
-    soon.slice(0, 3).map((p) => {
-      const d = dday(new Date(p.due + 'T00:00:00'));
-      return `<a class="post" href="projects.html#p${p.id}"><div class="t">${esc(p.name)}</div>
-        <div class="m" style="color:${d.color}">마감 ${esc(p.due)} · ${d.text}</div></a>`;
-    }).join('');
-
-}
-
 function renderSub(D) {
   if (!WCT.isAdmin()) return;
   const list = (D.submissions || []).filter((s) => s.status === '대기').slice(0, 5);
+  $('subN').textContent = list.length || '';
   $('wSub').innerHTML = list.length
     ? '<table><thead><tr><th>수신</th><th>구분</th><th>라벨</th><th></th></tr></thead><tbody>' +
       list.map((s) => `<tr><td class="dim">${esc(s.at)}</td><td>${esc(s.kind)}</td>

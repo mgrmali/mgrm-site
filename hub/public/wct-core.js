@@ -416,7 +416,7 @@ function toast(text, bad = false) {
     el.id = '__toast';
     // 오른쪽 아래 가장자리 (가운데 아래에 떠서 표 합계·버튼을 가리던 것 정리, 1.26.0)
     el.style.cssText = 'position:fixed;right:20px;bottom:20px;max-width:min(380px,calc(100vw - 24px));' +
-      'padding:12px 20px;border-radius:10px;font-size:13px;z-index:999;' +
+      'padding:12px 20px;border-radius:4px;font-size:13px;z-index:999;' +
       'box-shadow:0 6px 24px rgba(0,0,0,.5);transition:opacity .25s;pointer-events:none';
     document.body.appendChild(el);
   }
@@ -685,6 +685,35 @@ function buildCalendarEvents(D) {
   return ev.filter((e) => e.date >= cut);
 }
 
+/* ══════════════ 타임라인 (2.0) — 홈 2주 · 프로젝트 목록 · 프로젝트 방이 같이 씀
+   heads: [{h: 칸 머리 html, off}] · lanes: [{t: 줄 이름, clips: [{a, b, cls, t, h, title}]}] (a·b 는 0~칸 수, b 는 끝 칸 다음)
+   겹치지 않는 클립은 한 줄에 담음 · now: 재생선 위치(칸) */
+function timeline(heads, lanes, now) {
+  const n = heads.length;
+  const line = (l) => {
+    const rows = [];
+    l.clips.slice().sort((x, y) => x.a - y.a || x.b - y.b).forEach((c) => {
+      const r = rows.find((q) => q[q.length - 1].b <= c.a); if (r) r.push(c); else rows.push([c]);
+    });
+    return rows.map((r, i) => `<div class="ln gr">${i ? '' : `<em>${esc(l.t)}</em>`}${r.map((c) =>
+      `<a class="clip ${c.cls || ''}" style="grid-row:1;grid-column:${c.a + 1}/${c.b + 1}" href="${esc(c.h || '#')}" title="${esc(c.title || c.t)}"><span>${esc(c.t)}</span></a>`).join('')}</div>`);
+  };
+  return `<div class="tl" style="--n:${n}"><div class="gr">${heads.map((h) => `<div class="th${h.off ? ' off' : ''}">${h.h}</div>`).join('')}</div>
+    <div class="lanes"><div class="bgr gr" aria-hidden="true">${'<span></span>'.repeat(n)}</div>${lanes.flatMap(line).join('')}</div>
+    ${now == null ? '' : `<div class="ph" aria-hidden="true" style="left:calc(52px + (100% - 52px) * ${now / n})"></div>`}</div>`;
+}
+const dayAdd = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+const mdS = (s) => `${+s.slice(5, 7)}/${+s.slice(8, 10)}`;
+const leftS = (s) => { const n = dayDiff(today(), s); return n < 0 ? `${-n}일 지남` : n === 0 ? '오늘' : n === 1 ? '내일' : `${n}일 남음`; };
+/** 지금 단계에서 다음에 할 일 + 지난 단계에 안 끝난 일 */
+const STAGE_ORDER = ['프리', '프로덕션', '포스트', '완료'];
+function projNext(p, D) {
+  const ts = (D.tasks || []).filter((t) => t.projectId === p.id && !t.done).sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || a.order - b.order || a.id - b.id);
+  const at = STAGE_ORDER.indexOf(p.stage || '프리');
+  return { left: ts.length, next: ts.find((t) => t.stage === p.stage) || ts.find((t) => STAGE_ORDER.indexOf(t.stage) > at) || ts[0], old: ts.filter((t) => STAGE_ORDER.indexOf(t.stage) < at) };
+}
+
 /* ══════════════ 왼쪽 메뉴 (모든 허브 화면 공통) ══════════════
    카테고리를 왼쪽에 세로로, 오른쪽은 그 화면 내용. 좁은 화면(900px 아래)에서는 ☰ 로 여닫음.
    알림(분홍 글자)은 홈에서 계산해 두고 다른 화면에서도 그대로 보여 줌 (sessionStorage) */
@@ -766,14 +795,14 @@ function projectDecide(p, D, take) {
   if (!admin) return out;
   const R = D.reviews || {}, revs = (R.projects || []).filter((r) => r.projectId === p.id), keys = revs.map((r) => r.key);
   const nc = (R.comments || []).filter((c) => keys.includes(c.key) && !c.read);
-  if (nc.length) out.push({ k: 'rev', kn: '리뷰', t: `새 리뷰 코멘트 ${nc.length}개`, s: nc.slice(0, 2).map((c) => `${c.who || '익명'}: ${c.txt}`).join(' / ').slice(0, 90), go: { t: '코멘트 보기', tab: 'rev' } });
+  if (nc.length) out.push({ k: 'rev', kn: '리뷰', t: `새 리뷰 코멘트 ${nc.length}개`, s: nc.slice(0, 2).map((c) => `${c.who || '익명'}: ${c.txt}`).join(' / ').slice(0, 90), go: { t: '코멘트 보기', tab: 'rev' }, read: { ids: nc.map((c) => c.id) } });
   (R.records || []).filter((c) => keys.includes(c.key) && !c.read).forEach((c) =>
-    out.push({ k: 'dlv', kn: '납품', t: `${c.who}${c.org ? ` (${c.org})` : ''} 님이 납품 파일을 받았어요`, s: `${c.at} · ${c.files}`, go: { t: '기록 보기', tab: 'rev' } }));
+    out.push({ k: 'dlv', kn: '납품', t: `${c.who}${c.org ? ` (${c.org})` : ''} 님이 납품 파일을 받았어요`, s: [c.at, c.files].filter(Boolean).join(' · '), go: { t: '기록 보기', tab: 'rev' }, read: { kinds: ['records'], key: c.key, who: c.who } }));
   revs.forEach((r) => {
     if ((r.newFiles || []).length) out.push({ k: 'dlv', kn: '납품', t: `납품 폴더에 새 파일 ${r.newFiles.length}개 — 아직 납품 목록에 연결 안 됨`, s: `Web/delivery/${r.key} · ${r.newFiles.slice(0, 2).join(' · ')}${r.newFiles.length > 2 ? ' …' : ''}`, go: { t: '연결하기', href: `reviews.html?files=${encodeURIComponent(r.key)}` } });
     else if (r.deliver && !(R.files || []).some((f) => f.key === r.key && f.active))
       out.push({ k: 'dlv', kn: '납품', t: `'${r.title}' 납품이 열려 있는데 연결한 파일이 없어요`, s: `납품 폴더 Web/delivery/${r.key}`, go: { t: '파일 연결', href: `reviews.html?files=${encodeURIComponent(r.key)}` } });
-    if (r.active && r.until && r.until < t0) out.push({ k: 'rev', kn: '리뷰', t: `'${r.title}' 리뷰 링크가 만료됐어요 (${r.until})`, s: '연장하거나 닫아 주세요', go: { t: '편집', href: `reviews.html?open=${encodeURIComponent(r.key)}` } });
+    if (r.active && r.until && r.until < t0) out.push({ k: 'rev', kn: '만료', t: `'${r.title}' 리뷰 링크가 만료됐어요 (${r.until})`, s: '연장하거나 닫아 주세요', go: { t: '편집', href: `reviews.html?open=${encodeURIComponent(r.key)}` } });
   });
   if (!revs.length && !done && p.stage !== '프리') {
     const n1 = _normT(p.name), c1 = _normT(p.code);
@@ -807,7 +836,7 @@ function decideAll(D) {
 }
 function sideBadges(D) {
   const o = {}, admin = WCT.isAdmin();
-  try { const n = decideAll(D).reduce((a, x) => a + x.items.length, 0); o.badgeHome = n ? _bd(`결정할 일 ${n}`, 'hot') : ''; } catch { o.badgeHome = ''; }
+  try { const n = decideAll(D).reduce((a, x) => a + x.items.length, 0); o.badgeHome = n ? _bd(`확인할 것 ${n}`, 'hot') : ''; } catch { o.badgeHome = ''; }
   const act = (D.projects || []).filter((p) => p.active !== false && p.stage !== '완료');
   const soon = act.filter((p) => p.due && _dd(p.due).left <= 7);
   o.badgeProj = soon.length ? _bd(soon.some((p) => _dd(p.due).left < 0) ? '마감 초과' : `마감 임박 ${soon.length}건`,

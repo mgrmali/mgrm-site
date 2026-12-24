@@ -15,23 +15,23 @@
 <link rel="stylesheet" href="wct-style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
-  .tabs button{padding:9px 16px;background:var(--card);border:1px solid var(--line);
-    border-radius:9px;color:var(--dim);font-size:13px;font-family:inherit;cursor:pointer}
-  .tabs button.on{border-color:var(--ci-b);color:var(--ci-c);background:var(--tint);font-weight:700}
+  .tabs{margin-bottom:24px}
+  .stp{display:flex;align-items:center;gap:18px;padding:16px 0;border-bottom:1px solid var(--line)} .stp .no{flex:none;width:34px;font-family:var(--display);font-size:26px;font-weight:600;color:var(--ci-c)} .stp>div{flex:1;min-width:0} .stp b{display:block;font-size:15px} .stp span{font-size:13px;color:var(--dim)} .stp.ok .no,.stp.ok b{color:var(--dim)} .stp.ok .no{color:var(--ok)}
+  .rday{display:flex;align-items:flex-end;gap:14px;line-height:1.4} .rday .big{font-family:var(--display);font-weight:600;font-size:92px;line-height:.74;letter-spacing:-.04em} .rday b{display:block;font-size:18px;white-space:nowrap}
+  @media(max-width:640px){.rday .big{font-size:52px} .stp{gap:10px;flex-wrap:wrap} .stp>div{flex:1 1 200px}}
   tbody tr{cursor:default}
   .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-  .thumbs img{width:100px;height:100px;object-fit:cover;border-radius:8px;
+  .thumbs img{width:100px;height:100px;object-fit:cover;border-radius:4px;
     border:1px solid var(--line);cursor:pointer}
-  .thumbbad{width:150px;padding:12px 10px;border-radius:8px;border:1px dashed var(--bad);
+  .thumbbad{width:150px;padding:12px 10px;border-radius:4px;border:1px dashed var(--bad);
     color:var(--bad);font-size:11px;line-height:1.5;text-align:center;background:var(--bad-bg)}
-  .thumbok{width:150px;padding:12px 10px;border-radius:8px;border:1px solid var(--ok);
+  .thumbok{width:150px;padding:12px 10px;border-radius:4px;border:1px solid var(--ok);
     color:var(--ok);font-size:11px;line-height:1.5;text-align:center;background:var(--ok-bg)}
   .kv{font-size:13px;line-height:2}
   .kv b{color:var(--dim);font-weight:500;display:inline-block;width:120px}
-  .reccode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:24px;
+  .reccode{font-family:var(--display);font-size:24px;
     letter-spacing:2px;text-align:center;padding:22px 12px;margin:16px 0;
-    background:var(--soft);border:2px dashed var(--accent);border-radius:12px;
+    background:var(--soft);border:2px dashed var(--accent);border-radius:4px;
     color:var(--accent);word-break:break-all;line-height:1.6}
 
   /* 급여 표 — 열이 좁아 글자가 세로로 접히던 문제를 막습니다 */
@@ -46,13 +46,15 @@
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FEFDFA">
 <meta name="apple-mobile-web-app-title" content="MGRM 허브">
 </head>
 <body>
 <div class="wrap">
+  <div class="lhd"><div><h1 id="mT">원천징수</h1><p id="mS"></p></div><div class="rday" id="mD"></div></div>
   <div class="tabs" id="tabs"></div>
-  <section data-tab="수신함">
+  <section data-tab="이번 달"><div class="sech"><h2>순서대로 하면 끝나요</h2></div><div id="mSteps"></div></section>
+  <section data-tab="수신함" class="hide">
     <div class="card">
       <h2>제출 링크</h2>
       <div class="row r2">
@@ -241,7 +243,7 @@
       </div>
       <div class="msg hide" id="whtMsg"></div>
       <pre id="whtOut" style="white-space:pre-wrap;font-size:12.5px;line-height:1.8;
-        background:var(--soft);border:1px solid var(--line);border-radius:9px;
+        background:var(--soft);border:1px solid var(--line);border-radius:4px;
         padding:14px;margin:14px 0 0"></pre>
     </div>
 
@@ -264,7 +266,7 @@
         <button class="g" id="repDoc" title="이 달 간이지급명세서(주민번호 전체)를 MGRM-Doc 세무사 제출용 폴더에 저장">MGRM-Doc 에 저장</button>
       </div>
       <pre id="repOut" style="white-space:pre-wrap;font-size:12.5px;line-height:1.8;
-        background:var(--soft);border:1px solid var(--line);border-radius:9px;
+        background:var(--soft);border:1px solid var(--line);border-radius:4px;
         padding:14px;min-height:180px;margin:0"></pre>
     </div>
     <div class="card">
@@ -596,7 +598,7 @@
   document.querySelectorAll(q).forEach((el) => { el.dataset.track = ''; }));
 </script>
 <script>
-const TABS = ['수신함', '인력', '지급', '원천세', '월별 신고', '설정'];
+const TABS = ['이번 달', '수신함', '인력', '지급', '원천세', '월별 신고', '설정'];
 
 (async function init() {
   if (!await WCT.requireAuth(true)) return;   // 관리자 전용
@@ -623,10 +625,31 @@ const TABS = ['수신함', '인력', '지급', '원천세', '월별 신고', '�
 
 async function refreshAll(force) {
   await WCT.load(force);
-  renderInbox(); renderPeople(); renderPay(); renderWht(); renderPayroll();
+  renderInbox(); renderPeople(); renderPay(); renderMonth(); renderWht(); renderPayroll();
   renderReport(); renderSettings(); renderRates(); renderUsers(); renderRecovery(); renderCalendar();
 }
 
+
+/* 이번 달 — 아직 안 끝난 가장 오래된 지급월을 골라 다섯 단계로 */
+const onWeekday = (d) => { const x = new Date(d); if (x.getDay() === 6) x.setDate(x.getDate() + 2); else if (x.getDay() === 0) x.setDate(x.getDate() + 1); return ymd(x); };   // shortcut: 토·일만 미룸, 공휴일은 홈택스에서 확인
+function renderMonth() {
+  const D = WCT.data, W = {}; (D.wht || []).forEach((w) => { W[w.payYm] = w; });
+  const paid = (m) => (D.payments || []).filter((p) => p.status !== '예정' && payMonth(p) === m), stmt = (m) => paid(m).filter((p) => p.status === '지급완료').length;
+  const months = [...new Set((D.payments || []).filter((p) => p.status !== '예정').map(payMonth).concat((D.payroll || []).map((r) => r.ym)))].filter(Boolean).sort();
+  const m = months.find((x) => !(W[x] && W[x].hometax && W[x].wetax) || stmt(x)) || thisYm(), w = W[m] || {}, wait = (D.submissions || []).filter((s) => s.status === '대기').length, n = paid(m).length, pr = (D.payroll || []).some((r) => r.ym === m);
+  const d1 = onWeekday(whtDeadline(m)), d2 = onWeekday(stmtDeadline(m)), any = n || pr, allTax = w.hometax && w.wetax, end = allTax ? d2 : d1, left = dayDiff(today(), end), day = (s) => `${+s.slice(5, 7)}월 ${+s.slice(8)}일 ${'일월화수목금토'[new Date(s + 'T00:00:00').getDay()]}요일까지`;
+  const st = [[!wait, '받은 제출 확인', wait ? `기다리는 제출 ${wait}건` : '기다리는 제출이 없어요', '수신함', '확인하기'],
+    [any, '지급 등록', n ? `${n}건 등록됨 · ${won(paid(m).reduce((a, p) => a + p.gross, 0))}원` : pr ? '급여만 등록됨' : '누구에게 얼마를 언제 줬는지 기록해요', '지급', '지급 내역 보기'],
+    [w.hometax, '홈택스에 소득세 신고', w.hometax ? `${w.hometax} 끝냄` : day(d1), '원천세', '신고 순서 보기'],
+    [w.wetax, '위택스에 지방소득세 신고', w.wetax ? `${w.wetax} 끝냄` : `${day(d1)} · 홈택스와 따로 내야 끝나요`, '원천세', '신고 순서 보기'],
+    [n && !stmt(m), '지급명세서 제출', n && !stmt(m) ? '끝냄' : `${day(d2)} · 엑셀을 만들어 홈택스에 올려요`, '월별 신고', '엑셀 만들기']];
+  $('mT').textContent = `${+m.slice(5)}월 지급분`; $('mS').textContent = any ? '아래 순서대로만 하면 이 달 신고가 끝납니다.' : '이 달은 아직 지급 기록이 없어요.';
+  $('mD').innerHTML = any ? `<span class="big">${Math.abs(left)}</span><div><b>${left < 0 ? '일 지남' : left ? '일 남음' : '오늘까지'}</b><span class="dim">${mdS(end)} ${allTax ? '지급명세서' : '원천세 신고'}</span></div>` : '';
+  $('mSteps').innerHTML = st.map(([ok, t, s, tab, btn], i) => `<div class="stp${ok ? ' ok' : ''}"><span class="no">${ok ? '✓' : i + 1}</span><div><b>${t}</b><span>${esc(s)}</span></div><button class="g sm" type="button" data-go="${tab}">${btn}</button></div>`).join('');
+  $('mSteps').onclick = (e) => { const t = e.target.dataset.go; if (!t) return;
+    const sel = t === '원천세' ? $('whtYm') : t === '월별 신고' ? $('repYm') : null; if (sel && [...sel.options].some((o) => o.value === m)) { sel.value = m; sel.dispatchEvent(new Event('change')); }
+    [...document.querySelectorAll('#tabs button')].find((b) => b.textContent === t).click(); };
+}
 
 function renderInbox() {
   $('invTb').innerHTML = WCT.data.invites.map((i) => {
@@ -2429,7 +2452,7 @@ $('recPrint').onclick = () => {
     h1{font-size:20px;margin-bottom:4px}
     .sub{color:#666;font-size:13px;margin-bottom:28px}
     .code{font-family:monospace;font-size:30px;letter-spacing:3px;text-align:center;
-      padding:28px;border:3px dashed #999;border-radius:10px;margin:24px 0}
+      padding:28px;border:3px dashed #999;border-radius:4px;margin:24px 0}
     .warn{border:1px solid #c00;border-left:5px solid #c00;padding:14px 16px;
       font-size:13px;color:#900;margin-top:24px}
     ul{font-size:13px;padding-left:20px}

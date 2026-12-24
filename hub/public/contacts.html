@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="wct-style.css">
 <style>
   .chips{display:flex;gap:6px;flex-wrap:wrap}
-  .chips button{padding:6px 12px;background:#fff;border:1px solid var(--line);border-radius:20px;font:inherit;font-size:12.5px;color:var(--dim);cursor:pointer}
+  .chips button{padding:6px 12px;background:#fff;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:12.5px;color:var(--dim);cursor:pointer}
   .chips button.on{border-color:var(--fg);color:var(--fg);font-weight:700}
   tbody tr{cursor:pointer}
   tbody tr:hover{background:var(--soft)}
@@ -23,19 +23,20 @@
   .kind{font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--soft);color:var(--dim);margin-left:6px;font-weight:700;vertical-align:1px}
   .acc{font-size:10.5px;color:var(--faint);margin-left:6px}
   .miss{margin-top:22px}
-  .miss .it{display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;padding:5px 6px 5px 11px;border:1px dashed var(--line);border-radius:20px;font-size:12.5px}
+  .miss .it{display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;padding:5px 6px 5px 11px;border:1px dashed var(--line);border-radius:4px;font-size:12.5px}
   .lk{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
   .lk:last-child{border-bottom:0}
   .lk .n{font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
   .sec{font-size:12px;font-weight:700;color:var(--dim);margin:18px 0 4px;padding-bottom:4px;border-bottom:1.5px solid var(--fg)}
-  @media(max-width:760px){.hm{display:none}}
+  @media(max-width:760px){.hm{display:none}} td .btnlike{margin:2px 0}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FEFDFA">
 </head>
 <body>
 <div class="wrap">
+  <div class="lhd"><div><h1 id="cH">연락처</h1></div></div>
   <nav class="subnav" aria-label="연락처 나누기"><a href="#people" id="navP">사람</a><a href="#vendors" id="navV">거래처</a></nav>
 
   <!-- 사람 (1.27.0) -->
@@ -70,7 +71,7 @@
     <span class="dim" id="cnt" style="font-size:12px"></span>
   </div>
   <table>
-    <thead><tr><th>상호</th><th>담당자</th><th class="hm">이메일</th><th class="hm">프로젝트</th><th class="n">매출</th><th class="n hm">매입</th></tr></thead>
+    <thead><tr><th>상호</th><th>담당자</th><th>연락처</th><th class="hm">프로젝트</th><th class="n">매출</th><th class="n hm">매입</th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
   <div class="miss" id="miss"></div>
@@ -138,18 +139,20 @@ function linksOf(v) {
 }
 const kindOf = (v, L) => v.kind || (L.projects.length || L.sales.length ? '클라이언트' : L.buys.length ? '매입처' : '');
 
+const ctc = (x, add) => (x.phone ? `<a class="btnlike num" href="tel:${esc(x.phone.replace(/[^0-9+]/g, ''))}" onclick="event.stopPropagation()" title="전화 걸기">${esc(x.phone)}</a> ` : '')
+  + (x.email ? `<a class="btnlike" href="mailto:${esc(x.email)}" onclick="event.stopPropagation()" title="${esc(x.email)}">메일</a>` : '') || `<button type="button" class="addb">＋ 연락처 넣기</button>`;
 function render() {
   const D = WCT.data, q = $('q').value.trim().toLowerCase();
   const rows = (D.vendors || []).map((v) => { const L = linksOf(v); return { v, L, k: kindOf(v, L) }; })
     .filter((x) => !q || [x.v.company, x.v.manager, x.v.phone, x.v.email, x.v.memo].join(' ').toLowerCase().includes(q))
     .filter((x) => !S.k || (S.k === 'client' ? x.k === '클라이언트' : x.k === '매입처'))
     .sort((a, b) => (b.L.sale + b.L.buy) - (a.L.sale + a.L.buy) || a.v.company.localeCompare(b.v.company, 'ko'));
-  $('cnt').textContent = `${rows.length}곳`;
+  $('cnt').textContent = `${rows.length}곳`; $('cH').innerHTML = `사람 <span class="num">${(D.persons || []).length}</span>, 거래처 <span class="num">${(D.vendors || []).length}</span>`;
   $('tb').innerHTML = rows.length ? rows.map(({ v, L, k }) => `<tr onclick="openV(${v.id})">
     <td><b>${esc(v.company)}</b>${k ? `<span class="kind">${esc(k)}</span>` : ''}${v.envFileId ? '<span class="acc" title="계좌 정보 있음 (원천징수 화면)">계좌</span>' : ''}
       ${v.memo ? `<div class="sub">${esc(v.memo.split('\n')[0])}</div>` : ''}</td>
-    <td>${esc(v.manager || '')}${v.phone ? `<div class="sub"><a class="ct" href="tel:${esc(v.phone.replace(/[^0-9+]/g, ''))}" onclick="event.stopPropagation()">${esc(v.phone)}</a></div>` : ''}</td>
-    <td class="hm">${v.email ? `<a class="ct" href="mailto:${esc(v.email)}" onclick="event.stopPropagation()">${esc(v.email)}</a>` : ''}</td>
+    <td>${esc(v.manager || '')}</td>
+    <td>${ctc(v)}</td>
     <td class="hm">${L.projects.length ? esc(L.projects.slice(0, 2).map((p) => p.code || p.name).join(', ')) + (L.projects.length > 2 ? ` 외 ${L.projects.length - 2}` : '') : ''}</td>
     <td class="n">${L.sale ? won(L.sale) : ''}</td><td class="n hm">${L.buy ? won(L.buy) : ''}</td></tr>`).join('')
     : '<tr><td colspan="6" class="dim">거래처가 없어요.</td></tr>';
@@ -229,7 +232,7 @@ function renderPeople() {
   $('pcnt').textContent = `${rows.length}명`;
   $('ptb').innerHTML = rows.length ? rows.map((p) => { const L = linksOfP(p.id);
     return `<tr onclick="openP(${p.id})"><td><b>${esc(p.name)}</b><div style="margin-top:3px">${tagsOf(p)}</div></td><td>${esc(p.org || '')}</td>
-      <td>${p.phone ? `<a class="ct num" href="tel:${esc(p.phone.replace(/[^0-9+]/g, ''))}" onclick="event.stopPropagation()">${esc(p.phone)}</a>` : ''}${p.email ? `<div class="sub"><a class="ct" href="mailto:${esc(p.email)}" onclick="event.stopPropagation()">${esc(p.email)}</a></div>` : ''}</td>
+      <td>${ctc(p)}</td>
       <td class="hm">${L.length ? esc(L.slice(0, 3).map((x) => x.p.code || x.p.name).join(' · ')) + (L.length > 3 ? ` 외 ${L.length - 3}` : '') : '<span class="dim">—</span>'}</td></tr>`; }).join('')
     : '<tr><td colspan="4" class="dim">사람이 없어요.</td></tr>';
 }

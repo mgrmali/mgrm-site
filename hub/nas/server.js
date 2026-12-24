@@ -32,6 +32,10 @@
     20. 기존 견적서 등록 (1.37.0)            quote.import — 허브 밖에서 만든 견적서 PDF 를 그대로 두고 기록만 허브 '견적서' 에 연결 (양식 '기존')
     21. 지우기는 QNAP 휴지통으로 (1.38.0)    nas.trash·덮어쓰기 → 공유 폴더의 @Recycle/원래경로 (휴지통이 꺼진 공유 폴더만 예전처럼 _to_delete)
 
+    22. 묶음 리뷰 (1.39.0)                    리뷰 여러 개를 링크 하나(mgrm.kr/review-all.html?g=<키>)로. 리뷰·코멘트는 그대로 두고 묶음만 얹음
+                                              영상을 바꾸면 전 버전을 '이전버전' 에 남김 · 클라이언트가 고친 코멘트는 '남은 코멘트' 로 셈
+    23. 홈 날씨 (1.39.0)                      weather — Open-Meteo 예보 (안동), 1시간 기억
+
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
    누가 요청했는지(아이디·역할)는 Worker 가 확인한 뒤 붙여 보냅니다.
@@ -46,7 +50,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.38.0';
+const VERSION = 'hub-store 1.39.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -142,7 +146,10 @@ const SHEETS = {
              '기타소득인원', '기타소득지급액', '기타소득세'],
   // ── 컬러리버브 리뷰·납품·문진·문의 (예전 앱스스크립트 v2.4 와 같은 열)
   '리뷰프로젝트': ['키', '작품명', '버전', '영상주소', '비밀번호', '만료일', 'FPS', '활성',
-             '납품허용', '납품안내', '납품만료', '메모', '등록일', '컬러링크', '허브프로젝트'],   // 컬러링크: 컬러 다이어리 공유 링크 (1.18.0) · 허브프로젝트: 허브 프로젝트 ID (1.25.0 프로젝트 방)
+             '납품허용', '납품안내', '납품만료', '메모', '등록일', '컬러링크', '허브프로젝트',
+               '묶음', '이전버전'],   // 컬러링크: 컬러 다이어리 공유 링크 (1.18.0) · 허브프로젝트: 허브 프로젝트 ID (1.25.0 프로젝트 방)
+  // 묶음 리뷰 (1.39.0) — 링크 하나로 리뷰 여러 개. 비밀번호·만료일은 묶음 것만 봄. 이전버전: [{ver, src, at}] JSON
+  '리뷰묶음':   ['키', '제목', '비밀번호', '만료일', '활성', '허브프로젝트', '등록일'],
   '리뷰코멘트': ['접수시각', '프로젝트키', '작품명', '버전', '타임코드', '초', '작성자', '내용', '처리', '코멘트ID', '읽음'],
   '납품파일': ['ID', '프로젝트키', '파일명', '구분', '규격', '용량', '체크섬', '링크', '활성'],
   '납품기록': ['최근수령', '프로젝트키', '작품명', '이름', '소속', '받은파일', '횟수', '최초수령', '읽음'],
@@ -195,6 +202,7 @@ const VIDEO_BASE = process.env.VIDEO_BASE || 'https://mgrm.myqnapcloud.com:8081/
    QNAP 웹 서버가 이 폴더를 VIDEO_BASE 주소로 내보내야 합니다 (예: Web 공유 폴더의 review). */
 const REVIEW_DIR = process.env.REVIEW_DIR || '/web/review';
 const REVIEW_BASE = process.env.REVIEW_BASE || 'https://mgrm.kr/review.html?p=';
+const GROUP_BASE = process.env.GROUP_BASE || REVIEW_BASE.replace(/review\.html\?p=$/, 'review-all.html?g=');
 const DELIVERY_BASE = process.env.DELIVERY_BASE || 'https://mgrm.kr/delivery.html?p=';
 /* 납품 폴더 (1.23.0): Web/delivery/<프로젝트키>/ — 파일을 넣고 허브에서 골라 연결하면,
    클라이언트는 납품 페이지에서 비밀번호가 맞을 때만 12시간짜리 1회용 주소(hub.mgrm.kr/f/…)로 받습니다.
@@ -517,6 +525,8 @@ function public_(b) {
                 : kind === '작업문의' ? 'inquiry' : (b['담당자'] || b['프로젝트명']) ? 'intake' : '');
   if (ra === 'review.meta') return metaProject_(b.p);
   if (ra === 'review.open') return openProject_(b.p, b.pw);
+  if (ra === 'review.gmeta') return groupMeta_(b.g);
+  if (ra === 'review.gopen') return groupOpen_(b.g, b.pw);
   if (ra === 'review.comment') return tx_(() => handleReview_(b));
   if (ra === 'delivery.meta') return deliveryMeta_(b.p);
   if (ra === 'delivery.open') return deliveryOpen_(b.p, b.pw);
@@ -578,6 +588,39 @@ function openProject_(key, pw) {
     .map((x) => ({ id: x['코멘트ID'], tc: x['타임코드'], sec: x['초'], who: x['작성자'], txt: x['내용'] }));
   return { ok: true, title: r.title, ver: r.ver, src: r.src, fps: r.fps, comments: list,
     delivery: r.deliver && !isExpired_(r.duntil), color: r.color };
+}
+/* 묶음 리뷰 (1.39.0) — 순서는 제목순(1편 < 2편 < 10편) */
+const groupItems_ = (key) => rows_('리뷰프로젝트').filter((r) => String(r['묶음'] || '').trim() === key && isOn_(r['활성']))
+  .sort((a, b) => String(a['작품명']).localeCompare(String(b['작품명']), 'ko', { numeric: true }));
+function versOf_(r) { try { const v = JSON.parse(r['이전버전'] || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
+/** 클라이언트가 고치면 '처리' 에 '수정됨 …' 이 적힘 — 처리한 것이 아니라 다시 봐야 하는 것 */
+const doneOf_ = (r) => { const t = String(r['처리'] || ''); return t.startsWith('수정됨') ? '' : t; };
+function checkGroup_(key) {
+  key = String(key || '').trim();
+  const r = key && rows_('리뷰묶음').find((x) => String(x['키']).trim() === key);
+  if (!r) return { ok: false, error: 'none' };
+  const title = String(r['제목'] || '');
+  if (!isOn_(r['활성'])) return { ok: false, error: 'off', title };
+  if (isExpired_(r['만료일'])) return { ok: false, error: 'expired', title };
+  return { ok: true, key, title, pw: String(r['비밀번호'] || '').trim(), until: ymd_(r['만료일']) };
+}
+function groupMeta_(key) {
+  const g = checkGroup_(key);
+  return g.ok ? { ok: true, title: g.title, need: !!g.pw } : g;
+}
+function groupOpen_(key, pw) {
+  const g = checkGroup_(key);
+  if (!g.ok) return g;
+  if (g.pw && String(pw || '').trim() !== g.pw) return { ok: false, error: 'pw' };
+  const cms = rows_('리뷰코멘트');
+  return { ok: true, title: g.title, until: g.until, items: groupItems_(g.key).map((r) => {
+    const k = String(r['키']).trim();
+    return { key: k, title: String(r['작품명'] || ''), ver: String(r['버전'] || ''), src: resolveSrc_(r['영상주소']), fps: Number(r['FPS']) || 24,
+      vers: versOf_(r).map((v) => ({ ver: String(v.ver || ''), src: resolveSrc_(v.src) })), color: colorLink_(r['컬러링크']),
+      delivery: isOn_(r['납품허용']) && !isExpired_(r['납품만료'] || r['만료일']),
+      comments: cms.filter((x) => String(x['프로젝트키']).trim() === k).map((x) => ({ id: x['코멘트ID'], ver: x['버전'], tc: x['타임코드'],
+        sec: x['초'], who: x['작성자'], txt: x['내용'], done: !!doneOf_(x) })) };
+  }) };
 }
 function handleReview_(d) {
   const job = d['작업'] || '등록';
@@ -1231,7 +1274,7 @@ const GCAL = (() => {
   async function agenda(b) {
     if (!load_()) return { ok: true, off: true, events: [] };
     const from = /^\d{4}-\d{2}-\d{2}$/.test(String(b.from || '')) ? String(b.from) : kst_().slice(0, 10);
-    const days = Math.min(7, Math.max(1, Number(b.days) || 2));
+    const days = Math.min(14, Math.max(1, Number(b.days) || 2));
     const key = from + '|' + days;
     if (agCache && agCache.key === key && Date.now() - agCache.at < 5 * 60e3 && !b.fresh) return agCache.out;
     const tMin = from + 'T00:00:00+09:00', tMax = addDay(from, days) + 'T00:00:00+09:00';
@@ -3047,7 +3090,7 @@ const PD_ALLOWED = [
   'task.add', 'task.set', 'task.delete', 'task.order', 'board.add', 'board.delete', 'board.pin',
   'folder.list', 'folder.make', 'folder.link',
   'shoot.save', 'shoot.delete', 'shoot.bulk', 'shoot.import',
-  'shoot.gear', 'gear.tpl', 'calendar.agenda',                  // 장비 체크 · 홈 오늘·내일 일정
+  'shoot.gear', 'gear.tpl', 'calendar.agenda', 'weather',                  // 장비 체크 · 홈 오늘·내일 일정
   'find.search', 'find.status', 'find.link', 'find.refresh',   // 자료 찾기 (find.refresh 는 안에서 관리자만)
   'project.history', 'history.note', 'history.delete',          // 프로젝트 방 기록 (1.26.0 — 돈·리뷰 기록은 안에서 빼고 줌)
 ];
@@ -5111,6 +5154,22 @@ const TAXDOC = (() => {
 })();
 
 
+/* 홈 날씨 (1.39.0) — Open-Meteo (열쇠 없음). 안동 하나만, 1시간 기억
+   shortcut: 위치 고정(안동). 촬영지 날씨는 회차 주소 → 좌표 변환이 필요할 때 추가 */
+const WX = { at: 0, data: null };
+async function weather_() {
+  if (WX.data && Date.now() - WX.at < 3600e3) return WX.data;
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=36.5684&longitude=128.7294&timezone=Asia%2FSeoul&forecast_days=8'
+    + '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max';
+  const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('날씨를 불러오지 못했어요.');
+  const j = await r.json(), d = j.daily;
+  WX.data = { ok: true, place: '안동', now: Math.round(j.current.temperature_2m), code: j.current.weather_code,
+    days: d.time.map((t, i) => ({ date: t, code: d.weather_code[i], hi: Math.round(d.temperature_2m_max[i]), lo: Math.round(d.temperature_2m_min[i]), pop: d.precipitation_probability_max[i] })) };
+  WX.at = Date.now();
+  return WX.data;
+}
+
 const READ_ONLY = ['bootstrap', 'me', 'paper.list', 'review.videos', 'delivery.dir', 'envelope', 'envelopes', 'unlock', 'user.list',
                    'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans', 'project.history', 'upload.links', 'upload.message',
                    'proposal.list', 'proposal.get', 'proposal.folders', 'proposal.message', 'quote.list', 'quote.link'];
@@ -5158,6 +5217,9 @@ async function rpc_(b) {
   }
   if (a === 'taxmail.check') {
     try { return await TAXMAIL.tick(true); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  }
+  if (a === 'weather') {
+    try { return await weather_(); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   }
   if (a === 'calendar.agenda') {
     try { return await GCAL.agenda(b); } catch (e) { return { ok: false, error: String(e.message || e) }; }
@@ -6052,6 +6114,10 @@ function admin_(a, b, who) {
           if (n) hist_(n, who, '리뷰', `리뷰 '${t}' 연결`);
           if (o) hist_(o, who, '리뷰', `리뷰 '${t}' 떼어냄`);
         }
+        // 영상을 새 버전으로 바꾸면 전 것을 남겨 묶음 리뷰에서 골라 볼 수 있게 (이름만 같은 버전은 바꿔치기로 봄)
+        const oSrc = String(r['영상주소'] || '').trim(), oVer = String(r['버전'] || '').trim();
+        if (oSrc && b.src !== undefined && String(b.src).trim() !== oSrc && b.ver !== undefined && String(b.ver).trim() !== oVer)
+          set['이전버전'] = JSON.stringify(versOf_(r).concat({ ver: oVer, src: oSrc, at: nowStr_() }));
         patch_(r, set); return { ok: true, key, link: REVIEW_BASE + key, dlink: DELIVERY_BASE + key };
       }
       if (!key) {
@@ -6061,6 +6127,34 @@ function admin_(a, b, who) {
       append_('리뷰프로젝트', [key, b.title || '', b.ver || '', b.src || '', b.pw || '', b.until || '',
         Number(b.fps) || 24, b.active !== false, !!b.deliver, b.dnote || '', b.duntil || '', b.memo || '', nowStr_(), colorLink_(b.color), Number(b.projectId) || '']);
       return { ok: true, key, link: REVIEW_BASE + key, dlink: DELIVERY_BASE + key };
+    }
+    /* 묶음 만들기·고치기. items(리뷰 키 목록)를 주면 그 목록으로 맞춤 */
+    case 'review.group.save': {
+      let key = String(b.key || '').trim();
+      const r = key ? rows_('리뷰묶음').find((x) => String(x['키']).trim() === key) : null;
+      if (key && !r) return { ok: false, error: '묶음을 찾지 못했어요.' };
+      if (!r && !String(b.title || '').trim()) return { ok: false, error: '묶음 제목을 적어 주세요.' };
+      if (r) patch_(r, { '제목': b.title, '비밀번호': b.pw, '만료일': b.until, '활성': b.active });
+      else {
+        key = crypto.randomBytes(9).toString('hex').slice(0, 10);
+        append_('리뷰묶음', [key, String(b.title).trim(), b.pw || '', b.until || '', b.active !== false, Number(b.projectId) || '', nowStr_()]);
+        if (Number(b.projectId)) hist_(b.projectId, who, '리뷰', `묶음 리뷰 '${b.title}' 만듦`);
+      }
+      if (Array.isArray(b.items)) {
+        const on = new Set(b.items.map(String));
+        rows_('리뷰프로젝트').forEach((x) => {
+          const k = String(x['키']).trim(), mine = String(x['묶음'] || '').trim() === key;
+          if (on.has(k) && !mine) patch_(x, { '묶음': key });
+          else if (!on.has(k) && mine) patch_(x, { '묶음': '' });
+        });
+      }
+      return { ok: true, key, link: GROUP_BASE + key };
+    }
+    case 'review.group.delete': {                       // 묶음만 없앰 — 리뷰·코멘트·영상은 그대로
+      const key = String(b.key || '').trim();
+      const r = rows_('리뷰묶음').find((x) => String(x['키']).trim() === key);
+      if (r) { rows_('리뷰프로젝트').filter((x) => String(x['묶음'] || '').trim() === key).forEach((x) => patch_(x, { '묶음': '' })); remove_(r); }
+      return { ok: true };
     }
     case 'review.project.delete': {
       const key = String(b.key || '').trim();
@@ -6118,7 +6212,10 @@ function admin_(a, b, who) {
       const map = { comments: '리뷰코멘트', records: '납품기록', intakes: '문진', inquiries: '문의' };
       (b.kinds || Object.keys(map)).forEach((k) => {
         if (!map[k]) return;
-        rows_(map[k]).forEach((r) => { if (!isTrue_(r['읽음'])) patch_(r, { '읽음': true }); });
+        rows_(map[k]).forEach((r) => {
+          if (isTrue_(r['읽음']) || (b.key && String(r['프로젝트키']).trim() !== String(b.key)) || (b.who && String(r['이름'] || r['작성자']) !== String(b.who))) return;
+          patch_(r, { '읽음': true });
+        });
       });
       return { ok: true };
     }
@@ -6269,13 +6366,15 @@ function reviewsBundle_() {
     pw: String(r['비밀번호'] || ''), until: ymd_(r['만료일']), fps: Number(r['FPS']) || 24, active: isOn_(r['활성']),
     deliver: isOn_(r['납품허용']), dnote: String(r['납품안내'] || ''), duntil: ymd_(r['납품만료']),
     memo: String(r['메모'] || ''), createdAt: fmt_(r['등록일']), color: colorLink_(r['컬러링크']),
-    projectId: Number(r['허브프로젝트']) || null,
+    projectId: Number(r['허브프로젝트']) || null, group: String(r['묶음'] || '').trim(), vers: versOf_(r).map((v) => ({ ver: String(v.ver || ''), src: String(v.src || '') })),
     newFiles: Number(r['허브프로젝트']) && isOn_(r['활성']) ? dlvUnlinked_(String(r['키']).trim()) : [],
     link: REVIEW_BASE + String(r['키']).trim(), dlink: DELIVERY_BASE + String(r['키']).trim() }));
   const comments = rows_('리뷰코멘트').map((r) => ({ id: String(r['코멘트ID'] || ''), at: fmt_(r['접수시각']),
     key: String(r['프로젝트키'] || '').trim(), title: String(r['작품명'] || ''), ver: String(r['버전'] || ''),
     tc: String(r['타임코드'] || ''), sec: r['초'], who: String(r['작성자'] || ''), txt: String(r['내용'] || ''),
-    done: String(r['처리'] || ''), read: isTrue_(r['읽음']) }));
+    done: doneOf_(r), edited: String(r['처리'] || '').startsWith('수정됨'), read: isTrue_(r['읽음']) }));
+  const groups = rows_('리뷰묶음').map((r) => ({ key: String(r['키']).trim(), title: String(r['제목'] || ''), pw: String(r['비밀번호'] || ''),
+    until: ymd_(r['만료일']), active: isOn_(r['활성']), projectId: Number(r['허브프로젝트']) || null, link: GROUP_BASE + String(r['키']).trim() }));
   const files = rows_('납품파일').map((r) => ({ id: Number(r['ID']), key: String(r['프로젝트키'] || '').trim(),
     name: String(r['파일명'] || ''), kind: String(r['구분'] || ''), spec: String(r['규격'] || ''), size: String(r['용량'] || ''),
     hash: String(r['체크섬'] || ''), url: String(r['링크'] || ''), active: isOn_(r['활성']) }));
@@ -6286,7 +6385,7 @@ function reviewsBundle_() {
     o['읽음'] = isTrue_(r['읽음']); return o; });
   const inquiries = rows_('문의').map((r) => { const o = {}; SHEETS['문의'].forEach((h) => { o[h] = r[h] == null ? '' : r[h]; });
     o['읽음'] = isTrue_(r['읽음']); return o; });
-  return { projects, comments, files, records, intakes, inquiries,
+  return { projects, groups, comments, files, records, intakes, inquiries,
     unread: { comments: comments.filter((c) => !c.read).length, records: records.filter((c) => !c.read).length,
               intakes: intakes.filter((c) => !c['읽음']).length, inquiries: inquiries.filter((c) => !c['읽음']).length } };
 }

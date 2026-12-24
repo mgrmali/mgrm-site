@@ -14,7 +14,7 @@
   @media(max-width:980px){.board{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:600px){.board{grid-template-columns:1fr}}
 
-  .col{background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:12px;
+  .col{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:12px;
     min-height:180px;transition:border-color .15s,background .15s}
   .col.over{border-color:var(--accent);background:var(--tint)}
   .col .ch{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:0 4px}
@@ -36,7 +36,7 @@
   .prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
   .prog.full i{background:var(--ok)}
 
-  .chip{padding:2px 8px;border-radius:20px;font-size:10.5px;border:1px solid var(--line);
+  .chip{padding:2px 8px;border-radius:4px;font-size:10.5px;border:1px solid var(--line);
     color:var(--dim)}
   .chip.due{color:var(--warn);border-color:var(--warn)}
   .chip.over{color:var(--bad);border-color:var(--bad)}
@@ -58,74 +58,48 @@
   .tcal input{width:13px;height:13px;margin:0;accent-color:var(--accent)}
   .tcal.on{border-color:var(--ci-b);color:var(--ci-c);background:var(--tint);font-weight:700}
   .task.on .tmeta{opacity:.45}
-  /* 작업 탭 (1.34.0): 진행 막대 · 단계 보드 · 자세한 작업 끌어 옮기기 */
-  .tksum{display:flex;align-items:center;gap:16px;margin:4px 0 12px}
-  .tkh{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
-  .tkh b{color:var(--fg)}
-  .tkseg{display:flex;gap:3px;margin-top:6px}
-  .tkseg>div{height:8px;background:#F4C0D1;overflow:hidden}
-  .tkseg>div:first-child{border-radius:4px 0 0 4px} .tkseg>div:last-child{border-radius:0 4px 4px 0}
-  .tkseg i{display:block;height:100%;background:var(--ci-a,#E84278)}
-  .tklab{display:flex;font-size:11px;color:var(--dim);margin-top:4px;gap:3px} .tklab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tknow{text-align:right;font-size:11.5px;color:var(--dim);white-space:nowrap} .tknow b{display:block;font-size:15px;color:var(--ci-b)}
-  .tboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-  .tcol{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:130px;transition:border-color .15s,background .15s}
-  .tcol.now{border-color:var(--ci-a);box-shadow:inset 0 0 0 .5px var(--ci-a)}
-  .tcol.over{border-color:var(--accent);background:var(--tint)}
-  .tch{display:flex;justify-content:space-between;align-items:baseline;font-size:13px} .tch span{font-size:12px;color:var(--dim)} .tch span.ok{color:var(--ok)}
-  .tbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 2px} .tbar i{display:block;height:100%;background:var(--ci-a,#E84278)}
-  .tcards{min-height:8px}
-  .tcard{background:var(--card,#fff);border:1px solid var(--line);border-radius:9px;padding:8px 9px;margin-top:7px;font-size:12.5px;line-height:1.45;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-  .tcard:hover{border-color:var(--dim)}
-  .tcard.dn{color:var(--dim)} .tcard .ck{color:var(--ok)}
-  .tcard.drag{opacity:.6;border-color:var(--accent);background:var(--tint)}
-  .tchip{display:inline-block;font-size:10.5px;padding:1px 7px;border:1px solid var(--line);border-radius:10px;margin:5px 4px 0 0;color:var(--dim);white-space:nowrap}
-  .tchip.cal{color:var(--ci-b);border-color:var(--tint2);background:var(--tint)}
-  .tempty{font-size:12px;color:var(--dim);text-align:center;margin-top:16px}
-  .tmore{display:block;width:100%;margin-top:6px;background:none;border:0;color:var(--dim);font-size:12px;cursor:pointer;padding:4px;text-align:left}
-  .tmore:hover{color:var(--fg)}
-  .tkhint{font-size:11.5px;margin-top:8px}
-  .tkdh{display:flex;align-items:center;gap:10px;margin:24px 0 2px;font-size:14px} .tkdh .ln{flex:1;height:1px;background:var(--line)}
-  .tkdh label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--dim);margin:0;cursor:pointer;white-space:nowrap} .tkdh input{width:auto;margin:0}
-  .task.flash{background:var(--tint);border-radius:8px;transition:background .3s}
-  @media (max-width:700px){
-    .tboard{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:4px}
-    .tcol{scroll-snap-align:start}
-    #dTasks.dragb .tboard{scroll-snap-type:none}
-  }
+  .tkdh{display:flex;align-items:center;gap:10px;margin:14px 0 2px;font-size:13px} .tkdh .ln{flex:1}
+  .tkdh label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);margin:0;cursor:pointer;white-space:nowrap} .tkdh input{width:auto;margin:0}
+  .tgrp{margin-bottom:32px}
+  .tl1{display:flex;align-items:baseline;gap:12px} .tl1>span{flex:1;font-size:14px}
+  .tset{border:0;background:none;font:inherit;font-family:var(--display);font-size:13px;font-weight:700;color:var(--ci-a);cursor:pointer;padding:6px 8px;margin:-6px 0;white-space:nowrap} .tset.none{color:var(--faint);font-weight:400}
+  .task .tmeta{display:none} .task.open .tmeta{display:flex}
+  .clean,.oldb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 16px;margin:14px 0;background:var(--soft)} .clean>span:first-child,.oldb>div{flex:1 1 280px;font-size:13.5px} .oldb span{display:block;font-size:13px;color:var(--dim)}
+  #tkCn{font-family:var(--display)}
+  .task.flash{background:var(--tint);border-radius:4px;transition:background .3s}
   .task .grip{flex:none;width:22px;margin:-2px 0 0 -4px;padding:4px 0;text-align:center;color:var(--faint);
     cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:15px;line-height:1;letter-spacing:-3px}
   .task .grip:hover{color:var(--fg)}
-  .task.drag{opacity:.55;background:var(--tint);border-radius:8px}
+  .task.drag{opacity:.55;background:var(--tint);border-radius:4px}
   #dTasks.dragging{user-select:none;-webkit-user-select:none}
   #dTasks.dragging .task .grip{cursor:grabbing}
   .tgrp.empty{display:none}
   #dTasks.dragl .tgrp.empty{display:block}
-  .tdrop{display:none;margin:4px 0 8px;padding:12px;border:1.5px dashed var(--line);border-radius:10px;
+  .tdrop{display:none;margin:4px 0 8px;padding:12px;border:1.5px dashed var(--line);border-radius:4px;
     text-align:center;font-size:12px;color:var(--dim)}
   #dTasks.dragl .tgrp.empty .tdrop{display:block}
   .tsel{width:auto;padding:3px 6px;font-size:11px;background:var(--soft)}
   .tstart{width:120px;padding:4px 7px;font-size:11px;background:var(--soft)}
   .fbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;
-    border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:12.5px}
+    border:1px solid var(--line);border-radius:4px;background:var(--soft);font-size:12.5px}
   .fbox code{font-size:12px;word-break:break-all}
   .codechip{font-weight:700;color:var(--ci-c);border-color:var(--ci-b)}
   /* 컬러 다이어리 룩 (diary.mgrm.kr) */
   .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
-  .look{display:block;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+  .look{display:block;text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--bg)}
   .look:hover{border-color:var(--dim)}
   .look .ph{aspect-ratio:16/9;background:#111 center/cover no-repeat}
   .look .t{display:block;font-size:12.5px;font-weight:600;padding:6px 8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .look .m{display:block;font-size:11px;color:var(--dim);padding:0 8px 7px}
   .shoot{display:grid;grid-template-columns:62px 92px 1fr auto;gap:8px;align-items:center;
-    padding:7px 6px;border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer;border-radius:6px}
+    padding:7px 6px;border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer;border-radius:4px}
   .shoot:hover{background:var(--soft)}
   .shoot .no{font-weight:700}
   .shoot.done{color:var(--dim)}
   .shoot.cancel{color:var(--faint);text-decoration:line-through}
   .shoot .sub{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .shoot{grid-template-columns:62px 92px 1fr auto auto}
-  .gearb{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 7px;font:inherit;font-size:11px;color:var(--dim);cursor:pointer;white-space:nowrap}
+  .gearb{border:1px solid var(--line);background:#fff;border-radius:4px;padding:3px 7px;font:inherit;font-size:11px;color:var(--dim);cursor:pointer;white-space:nowrap}
   .gearb:hover{border-color:var(--fg);color:var(--fg)}
   .gearb.ok{color:var(--ok);border-color:var(--ok)}
   .gearb.part{color:var(--warn);border-color:var(--warn)}
@@ -137,7 +111,7 @@
   .ctc a{color:var(--fg)} .ctc a:hover{color:var(--ci-a)}
   .qrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
   .qrow:last-child{border-bottom:0}
-  .qrow .v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;font-weight:700;min-width:30px}
+  .qrow .v{font-family:var(--display);font-size:11.5px;font-weight:700;min-width:30px}
   .qrow .n{font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
   #profit table{font-size:12.5px} #profit td.n,#profit th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   #profit tbody tr{cursor:pointer} #profit tbody tr:hover{background:var(--soft)}
@@ -146,57 +120,67 @@
   .mbar i{display:block;height:100%;background:var(--ci)}
   .pvt{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
   .pvt td,.pvt th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
-  .tag{font-size:10.5px;padding:1px 6px;border-radius:10px;border:1px solid var(--line)}
+  .tag{font-size:10.5px;padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
   .tag.new{color:var(--ok);border-color:var(--ok)} .tag.chg{color:var(--warn);border-color:var(--warn)}
   .task .x:hover{color:var(--bad)}
 
   .stagehd{display:flex;align-items:center;gap:8px;margin:18px 0 6px;font-size:12.5px;
     color:var(--accent);font-weight:700}
   .stagehd .ln{flex:1;height:1px;background:var(--line)}
-  .kpi{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px}
-  .kpi div span{display:block;color:var(--dim);font-size:11.5px}
-  .kpi div b{font-size:19px}
+  .ptl{position:relative;min-width:900px} .ph5{position:relative;height:34px;margin-left:270px} .ph5 span{position:absolute;padding-left:8px;border-left:1px solid var(--line);font-size:14px;font-weight:700}
+  #rTl .tl{min-width:860px} .board.hide{display:none} #rTl .th{white-space:nowrap;padding-left:4px;font-size:13px}
+  .prs{border-top:1.5px solid var(--fg)} .pr{display:flex;border-bottom:1px solid var(--line)} .pr>a{flex:none;width:270px;padding:8px 12px 8px 0} .pr>a b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .pr>a:hover b{color:var(--ci-c)} .pr>a span{font-size:13px;color:var(--dim)}
+  .pg{position:relative;flex:1;height:54px} .pb{position:absolute;top:11px;height:32px;padding:6px 10px;background:var(--sand);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden} .pb.dl{background:var(--ci-a);color:#fff} .pa{position:absolute;top:11px;padding-left:12px;white-space:nowrap} .pa .nx{padding-left:10px;font-size:13px;color:var(--dim)}
+  .pn{position:absolute;left:270px;right:0;top:0;bottom:0;pointer-events:none} .pn i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--pink)} .pn i::before{content:"";position:absolute;left:-6px;top:-4px;width:14px;height:12px;background:var(--pink);clip-path:polygon(0 0,100% 0,100% 42%,50% 100%,0 42%)}
+  @media(max-width:640px){
+    .ptl{min-width:0} .ph5,.pn{display:none} .pr{flex-wrap:wrap;align-items:center;padding:4px 0} .pr>a{flex:1 1 55%;width:auto} .pg{flex:none;height:auto;max-width:44%} .pb,.pa{position:static;width:auto!important;padding:0;background:none!important;display:inline} .pb.dl{color:var(--ci-a)} .pb:empty,.pa .nx{display:none}
+  }
   /* ── 프로젝트 방 (1.25.0): 프로젝트를 열면 화면 전체가 그 프로젝트 */
   body.room-open .wrap{display:none}
-  dialog#dlg.room{position:static;display:block;max-width:1160px;width:auto;margin:0 auto;border:0;border-radius:0;box-shadow:none;
-    padding:0 22px 90px;max-height:none;overflow:visible;background:transparent}
-  dialog#dlg.room .dhead{position:sticky;top:var(--dtop,0px);z-index:40;margin:0 -22px;padding:18px 22px 0;background:#FFFFFF;border-bottom:1px solid var(--line)}
+  dialog#dlg.room{position:static;display:block;max-width:1184px;width:auto;margin:0 auto;border:0;border-radius:0;box-shadow:none;
+    padding:0 32px 90px;max-height:none;overflow:visible;background:transparent}
+  dialog#dlg.room .dhead{position:sticky;top:var(--dtop,0px);z-index:40;margin:0 -32px;padding:18px 32px 0;background:var(--bg);border-bottom:1px solid var(--line)}
   dialog#dlg.room #dTitle{font-size:22px}
   dialog#dlg .pane{display:none}
   dialog#dlg .pane.on{display:block;padding-top:18px}
-  .rstage{display:flex;align-items:center;margin:14px 0 2px;flex-wrap:wrap;row-gap:8px;font-size:12.5px}
-  .rstage .st{color:var(--dim);white-space:nowrap}
-  .rstage .st.done{color:var(--ok);font-weight:700}
-  .rstage .st.cur{color:#fff;background:var(--accent);border-radius:12px;padding:3px 11px;font-weight:700}
-  .rstage .ln{flex:1;min-width:18px;height:2px;background:var(--line);margin:0 8px}
-  .rstage .ln.done{background:var(--ok)}
-  .rstage .dd{margin-left:18px;font-weight:700;white-space:nowrap}
+  .backb{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--fg);cursor:pointer;padding:6px 0;margin-bottom:6px}
+  .rhd{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 32px;margin-bottom:18px}
+  dialog#dlg.room #dTitle{font-size:44px;font-weight:800;line-height:1.2;letter-spacing:-.02em;margin:2px 0 0}
+  .rday{display:flex;align-items:flex-end;gap:14px;line-height:1.4} .rday .big{font-family:var(--display);font-weight:600;font-size:112px;line-height:.74;letter-spacing:-.04em} .rday b{display:block;font-size:20px;font-weight:800;white-space:nowrap} .rday .addb{margin-top:4px}
+  .rtw{position:relative;display:flex;align-items:stretch} .rtw .rtabs{flex:1;min-width:0;margin:0}
+  .rmb{border:0;background:none;font:inherit;font-size:14px;color:var(--dim);cursor:pointer;padding:0 0 0 12px;white-space:nowrap}
+  .rmm{position:absolute;right:0;top:100%;z-index:50;width:210px;background:#fff;border:1.5px solid var(--fg);border-radius:4px} .rmm button{display:block;width:100%;min-height:42px;padding:9px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;font-size:14px;font-weight:700;color:var(--fg);cursor:pointer} .rmm button:hover{background:var(--soft)} .rmm div{padding:10px 16px 4px;font-size:12px}
+  .rside section+section{margin-top:28px} .vch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px} .vch a{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:#fff;font-size:13px;font-weight:700} .vch .num{font-size:12px;color:var(--dim)} .vch i{font-style:normal;color:var(--ci-a)!important}
+  .ig{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px 24px;padding:16px 0} .ig>div{min-width:0} .ig span{display:block;font-size:12.5px;color:var(--dim)} .ig b{font-weight:700;font-size:14px;white-space:pre-wrap} .ig b.dim{font-weight:400} .ig .w{grid-column:1/-1}
+  .fbox{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 0}
+  /* 리뷰·납품 */
+  .vt{table-layout:fixed} .vt th[scope=row]{color:var(--fg);font-size:14px;font-weight:700} .vt td,.vt tbody th{padding:12px 12px 12px 0;font-size:14px;vertical-align:middle} .vt thead th{padding:8px 12px 8px 0} .vt tr.cm:hover,.vt tr.cm td{background:none} .vt tr.cm td{padding:0 0 16px} .vt .st1{color:var(--ci-a);font-weight:700} .vt .st2{color:var(--ok);font-weight:700}
+  .vrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)} .vrow>div:first-child{flex:1 1 240px;min-width:0;font-weight:700} .vrow span{display:block;font-size:13px;font-weight:400;color:var(--dim)} .vrow select{width:auto;padding:6px 8px;font-size:13px}
+  .rv2{display:grid;grid-template-columns:1fr 1fr;gap:36px 44px;margin:40px 0} .gform{background:var(--soft);padding:4px 16px 16px;margin-top:14px}
+  @media(max-width:760px){.rv2{grid-template-columns:1fr}}
+  @media(max-width:640px){dialog#dlg.room #dTitle{font-size:26px} .rday .big{font-size:52px} .rday b{font-size:16px} .rhd{gap:12px}
+    .vt,.vt tbody{display:block!important;white-space:normal!important} .vt thead{display:none} .vt tr{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)} .vt td,.vt tbody th{display:block;padding:0!important;border:0} .vt tbody th{flex:1 1 100%} .vt td.a{margin-left:auto} .vt tr.cm td{flex:1 1 100%}}
   .rtabs{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px}
   .rtabs::-webkit-scrollbar{display:none}
   .rtabs button{flex:none}
-  @media(max-width:640px){
-    .rstage .st:not(.cur),.rstage .ln{display:none}
-    .rstage .dd{margin-left:auto}
-    .rtabs button{padding:10px 10px}
-  }
-  .rtabs button{border:0;background:none;font:inherit;font-size:13.5px;padding:10px 13px;color:var(--dim);cursor:pointer;border-bottom:3px solid transparent;border-radius:0}
+  .rtabs button{border:0;background:none;font:inherit;font-size:15px;padding:10px 0;margin-right:22px;color:var(--dim);cursor:pointer;border-bottom:3px solid transparent;border-radius:0}
   .rtabs button:hover{color:var(--fg)}
   .rtabs button.on{color:var(--fg);font-weight:800;border-bottom-color:var(--accent)}
   .rtabs button em{font-style:normal;color:var(--ci-a);font-size:11px;font-weight:700;margin-left:4px}
-  .rgrid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-  .rmain{flex:2 1 460px;min-width:0;display:flex;flex-direction:column;gap:16px}
-  .rside{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px}
-  .rcard{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px 18px}
+  .rgrid{display:flex;flex-wrap:wrap;gap:36px 44px;align-items:flex-start}
+  .rmain{flex:999 1 460px;min-width:0}
+  .rside{flex:1 1 300px;min-width:0}
+  .rcard{background:none;border:0;border-top:1.5px solid var(--fg);padding:14px 0}
   .rcard h3{margin:0 0 10px;font-size:14.5px;font-weight:800}
   /* 예산 탭 (1.26.0) */
   .bstat{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   @media(max-width:760px){.bstat{grid-template-columns:1fr 1fr}}
-  .bstat>div{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px 16px}
+  .bstat>div{border-top:1.5px solid var(--fg);padding:12px 0}
   .bstat span{display:block;color:var(--dim);font-size:12px}
   .bstat b{display:block;font-size:21px;margin-top:4px;font-variant-numeric:tabular-nums}
   .bstat i{display:block;font-style:normal;color:var(--dim);font-size:11.5px;margin-top:3px}
-  .bbar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:6px}
-  .bbar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+  .bbar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:6px}
+  .bbar i{display:block;height:100%;background:var(--accent);border-radius:4px}
   .bbar i.over{background:var(--bad)}
   .btab{width:100%;border-collapse:collapse;font-size:13px}
   .btab th{font-size:11.5px;color:var(--dim);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line)}
@@ -207,7 +191,7 @@
   .btab .x:hover{color:var(--bad)}
   .btab .pill{white-space:nowrap} .btab .mo{display:none}
   @media(max-width:640px){.btab .hm{display:none} .btab .mo{display:block} .btab td{padding:8px 3px} .btab .x{padding:2px 0}}
-  .bform{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--note-bg)}
+  .bform{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px;padding:10px 12px;border-radius:4px;background:var(--note-bg)}
   .bform label{margin:0 0 3px;font-size:11.5px}
   .bform>div{display:flex;flex-direction:column}
   .prow2{display:grid;grid-template-columns:92px 1fr 110px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
@@ -215,17 +199,17 @@
   /* 테이크 체크 탭 · 리뷰·납품 편집 창 (1.26.0) — 같은 허브 화면을 embed 로 띄움 */
   /* 테이크 체크: 안쪽 화면 높이만큼 늘려 스크롤은 하나만 (1.26.0) */
   .tframe{display:block;width:100%;height:480px;border:0;background:var(--bg)}
-  @media(max-width:640px){.tframe{margin:0 -22px;width:calc(100% + 44px)}}
+  @media(max-width:640px){dialog#dlg.room{padding:0 16px 70px} dialog#dlg.room .dhead{margin:0 -16px;padding:12px 16px 0} .tframe{margin:0 -16px;width:calc(100% + 32px)}}
   .extgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;align-items:start}
   .extgrid .xcard{margin:0}
   .rseg{display:flex;gap:4px;margin:20px 0 12px;border-bottom:1px solid var(--line)}
   .rseg button{border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;padding:9px 14px;color:var(--dim);cursor:pointer;border-bottom:2.5px solid transparent;border-radius:0;margin-bottom:-1px}
   .rseg button.on{color:var(--fg);border-bottom-color:var(--ci-a)}
   .rseg button em{font-style:normal;color:var(--ci-a);font-size:11px;margin-left:4px}
-  #dlg .sub{display:none} #dlg .sub.on{display:block}
+  #dlg .rseg~.sub{display:none} #dlg .rseg~.sub.on{display:block}
   /* 리뷰 편집·납품 파일: 화면을 덮는 창 대신 오른쪽 옆 창 (1.26.0) */
-  .hframe{position:fixed;top:0;right:0;bottom:0;width:min(500px,100vw);z-index:95;background:#FFFFFF;border-left:1.5px solid var(--fg);box-shadow:-10px 0 30px rgba(16,16,20,.08)}
-  .hframe iframe{width:100%;height:100%;border:0;background:#FFFFFF}
+  .hframe{position:fixed;top:0;right:0;bottom:0;width:min(500px,100vw);z-index:95;background:var(--bg);border-left:1.5px solid var(--fg);box-shadow:-10px 0 30px rgba(16,16,20,.08)}
+  .hframe iframe{width:100%;height:100%;border:0;background:var(--bg)}
   /* 사람 탭 (1.27.0) */
   .ptab{width:100%;border-collapse:collapse;font-size:13px}
   .ptab th{font-size:11.5px;color:var(--dim);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line)}
@@ -234,16 +218,16 @@
   .tsel2{width:auto;padding:4px 6px;font-size:12px}
   .tchk{display:inline-flex;gap:4px;align-items:center;margin:0;font-size:12px;color:var(--fg)}
   .tchk input{width:auto;margin:0}
-  .tpin{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;letter-spacing:.12em;padding:0 4px}
+  .tpin{font-family:var(--display);font-size:13px;letter-spacing:.12em;padding:0 4px}
   /* 기록 탭 (1.26.0) */
   .hday{font-size:12px;font-weight:800;color:var(--dim);margin:16px 0 4px;padding-bottom:4px;border-bottom:1.5px solid var(--fg)}
   .hrow{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}
-  .hrow .tm{flex:none;width:40px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--dim)}
+  .hrow .tm{flex:none;width:40px;font-family:var(--display);font-size:11.5px;color:var(--dim)}
   .hrow .bd{flex:1;min-width:0;word-break:break-all} .hrow .bd .s{font-size:11.5px;color:var(--dim);margin-top:2px}
   .hrow .x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:12px}
-  .hk{display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;margin-right:6px;background:var(--soft);color:var(--dim);vertical-align:1px}
-  .hk.리뷰{background:#ECE6F5;color:var(--ci-c)} .hk.납품{background:var(--tint);color:var(--ci-b)} .hk.작업{background:var(--warn-bg);color:var(--warn)}
-  .hk.테이크,.hk.일정{background:var(--ok-bg);color:var(--ok)} .hk.예산{background:#FDE7EF;color:#C2185B} .hk.메모{background:#FFF4D6;color:#8A6100}
+  .hk{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 6px;margin-right:6px;background:var(--soft);color:var(--dim);vertical-align:1px}
+  .hk.리뷰{background:var(--tint);color:var(--ci-c)} .hk.납품{background:var(--tint);color:var(--ci-b)} .hk.작업{background:var(--warn-bg);color:var(--warn)}
+  .hk.테이크,.hk.일정{background:var(--ok-bg);color:var(--ok)} .hk.예산{background:#fde9ee;color:#C2185B} .hk.메모{background:#FFF4D6;color:#8A6100}
   .nrow{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);margin:0;font-size:13px;color:var(--fg);cursor:pointer}
   .nrow:last-of-type{border-bottom:0}
   .nrow input{width:17px;height:17px;margin:0;flex:none;accent-color:var(--accent)}
@@ -257,24 +241,24 @@
   .xcard .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .prow{display:flex;gap:6px;align-items:center}
   .prow>span:first-child{flex:1}
-  .ptag{font-size:10.5px;border-radius:5px;padding:1px 6px;background:var(--soft);color:var(--dim);white-space:nowrap}
-  .ptag.sc{background:var(--tint);color:var(--ci-b)} .ptag.kc{background:#ECE6F5;color:var(--ci-c)} .ptag.dl{background:var(--ok-bg);color:var(--ok)}
-  a.lbtn{text-decoration:none;display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px;color:var(--fg)}
+  .ptag{font-size:10.5px;border-radius:4px;padding:1px 6px;background:var(--soft);color:var(--dim);white-space:nowrap}
+  .ptag.sc{background:var(--tint);color:var(--ci-b)} .ptag.kc{background:var(--tint);color:var(--ci-c)} .ptag.dl{background:var(--ok-bg);color:var(--ok)}
+  a.lbtn{text-decoration:none;display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:4px;font-size:12px;color:var(--fg)}
   a.lbtn.b{color:#fff;border:0;background:var(--accent);font-weight:700}
   .fbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
   .fcrumb{flex:1;min-width:200px;font-size:13px;display:flex;flex-wrap:wrap;gap:2px;align-items:center}
-  .fcrumb a{color:var(--ci-b);text-decoration:none;padding:2px 4px;border-radius:5px} .fcrumb a:hover{background:var(--tint)}
+  .fcrumb a{color:var(--ci-b);text-decoration:none;padding:2px 4px;border-radius:4px} .fcrumb a:hover{background:var(--tint)}
   .fcrumb .x{color:var(--faint)}
   .frow{display:flex;gap:12px;align-items:center;padding:9px 2px;border-top:1px solid var(--line);flex-wrap:wrap}
-  .fic{width:36px;height:36px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;
+  .fic{width:36px;height:36px;flex:none;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;
     text-transform:uppercase;background:var(--soft);border:1px solid var(--line);color:var(--dim)}
-  .fic.video{background:#F1ECFA;color:var(--ci-c)} .fic.image{background:var(--tint);color:var(--ci-a)} .fic.doc{background:var(--warn-bg);color:var(--warn)}
+  .fic.video{background:var(--tint);color:var(--ci-c)} .fic.image{background:var(--tint);color:var(--ci-a)} .fic.doc{background:var(--warn-bg);color:var(--warn)}
   .fic.audio{background:var(--ok-bg);color:var(--ok)} .fic.folder{background:#fff;font-size:16px}
   .fbd{flex:1;min-width:180px} .fbd b{font-size:13.5px;word-break:break-all} .fbd b.fdir{cursor:pointer} .fbd b.fdir:hover{color:var(--ci-a)}
   .facts{display:flex;gap:5px}
   .crow{display:flex;gap:10px;align-items:baseline;padding:7px 4px;border-bottom:1px solid var(--line);font-size:12.5px}
   .crow.new{background:var(--note-bg)}
-  .crow .tc{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--ci-c);white-space:nowrap}
+  .crow .tc{font-family:var(--display);font-size:11.5px;color:var(--ci-c);white-space:nowrap}
   .crow .tx{flex:1;word-break:break-all} .crow .dn{font-size:11.5px;color:var(--ok);white-space:nowrap}
   .crow>button{flex:none;align-self:center} .crow.cdone .tx{color:var(--dim);text-decoration:line-through}
   @media(max-width:600px){.crow.cdone .dn{display:none}}
@@ -289,31 +273,28 @@
   .rpv{position:fixed;inset:0;z-index:90;background:rgba(15,15,20,.86);display:flex;flex-direction:column}
   .rpv .top{display:flex;gap:10px;align-items:center;padding:12px 16px;color:#fff} .rpv .top b{flex:1;word-break:break-all}
   .rpv .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 16px 16px}
-  .rpv video,.rpv img{max-width:100%;max-height:100%;border-radius:6px;background:#000}
-  .rpv iframe{width:min(1000px,100%);height:100%;border:0;border-radius:6px;background:#fff}
+  .rpv video,.rpv img{max-width:100%;max-height:100%;border-radius:4px;background:#000}
+  .rpv iframe{width:min(1000px,100%);height:100%;border:0;border-radius:4px;background:#fff}
   .rpv .err{color:#eee;text-align:center;line-height:1.8}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FEFDFA">
 <meta name="apple-mobile-web-app-title" content="MGRM 허브">
 </head>
 <body>
 <div class="wrap">
 
-  <div class="kpi" id="kpi"></div>
-
-  <div class="bar">
-    <button class="b" id="newBtn">＋ 새 프로젝트</button>
-    <input id="q" placeholder="프로젝트·클라이언트 검색" style="max-width:240px">
-    <label style="margin:0;display:flex;align-items:center;gap:7px;color:var(--fg);font-size:13px">
-      <input type="checkbox" id="showDone" style="width:auto"> 완료 포함
-    </label>
+  <div class="lhd"><div><h1 id="lT">진행 중 프로젝트</h1><p class="dim" id="lS"></p></div>
+    <div class="fsel" id="lV" role="group" aria-label="보기"></div></div>
+  <div class="bar" style="margin-bottom:20px">
+    <input id="q" placeholder="프로젝트·클라이언트 검색" aria-label="프로젝트 검색" style="max-width:260px">
     <span style="flex:1"></span>
-    <span class="dim" id="dndTip" style="font-size:12px">카드를 끌어서 단계를 옮길 수 있습니다</span>
-    <button class="g sm adminOnlyField" id="profitBtn">수익 보기</button>
+    <button class="g sm adminOnlyField" id="profitBtn" aria-pressed="false">수익 보기</button>
+    <button class="b" id="newBtn">＋ 새 프로젝트</button>
   </div>
-
+  <div id="ptl" style="overflow-x:auto;padding-top:12px"></div>
+  <div class="dim hide" id="dndTip" style="font-size:12px;margin-bottom:10px">카드를 끌어서 단계를 옮길 수 있습니다</div>
   <div class="board" id="board"></div>
   <div id="profit" class="hide"></div>
 </div>
@@ -321,48 +302,42 @@
 <!-- 프로젝트 상세 -->
 <dialog id="dlg">
   <div class="dhead">
-    <div style="display:flex;align-items:flex-start;gap:8px">
-      <div style="flex:1;min-width:0">
-        <h2 id="dTitle" style="margin-bottom:4px">프로젝트</h2>
-        <div class="dim" id="dSub" style="font-size:12.5px"></div>
-        <div class="ctc" id="dContact"></div>
-      </div>
-      <button class="b sm" id="dSave">저장</button>
-      <button class="g sm" onclick="closeDlg($('dlg'))">← 목록</button>
-    </div>
-    <div class="msg hide" id="dMsg"></div>
-    <div class="rstage" id="rStage"></div>
+    <button class="backb" type="button" onclick="closeDlg($('dlg'))">← 프로젝트</button>
+    <div class="rhd"><div style="flex:1 1 420px;min-width:0"><div class="dim" id="dSub" style="font-size:15px"></div><h1 id="dTitle">프로젝트</h1></div>
+      <div class="rday" id="rStage"></div></div>
+    <div class="rtw">
     <nav class="rtabs" id="rTabs" aria-label="프로젝트 탭"></nav>
+      <button type="button" class="rmb" id="rMb" aria-expanded="false" aria-haspopup="true">더보기 ▾</button><div class="rmm hide" id="rMm"></div></div>
   </div>
 
   <!-- 개요 -->
   <div class="pane" data-pane="ov">
+    <div id="rTl" style="overflow-x:auto;padding:14px 0 30px"></div>
     <div class="rgrid">
-      <div class="rmain">
-        <section class="rcard" id="rDecide"></section>
-        <section class="rcard" id="rNext"></section>
-        <section class="rcard" id="rLog"></section>
+      <section class="rmain" id="rNext"></section>
+      <aside class="rside" id="rExt"></aside>
+    </div>
+    <section style="margin-top:40px">
+      <div class="sech"><h2>프로젝트 정보</h2><span class="sub"></span><button class="g sm" type="button" id="iBtn" onclick="infoEdit($('iEdit').classList.contains('hide'))">수정</button></div>
+      <div class="ig" id="iView"></div>
+      <div id="iEdit" class="hide">
+        <div class="row r3">
+          <div><label for="dStage">단계</label><select id="dStage" data-track></select></div>
+          <div><label for="dDue">마감일</label><input type="date" id="dDue" data-track></div>
+          <div><label for="dAmount">계약금액</label><input id="dAmount" inputmode="numeric" data-money data-track></div>
+        </div>
+        <div class="row r3">
+          <div><label for="dCode">코드</label><input id="dCode" maxlength="6" placeholder="예: KSP" style="text-transform:uppercase" data-track></div>
+          <div><label for="dClient">클라이언트</label><input id="dClient" data-track></div>
+          <div><label for="dOwner">담당</label><input id="dOwner" data-track></div>
+        </div>
+        <label for="dMemo">메모</label>
+        <textarea id="dMemo" style="min-height:70px" data-track></textarea>
+        <div class="bar" style="margin-top:14px"><button class="b" id="dSave">저장</button><button class="g" type="button" onclick="infoEdit(false)">취소</button><span style="flex:1"></span><button class="g" id="dDelete">프로젝트 삭제</button></div>
       </div>
-      <aside class="rside"><section class="rcard" id="rBudSide"></section><section class="rcard" id="rExt"></section></aside>
-    </div>
-    <div class="stagehd">프로젝트 정보 <span class="ln"></span></div>
-    <div class="row r3">
-      <div><label>단계</label><select id="dStage" data-track></select></div>
-      <div><label>마감일</label><input type="date" id="dDue" data-track></div>
-      <div><label>계약금액</label><input id="dAmount" inputmode="numeric" data-money data-track></div>
-    </div>
-    <div class="row r3">
-      <div><label>코드</label><input id="dCode" maxlength="6" placeholder="예: KSP" style="text-transform:uppercase" data-track></div>
-      <div><label>클라이언트</label><input id="dClient" data-track></div>
-      <div><label>담당</label><input id="dOwner" data-track></div>
-    </div>
-    <div class="fbox" id="dFolder"></div>
-    <label>메모</label>
-    <textarea id="dMemo" style="min-height:70px" data-track></textarea>
-    <div class="bar" style="margin-top:18px">
-      <span style="flex:1"></span>
-      <button class="g" id="dDelete">프로젝트 삭제</button>
-    </div>
+      <div class="msg hide" id="dMsg"></div>
+      <div class="fbox" id="dFolder"></div>
+    </section>
   </div>
 
   <!-- 일정·회차 -->
@@ -379,7 +354,7 @@
       여러 날에 걸친 일은 <b>시작일</b>도 적으면 구간으로 들어가요. 본 촬영·납품처럼 꼭 챙길 것만 켜세요.
     </div>
     <div class="bar" style="margin-top:12px">
-      <input id="newTask" placeholder="작업 추가 후 Enter" style="flex:1;min-width:180px">
+      <input id="newTask" placeholder="할 일 추가 후 Enter" aria-label="할 일 추가" style="flex:1;min-width:180px">
       <select id="newTaskStage" style="width:120px"></select>
     </div>
   </div>
@@ -643,7 +618,7 @@ function codeTaken(code, exceptId) {
     '<br><span style="font-size:11px">마감일을 정하면 캘린더에 들어갑니다. 언제든 끄고 켤 수 있습니다.</span>';
 
   $('q').addEventListener('input', render);
-  $('showDone').addEventListener('change', render);
+  $('lV').onclick = (e) => { const v = e.target.dataset.v; if (!v) return; LV = v; PROFIT = false; $('profitBtn').textContent = '수익 보기'; if (v !== 'done') try { localStorage.setItem('wct.lv', v); } catch {} render(); };
   $('newBtn').onclick = () => {
     $('nStart').value = today();
     $('nMsg').className = 'msg hide';
@@ -666,9 +641,7 @@ function codeTaken(code, exceptId) {
 
   $('profitBtn').onclick = () => {
     PROFIT = !PROFIT;
-    $('profitBtn').textContent = PROFIT ? '보드 보기' : '수익 보기';
-    $('board').style.display = PROFIT ? 'none' : ''; $('profit').classList.toggle('hide', !PROFIT);
-    $('dndTip').classList.toggle('hide', PROFIT);
+    $('profitBtn').textContent = PROFIT ? '목록 보기' : '수익 보기';
     render();
   };
   $('dlg').addEventListener('close', () => {
@@ -686,9 +659,14 @@ function codeTaken(code, exceptId) {
     } else if (m[2] && m[2] !== ROOM_TAB && TAB_ALIAS[m[2]] !== ROOM_TAB) setTab(m[2]);
   };
   window.addEventListener('hashchange', hashOpen);
+  $('rMb').onclick = () => $('rMb').setAttribute('aria-expanded', !$('rMm').classList.toggle('hide'));
+  document.addEventListener('click', (e) => { if (!e.target.closest('.rtw')) { $('rMm').classList.add('hide'); $('rMb').setAttribute('aria-expanded', 'false'); } });
 
   await WCT.loadThenRefresh(render);
   hashOpen();
+  if (new URLSearchParams(location.search).has('new')) { history.replaceState(null, '', location.pathname);
+    try { const n = JSON.parse(sessionStorage.getItem('wct.newProj') || 'null'); sessionStorage.removeItem('wct.newProj'); if (n) { $('nName').value = n.name || ''; $('nClient').value = n.client || ''; } } catch {}   // 문의에서 '프로젝트로 만들기'
+    $('newBtn').click(); }
 })();
 
 const tasksOf = (pid) => (WCT.data.tasks || []).filter((t) => t.projectId === pid);
@@ -724,22 +702,17 @@ function render() {
   if (typeof roomOpen === 'function' && roomOpen()) { try { renderRoom(); } catch (e) { console.error(e); } }
   const q = $('q').value.trim().toLowerCase();
   let list = (WCT.data.projects || []).filter((p) => p.active !== false);
-  if (!$('showDone').checked) list = list.filter((p) => p.stage !== '완료');
+  const nDone = list.filter((p) => p.stage === '완료').length;
+  if (!PROFIT) list = list.filter((p) => (p.stage === '완료') === (LV === 'done'));
   if (q) list = list.filter((p) =>
     (p.name + ' ' + p.client).toLowerCase().includes(q));
 
-  // KPI
-  const active = list.filter((p) => p.stage !== '완료');
-  const soon = active.filter((p) => p.due &&
-    dday(new Date(p.due + 'T00:00:00')).left <= 7);
-  const amount = active.reduce((a, p) => a + (p.amount || 0), 0);
-  const tasksLeft = (WCT.data.tasks || []).filter((t) => !t.done).length;
-  $('kpi').innerHTML = `
-    <div><span>진행 중</span><b>${active.length}건</b></div>
-    <div><span>이번 주 마감</span><b style="${soon.length ? 'color:var(--warn)' : ''}">${soon.length}건</b></div>` +
-    (WCT.isAdmin()
-      ? `<div><span>진행 중 계약금액</span><b>${won(amount)}원</b></div>`
-      : `<div><span>남은 작업</span><b>${tasksLeft}개</b></div>`);
+  const noDue = list.filter((p) => !p.due).length, V = PROFIT ? '' : LV;
+  $('lT').innerHTML = `${PROFIT ? '프로젝트 수익' : LV === 'done' ? '완료한 프로젝트' : '진행 중 프로젝트'} <span class="num">${list.length}</span>`;
+  $('lS').textContent = PROFIT ? '' : LV === 'done' ? '누르면 방이 열려요.' : noDue ? `마감일이 없는 프로젝트가 ${noDue}건 있어요. 줄에서 바로 정할 수 있습니다.` : '마감이 가까운 순서예요.';
+  $('lV').innerHTML = [['tl', '타임라인'], ['stage', '단계별'], ['done', `완료 ${nDone}`]].map(([k, n]) => `<button type="button" aria-pressed="${V === k}" data-v="${k}">${n}</button>`).join('');
+  $('ptl').classList.toggle('hide', V !== 'tl' && V !== 'done'); $('board').classList.toggle('hide', V !== 'stage'); $('dndTip').classList.toggle('hide', V !== 'stage'); $('profit').classList.toggle('hide', !PROFIT);
+  if (V === 'tl' || V === 'done') renderPtl(list);
 
   $('board').innerHTML = STAGES.map((s) => {
     const items = list.filter((p) => (p.stage || '프리') === s.key)
@@ -758,6 +731,33 @@ function render() {
   bindDnD();
   if (PROFIT) renderProfit(list);
 }
+
+/* ─────────── 타임라인 보기 — 지난달부터 5개월 */
+let LV = (() => { try { return localStorage.getItem('wct.lv') === 'stage' ? 'stage' : 'tl'; } catch { return 'tl'; } })();
+function renderPtl(list) {
+  const now = new Date(), M = Array.from({ length: 6 }, (_, i) => ymd(new Date(now.getFullYear(), now.getMonth() - 1 + i, 1)));
+  const span = dayDiff(M[0], M[5]), at = (d) => Math.max(0, Math.min(100, dayDiff(M[0], d) / span * 100)), done = LV === 'done';
+  if (!list.length) { $('ptl').innerHTML = '<div class="dim" style="padding:14px 0">보여 줄 프로젝트가 없어요.</div>'; return; }
+  const add = (p) => `<button type="button" class="addb" data-due="${p.id}" aria-label="${esc(p.name)} 마감일 넣기">＋ 마감일</button>`;
+  const rows = list.slice().sort((a, b) => done ? (b.due || '').localeCompare(a.due || '') : (a.due || '9999').localeCompare(b.due || '9999')).map((p) => {
+    const n = projNext(p, WCT.data), l = p.start ? at(p.start) : at(today()), t = at(today());
+    let bar = '';
+    if (p.due && p.due >= M[0] && (!p.start || p.start < M[5])) { const a = Math.min(l, at(p.due)), w = Math.max(at(dayAdd(p.due, 1)) - a, 9);
+      bar = `<span class="pb${done ? '' : ' dl'}" style="left:${Math.min(a, 100 - w)}%;width:${w}%">${done ? '마감' : '납품'} ${mdS(p.due)}</span>`; }
+    else if (!p.due) bar = `${p.start && l < t ? `<span class="pb" style="left:${l}%;width:${t - l}%"></span>` : ''}<span class="pa" style="left:${t}%">${done ? '' : add(p)}<span class="nx">${n.next ? '다음: ' + esc(n.next.title.split(' — ')[0]) : done ? '' : '할 일이 비어 있어요'}</span></span>`;
+    else bar = `<span class="pa" style="left:0"><span class="nx">마감 ${esc(p.due)}</span></span>`;
+    return `<div class="pr"><a href="#p${p.id}"><b>${esc(p.name)}</b><span>${esc([p.client || '클라이언트 미지정', p.stage].join(' · '))}</span></a><div class="pg">${bar}</div></div>`;
+  }).join('');
+  $('ptl').innerHTML = `<div class="ptl"><div class="ph5">${M.slice(0, 5).map((m) => `<span style="left:${at(m)}%">${+m.slice(5, 7)}월</span>`).join('')}</div><div class="prs">${rows}</div>
+    <div class="pn" aria-hidden="true"><i style="left:${at(today())}%"></i></div></div>`;
+}
+$('ptl').addEventListener('click', (e) => {
+  const id = Number(e.target.dataset.due); if (!id) return;
+  const c = e.target.parentNode; c.innerHTML = `<form class="bar" style="margin:0;display:inline-flex;flex-wrap:nowrap;gap:4px"><input type="date" required aria-label="마감일" style="padding:5px 6px;font-size:13px;width:140px"><button class="g sm" type="submit">저장</button></form>`;
+  const f = c.firstChild, i = f.querySelector('input'); i.focus(); try { i.showPicker(); } catch {}
+  f.onsubmit = async (ev) => { ev.preventDefault();
+    try { await WCT.api('project.update', { id, due: i.value }); await WCT.load(true); toast('마감일을 넣었어요.'); render(); } catch (er) { toast(er.message, true); } };
+});
 
 /* ─────────── 수익 보기 (관리자) — 프로젝트별 매출 − 인건비 − 매입 */
 let PROFIT = false;
@@ -784,7 +784,7 @@ function renderProfit(list) {
     <tfoot><tr><td>합계 ${rows.length}건</td><td></td><td></td><td class="n">${won(S.sale)}</td><td class="n">${won(S.lab)}</td><td class="n">${won(S.buy)}</td>
       <td class="n" style="color:${S.m >= 0 ? 'var(--ok)' : 'var(--bad)'}">${won(S.m)}</td><td class="n">${pct(S.m, S.rev)}</td><td></td></tr></tfoot></table>
     <p class="dim" style="font-size:11.5px;margin-top:10px;line-height:1.7">공급가액 기준. 매출이 아직 없으면 계약금액으로 계산해요 (계약 표시).
-      인건비는 원천징수 › 지급, 매출 · 매입은 세금계산서에서 <b>이 프로젝트에 묶인 것</b>만 모아요 (프로젝트 방 › 예산 탭에서 묶고 뗄 수 있어요). 위 검색 · 완료 포함 설정을 따라요.</p>`;
+      인건비는 원천징수 › 지급, 매출 · 매입은 세금계산서에서 <b>이 프로젝트에 묶인 것</b>만 모아요 (프로젝트 방 › 예산 탭에서 묶고 뗄 수 있어요). 위 검색을 따르고, 완료한 프로젝트도 함께 보여요.</p>`;
 }
 
 function card(p) {
@@ -845,12 +845,7 @@ function bindDnD() {
 }
 
 // ─────────── 상세
-window.openProject = (id) => {
-  const p = WCT.data.projects.find((x) => x.id === id);
-  if (!p) return;
-  CUR = p;
-  $('dTitle').textContent = p.name;
-  $('dSub').textContent = `${p.client || '클라이언트 미지정'}${p.start ? ' · 시작 ' + p.start : ''}`;
+function fillInfo(p) {
   $('dStage').value = p.stage || '프리';
   $('dDue').value = p.due || '';
   $('dAmount').value = moneyIn(p.amount);
@@ -858,6 +853,13 @@ window.openProject = (id) => {
   $('dOwner').value = p.owner || '';
   $('dCode').value = p.code || '';
   $('dMemo').value = p.memo || '';
+}
+window.openProject = (id) => {
+  const p = WCT.data.projects.find((x) => x.id === id);
+  if (!p) return;
+  CUR = p;
+  $('dTitle').textContent = p.name;
+  fillInfo(p);
   renderFolder();
   $('dMsg').className = 'msg hide';
 
@@ -866,7 +868,6 @@ window.openProject = (id) => {
     $('dDelete').style.display = 'none';
   }
 
-  renderContact();
   renderQuotes();
   renderShoots();
   renderTake();
@@ -874,7 +875,7 @@ window.openProject = (id) => {
   renderTasks();
   const fresh = !$('dlg').open || $('dlg').dataset.pid !== String(p.id);
   $('dlg').dataset.pid = String(p.id);
-  if (fresh) { TAKE = null; FDIR = ''; HIST = null; HIST_PID = 0; BUDF = ''; HKIND = ''; const tf = $('rTakeF'); tf.dataset.pid = ''; tf.src = 'about:blank'; }
+  if (fresh) { infoEdit(false); TK_CLEAN = null; TK_SET.clear(); TAKE = null; FDIR = ''; HIST = null; HIST_PID = 0; BUDF = ''; HKIND = ''; const tf = $('rTakeF'); tf.dataset.pid = ''; tf.src = 'about:blank'; }
   roomShow();
   if (document.activeElement && document.activeElement.closest('#dlg')) document.activeElement.blur();
   renderRoom();
@@ -888,7 +889,9 @@ window.openProject = (id) => {
    프로젝트를 누르면 팝업 대신 이 화면 전체가 그 프로젝트의 '방'이 되고, 탭으로 나눠 봅니다.
    개요(확인할 것 · 다음 할 일 · 외부 접속 · 프로젝트 정보) / 일정·회차 / 작업 / 파일 / 리뷰·납품 / 예산
    주소: projects.html#p12 (개요) · #p12/files · #p12/rev … — 홈이나 다른 화면에서 바로 그 탭으로 올 수 있어요 */
-const ROOM_TABS = [['ov', '개요'], ['sch', '일정·회차'], ['task', '작업'], ['files', '파일'], ['ppl', '명단', 1], ['prop', '시안', 1], ['take', '테이크 체크', 1], ['rev', '리뷰·납품', 1], ['bud', '예산', 1], ['log', '기록']];
+const ROOM_TABS = [['ov', '개요'], ['task', '할 일'], ['sch', '일정'], ['files', '파일'], ['rev', '리뷰·납품', 1], ['prop', '시안', 1], ['take', '테이크 체크', 1], ['bud', '예산', 1], ['ppl', '명단', 1], ['log', '기록']];
+/** 줄에 바로 보일 탭 — 명단·기록은 더보기에, 시안·테이크 체크는 쓰는 프로젝트에서만 (2.0) */
+const tabUsed = (k) => k === ROOM_TAB || (k === 'prop' ? propsOf(CUR.id).length > 0 : k === 'take' ? !!(TAKE || takeOf(CUR.id)) : !['ppl', 'log'].includes(k));
 // 리뷰·납품과 테이크 체크는 '외부 접속' 한 곳에서 (예전 주소 #p1/rev · #p1/take 도 그대로 열림)
 const TAB_ALIAS = { ext: 'rev' };   // 예전 '외부 접속' 주소 (#p1/ext) → 리뷰·납품
 let ROOM_TAB = 'ov', TAKE = null, FDIR = '', FSTAT = null;
@@ -908,7 +911,7 @@ function setTab(t, keepScroll) {
   renderTabs();
   if (CUR) history.replaceState(null, '', '#p' + CUR.id + (t === 'ov' ? '' : '/' + t));
   if (t === 'files') renderFiles();
-  if (t === 'rev') { renderExt(); renderRev(); }
+  if (t === 'rev') { renderRev(); loadNewVids(); }
   if (t === 'prop') renderProp(true);
   if (t === 'take') loadTakeFrame();
   if (t === 'ppl') renderPpl();
@@ -919,26 +922,50 @@ function setTab(t, keepScroll) {
 function renderTabs() {
   if (!CUR) return;
   const t0 = today();
-  const late = tasksOf(CUR.id).filter((t) => !t.done && t.due && t.due < t0).length;
+  const late = tasksOf(CUR.id).filter((t) => !t.done).length;
   const keys = revsOf(CUR.id).map((r) => r.key);
   const R = WCT.data.reviews || {};
   const nRev = (R.comments || []).filter((c) => keys.includes(c.key) && !c.read).length + (R.records || []).filter((c) => keys.includes(c.key) && !c.read).length;
   const nProp = propsOf(CUR.id).reduce((a, x) => a + x.unread + (x.approval && !x.approval.read ? 1 : 0), 0);
   const em = { task: late ? `<em>${late}</em>` : '', rev: nRev ? `<em>${nRev}</em>` : '', take: TAKE && TAKE.unread ? `<em>${TAKE.unread}</em>` : '', prop: nProp ? `<em>${nProp}</em>` : '' };
-  $('rTabs').innerHTML = ROOM_TABS.filter((x) => !x[2] || WCT.isAdmin())
+  const tabs = ROOM_TABS.filter((x) => !x[2] || WCT.isAdmin()), rest = tabs.filter((x) => !tabUsed(x[0])), un = (x) => ['prop', 'take'].includes(x[0]), mb = (x, t) => `<button type="button" onclick="setTab('${x[0]}')">${t}</button>`;
+  $('rMb').classList.toggle('hide', !rest.length);
+  $('rMm').innerHTML = rest.filter((x) => !un(x)).map((x) => mb(x, x[1])).join('') + (rest.some(un) ? '<div class="dim">아직 안 쓰는 것</div>' + rest.filter(un).map((x) => mb(x, '＋ ' + x[1])).join('') : '');
+  $('rMm').classList.add('hide'); $('rMb').setAttribute('aria-expanded', 'false');
+  $('rTabs').innerHTML = tabs.filter((x) => tabUsed(x[0]))
     .map(([k, n]) => `<button type="button" class="${k === ROOM_TAB ? 'on' : ''}" onclick="setTab('${k}')">${n}${em[k] || ''}</button>`).join('');
   const on = $('rTabs').querySelector('.on');   // 휴대폰에서 지금 탭이 옆으로 밀려 안 보이지 않게
   if (on && on.offsetLeft + on.offsetWidth > $('rTabs').scrollLeft + $('rTabs').clientWidth) $('rTabs').scrollLeft = on.offsetLeft - 16;
 }
 function renderStage() {
-  const p = CUR, i = STAGES.findIndex((s) => s.key === p.stage);
-  const d = p.due && p.stage !== '완료' ? _dd(p.due) : null;
-  $('rStage').innerHTML = STAGES.map((s, k) => `${k ? `<span class="ln${k <= i ? ' done' : ''}"></span>` : ''}<span class="st${k < i ? ' done' : k === i ? ' cur' : ''}">${k < i ? '✓ ' : ''}${esc(s.key)}${k === i ? ` · ${esc(s.desc)}` : ''}</span>`).join('')
-    + (p.due ? `<span class="dd">마감 ${esc(p.due.slice(5).replace('-', '/'))}${d ? ` <span style="color:${d.color}">${d.text}</span>` : ''}</span>` : '');
+  const p = CUR, n = p.due && p.stage !== '완료' ? dayDiff(today(), p.due) : null;
+  $('rStage').innerHTML = p.stage === '완료' ? '<div><b>완료</b></div>' : n == null ? `<div><b>마감일이 없어요</b><button type="button" class="addb" onclick="setTab('ov');infoEdit(true);$('dDue').focus()">＋ 마감일</button></div>`
+    : `<span class="big">${Math.abs(n)}</span><div><b>${n < 0 ? '일 지남' : n === 0 ? '오늘 마감' : '일 남음'}</b><span class="dim">${+p.due.slice(5, 7)}월 ${+p.due.slice(8)}일 납품</span></div>`;
 }
+/* 개요 타임라인 — 9일 전부터 한 달. 촬영 · 할 일(마감일) · 납품 */
+function renderRoomTl() {
+  const p = CUR, N = 31, t0 = today(), s0 = dayAdd(t0, -9), e0 = dayAdd(s0, N - 1), inn = (d) => d && d >= s0 && d <= e0, at = (d) => dayDiff(s0, d);
+  const heads = Array.from({ length: N }, (_, i) => { const d = dayAdd(s0, i), w = new Date(d + 'T00:00:00').getDay(); return { off: w === 0 || w === 6, h: `${i === 0 || d.slice(8) === '01' ? `<i>${+d.slice(5, 7)}/</i>` : ''}${+d.slice(8)}` }; });
+  const lanes = [{ t: '촬영', clips: shootsOf(p.id).filter((x) => x.status !== '취소' && inn(x.date)).map((x) => ({ a: at(x.date), b: Math.min(N, at(x.date) + 2), cls: 'sh', t: `${x.no}회차`, title: `${x.no}회차 ${x.place}`, h: `#p${p.id}/sch` })) },
+    { t: '할 일', clips: tasksOf(p.id).filter((t) => !t.done && inn(t.due)).map((t) => { const b = at(t.due) + 1, w = Math.min(b, 6); return { a: b - w, b, t: t.title.split(' — ')[0], title: `${mdS(t.due)}까지 · ${t.title}`, h: `#p${p.id}/task` }; }) },
+    { t: '납품', clips: p.due && p.stage !== '완료' && p.due >= t0 ? [{ a: 9, b: Math.min(N, at(p.due) + 1), cls: 'dl', t: `${mdS(p.due)} 납품`, h: `#p${p.id}` }] : [] }].filter((l) => l.clips.length);
+  $('rTl').classList.toggle('hide', !lanes.length);
+  if (lanes.length) $('rTl').innerHTML = timeline(heads, lanes, 9);
+}
+/* 프로젝트 정보 — 평소엔 글자로, [수정] 을 누르면 입력칸 */
+function renderInfo() {
+  const p = CUR, v = (k, t) => `<div><span>${k}</span>${t ? `<b>${esc(t)}</b>` : '<b class="dim">비어 있음</b>'}</div>`;
+  $('iView').innerHTML = v('단계', p.stage) + v('기간', p.start || p.due ? `${p.start ? mdS(p.start) : '?'} ~ ${p.due ? mdS(p.due) : '?'}` : '') + v('클라이언트', p.client)
+    + (WCT.isAdmin() ? v('계약금액', p.amount ? won(p.amount) + '원' : '') : '') + v('코드', p.code) + v('담당', p.owner) + `<div class="w">${v('메모', p.memo).slice(5)}`;
+}
+window.infoEdit = (on) => {
+  if (!on && $('dlg').dataset.dirty) { if (!confirm(DIRTY_ASK)) return; delete $('dlg').dataset.dirty; fillInfo(CUR); }
+  $('iEdit').classList.toggle('hide', !on); $('iView').classList.toggle('hide', on); $('iBtn').classList.toggle('hide', on);
+};
 function renderRoom() {
   if (!roomOpen()) return;
-  renderStage(); renderTabs(); renderDecide(); renderNext(); renderExt(); renderBudSide(); renderLog();
+  $('dSub').innerHTML = `${CUR.code ? `<span class="num" style="font-weight:700;color:var(--ci-c)">${esc(CUR.code)}</span>&nbsp; ` : ''}${esc(CUR.client || '클라이언트 미지정')} · ${esc(CUR.stage)}`;
+  renderStage(); renderTabs(); renderRoomTl(); renderNext(); renderExt(); renderInfo(); renderLog();
   if (ROOM_TAB === 'rev') renderRev();
   if (ROOM_TAB === 'prop') renderProp();
   if (ROOM_TAB === 'ppl') renderPpl();
@@ -958,72 +985,38 @@ function goAttr(g) {
     : `setTab('${g.tab}')`;
   return `<button class="g sm" type="button" onclick="${esc(js)}">${esc(g.t)}</button>`;
 }
-function renderDecide() {
-  const it = decideItems();
-  $('rDecide').innerHTML = `<h3>확인할 것 ${it.length ? `<span style="color:var(--ci-a)">${it.length}</span>` : ''}</h3>` + (it.length
-    ? it.map((x) => `<div class="ditem"><span class="k ${x.k}">${esc(x.kn)}</span><div class="t"><b>${esc(x.t)}</b>${x.s ? `<div class="dim" style="font-size:12px;margin-top:2px;word-break:break-all">${esc(x.s)}</div>` : ''}</div>${goAttr(x.go)}</div>`).join('')
-    : '<div class="dim" style="font-size:13px">확인할 것 없음</div>');
-}
 window.linkReview = async (key) => {
   try { await WCT.api('review.project.save', { key, projectId: CUR.id }); await WCT.load(true); toast('리뷰를 이 프로젝트에 연결했어요.'); renderRoom(); }
   catch (e) { toast(e.message, true); }
 };
 
-/* ── 개요: 다음 할 일 */
+/* ── 개요: 지금 할 일 — 바깥에서 온 일(코멘트·수령·만료 등) 먼저, 그다음 이 단계 작업 */
 function renderNext() {
-  const ts = tasksOf(CUR.id).filter((t) => !t.done)
-    .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || STAGES.findIndex((s) => s.key === a.stage) - STAGES.findIndex((s) => s.key === b.stage) || a.order - b.order);
-  const all = tasksOf(CUR.id), done = all.filter((t) => t.done).length;
-  $('rNext').innerHTML = `<h3>다음 할 일 <span class="dim" style="font-weight:400;font-size:12px">${done}/${all.length} 완료</span></h3>` + (ts.length
-    ? ts.slice(0, 6).map((t) => { const d = t.due ? _dd(t.due) : null;
-      return `<label class="nrow"><input type="checkbox" onchange="toggleTask(${t.id}, this.checked)"><span class="tx">${esc(t.title)} <span class="dim" style="font-size:11px">${esc(t.stage)}</span></span>${t.due ? `<span style="font-size:12px;color:${d.color};font-weight:${d.left <= 3 ? 700 : 400}">${esc(t.due.slice(5).replace('-', '/'))}</span>` : ''}</label>`; }).join('')
-      + (ts.length > 6 ? `<a href="#" onclick="setTab('task');return false" style="font-size:12.5px">남은 작업 ${ts.length - 6}개 더 →</a>` : '')
-    : '<div class="dim" style="font-size:13px">남은 작업이 없어요.</div>');
+  const p = CUR, n = projNext(p, WCT.data), it = decideItems().filter((x) => x.k !== 'task');
+  const ts = tasksOf(p.id).filter((t) => !t.done && !n.old.includes(t)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || a.order - b.order);
+  $('rNext').innerHTML = `<div class="sech"><h2>지금 할 일 <span class="num">${ts.length + it.length || ''}</span></h2><span class="sub">${esc(p.stage)} 단계</span><a href="#p${p.id}/task" onclick="setTab('task');return false" style="font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px">전체 보기</a></div>`
+    + it.map((x) => `<div class="ditem"><span class="k ${x.k}">${esc(x.kn)}</span><div class="t"><b>${esc(x.t)}</b>${x.s ? `<div class="dim" style="font-size:12.5px;margin-top:2px">${esc(x.s)}</div>` : ''}</div>${goAttr(x.go)}</div>`).join('')
+    + ts.slice(0, 6).map((t) => `<label class="nrow"><input type="checkbox" onchange="toggleTask(${t.id}, this.checked)"><span class="tx">${esc(t.title)}</span>${t.due ? `<span class="num" style="font-weight:700;color:${dayDiff(today(), t.due) <= 7 ? 'var(--ci-a)' : 'var(--dim)'}">${mdS(t.due)}</span>` : ''}</label>`).join('')
+    + (ts.length > 6 ? `<button type="button" class="txb" onclick="setTab('task')">${ts.length - 6}개 더 보기</button>` : '')
+    + (!ts.length && !it.length ? '<div class="dim" style="padding:14px 0">이 단계에 남은 일이 없어요.</div>' : '') + oldBox(n.old);
 }
+const oldBox = (l) => l.length ? `<div class="oldb"><div><b>지난 단계에 안 끝난 할 일 ${l.length}개</b><span>${esc(l.slice(0, 3).map((t) => t.title.split(' — ')[0]).join(', '))}${l.length > 3 ? ' 등' : ''}. 이 일에 필요 없는 항목일 수 있어요.</span></div><button type="button" class="g sm" onclick="tkClean()">골라서 정리</button></div>` : '';
 
-/* ── 개요: 외부 접속 (관리자) — 리뷰·납품은 공유 링크 + 비밀번호, 테이크 체크는 지정한 사람 */
+/* ── 개요 오른쪽: 리뷰 · 시안 · 담당자 (관리자). 자세한 것은 각 탭에서 */
 function renderExt() {
-  const box = $('rExt'), side = box.closest('.rside');
-  if (!WCT.isAdmin()) { side.style.display = 'none'; return; }
-  side.style.display = '';
-  const R = WCT.data.reviews || {}, revs = revsOf(CUR.id), t0 = today();
-  const revHtml = revs.map((r) => {
-    const exp = r.until && r.until < t0;
-    const nc = (R.comments || []).filter((c) => c.key === r.key);
-    const fs = (R.files || []).filter((f) => f.key === r.key && f.active);
-    const rc = (R.records || []).filter((c) => c.key === r.key);
-    return `<div class="xcard">
-      <div class="h"><b>리뷰 · ${esc(r.title)} ${esc(r.ver)}</b>${r.active ? (exp ? '<span class="pill bad">만료</span>' : '<span class="pill done">열림</span>') : '<span class="pill">닫힘</span>'}</div>
-      <div class="s">${r.pw ? '비밀번호 있음' : '<b style="color:var(--warn)">비밀번호 없음</b>'}${r.until ? ` · ${esc(r.until.slice(5).replace('-', '/'))} 까지` : ''} · 코멘트 ${nc.length}</div>
-      <div class="acts"><button class="g sm" type="button" onclick="revCopy('${esc(r.key)}','review')" title="링크·비밀번호·안내 문구를 한 번에 복사해요">리뷰 안내 복사</button>
-        <button class="g sm" type="button" onclick="copyText('${esc(r.link)}').then(()=>toast('리뷰 링크만 복사했어요.'))">링크만</button>
-        ${r.pw ? `<button class="g sm" type="button" onclick="copyText('${esc(r.pw)}').then(()=>toast('비밀번호를 복사했어요.'))">비밀번호 복사</button>` : ''}
-        <a class="g sm lbtn" href="reviews.html?open=${encodeURIComponent(r.key)}">편집</a></div>
-      <div class="h" style="margin-top:10px"><b>납품</b>${r.deliver ? (fs.length ? '<span class="pill done">열림</span>' : '<span class="pill wait">파일 없음</span>') : '<span class="pill">닫힘</span>'}</div>
-      <div class="s">파일 ${fs.length}개 · 수령 ${rc.length ? `${rc.length}건 (마지막 ${esc(rc.sort((a, b) => b.at.localeCompare(a.at))[0].who)})` : '아직 없음'}</div>
-      <div class="acts">${r.deliver ? `<button class="g sm" type="button" onclick="revCopy('${esc(r.key)}','delivery')">납품 안내 복사</button>` : ''}
-        <a class="g sm lbtn" href="reviews.html?files=${encodeURIComponent(r.key)}">납품 파일</a></div></div>`;
-  }).join('');
-  const TAG = { scripter: ['스크립터', 'sc'], viewer: ['보기·코멘트', ''] };
-  const takeHtml = TAKE ? `<div class="xcard">
-      <div class="h"><b>테이크 체크</b>${!TAKE.active ? '<span class="pill">닫힘</span>' : TAKE.expired ? '<span class="pill bad">만료</span>' : '<span class="pill done">열림</span>'}</div>
-      <div class="s">${TAKE.marked}/${TAKE.clips} 표시${TAKE.unread ? ` · <b style="color:var(--ci-a)">새 코멘트 ${TAKE.unread}</b>` : ''}</div>
-      <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px">${(TAKE.people || []).filter((m) => m.active).map((m) => `<div class="prow"><span>${esc(m.name)} <span class="dim">${m.org ? '· ' + esc(m.org) : ''}</span></span>
-        <span class="ptag ${TAG[m.role][1]}">${TAG[m.role][0]}</span>${m.kc === '승인' ? '<span class="ptag kc">키컷 승인</span>' : ''}${m.dl ? '<span class="ptag dl">받기</span>' : ''}</div>`).join('') || '<span class="dim">지정한 사람이 없어요</span>'}</div>
-      <div class="acts"><button class="g sm" type="button" onclick="copyText('${esc(TAKE.link || '')}').then(()=>toast('테이크 체크 링크를 복사했어요.'))">링크 복사</button>
-        <button class="g sm" type="button" onclick="setTab('take')">설정</button><button class="g sm" type="button" onclick="setTab('ppl')">명단 관리</button></div></div>`
-    : `<div class="xcard"><div class="h"><b>테이크 체크</b><span class="pill">없음</span></div>
-      <div class="acts"><a class="g sm lbtn" href="scripters.html?new=${CUR.id}">테이크 체크 만들기</a></div></div>`;
-  const propHtml = propsOf(CUR.id).map((x) => `<div class="xcard">
-      <div class="h"><b>시안 · ${esc(x.title)}</b>${propState(x)}</div>
-      <div class="s">${x.approval ? `${esc(x.approval.name)} · ${esc(String(x.approval.at).slice(5, 10).replace('-', '/'))} 승인` : `${x.pw ? '비밀번호 있음' : '<b style="color:var(--warn)">비밀번호 없음</b>'}${x.until ? ` · ${esc(x.until.slice(5).replace('-', '/'))} 까지` : ''}`} · 의견 ${x.nComments}${x.unread ? ` · <b style="color:var(--ci-a)">새 의견 ${x.unread}</b>` : ''}</div>
-      <div class="acts"><button class="g sm" type="button" onclick="copyText('${esc(x.link)}').then(()=>toast('시안 확인 링크를 복사했어요.'))">링크 복사</button>
-        ${x.pw ? `<button class="g sm" type="button" onclick="copyText('${esc(x.pw)}').then(()=>toast('비밀번호를 복사했어요.'))">비밀번호 복사</button>` : ''}
-        <button class="g sm" type="button" onclick="setTab('prop')">의견 보기</button></div></div>`).join('');
-  const cards = propHtml + (revHtml || `<div class="xcard"><div class="h"><b>리뷰 · 납품</b><span class="pill">연결 안 됨</span></div>
-      <div class="acts"><a class="g sm lbtn" href="reviews.html?new=${CUR.id}">새 리뷰 만들기</a><button class="g sm" type="button" onclick="setTab('rev')">기존 리뷰 연결</button></div></div>`) + takeHtml;
-  box.innerHTML = `<h3>외부 접속</h3>${cards}`;
-  // 리뷰·납품 탭에는 아래 자세한 카드만 둠 (요약 카드는 개요에만)
+  const box = $('rExt');
+  if (!WCT.isAdmin()) { box.classList.add('hide'); return; }
+  const R = WCT.data.reviews || {}, revs = revsOf(CUR.id).filter((r) => r.active).sort(byTitle), gs = groupsOf(CUR.id), tk = TAKE || takeOf(CUR.id), left = (k) => (R.comments || []).filter((c) => c.key === k && !c.done && !isOk(c)).length;
+  const until = [...new Set(revs.map((r) => r.until).filter(Boolean))], t0 = today();
+  const sec = (h, b) => `<section><div class="sech"><h2>${h}</h2></div>${b}</section>`;
+  box.innerHTML = sec(`리뷰 <span class="num">${revs.length || ''}</span>`, revs.length
+      ? `<div class="dim" style="font-size:13px;padding:10px 0">${gs.length ? '묶음 링크 하나로 보내요' : '영상마다 링크가 따로예요'}${until.length === 1 ? ` · ${mdS(until[0])}${until[0] < t0 ? ' 만료됨' : '까지'}` : ''}</div>
+        <div class="vch">${revs.map((r) => `<a href="#p${CUR.id}/rev" onclick="setTab('rev');return false">${esc(shortTitle(r, revs))}<span class="num">${esc(r.ver)}</span>${left(r.key) ? `<i class="num" title="남은 코멘트">${left(r.key)}</i>` : ''}</a>`).join('')}</div>
+        ${gs.length ? `<button class="g sm" type="button" onclick="grpCopy('${esc(gs[0].key)}')">안내 문구 복사</button>` : revs.length > 1 ? `<button class="g sm" type="button" onclick="setTab('rev');grpForm('')">한 링크로 묶기</button>` : `<button class="g sm" type="button" onclick="revCopy('${esc(revs[0].key)}','review')">안내 문구 복사</button>`}`
+      : `<div class="dim" style="font-size:13px;padding:12px 0">아직 보낸 리뷰가 없어요.</div><a class="g sm lbtn" href="reviews.html?new=${CUR.id}">＋ 새 리뷰</a>`)
+    + (tk ? sec('테이크 체크', `<div class="dim" style="font-size:13px;padding:10px 0">${tk.unread ? `<b style="color:var(--ci-a)">새 코멘트 ${tk.unread}</b>` : '새 코멘트 없음'}</div><button class="g sm" type="button" onclick="setTab('take')">열기</button>`) : '')
+    + sec('담당자', '<div id="dContact" style="padding:10px 0;font-size:13.5px"></div>');
+  renderContact();
 }
 /* ══════════════ 명단 탭 (관리자, 1.27.0 '사람' → '명단') ══════════════
    연락처(사람)에서 이 프로젝트에 연결 → 클라이언트 / 우리 쪽 스태프. 테이크 체크는 여기서 켠 사람만 명단에 들어감 */
@@ -1228,20 +1221,6 @@ const vatOf = (supply, proof) => NOVAT.includes(proof) ? { supply: Math.round(su
 const numIn = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
 let BUDF = '';   // 열린 입력 칸: 'sale' | 'pur' | ''
 
-function renderBudSide() {
-  const el = $('rBudSide');
-  if (!WCT.isAdmin() || !CUR) { el.style.display = 'none'; return; }
-  el.style.display = '';
-  const M = projMoney(CUR, WCT.data), cap = M.budget, pct = cap ? Math.round(M.spent / cap * 100) : 0;
-  const row = (a, b, c) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0"><span class="dim">${a}</span><b style="font-variant-numeric:tabular-nums${c ? ';color:' + c : ''}">${b}</b></div>`;
-  el.innerHTML = `<h3>예산</h3>${cap
-      ? `<div style="display:flex;justify-content:space-between;font-size:12px"><span class="dim">쓴 돈 / 예산</span><b style="color:${pct > 100 ? 'var(--bad)' : 'var(--fg)'}">${pct}%</b></div>
-        <div class="bbar" style="margin-bottom:8px"><i class="${pct > 100 ? 'over' : ''}" style="width:${Math.min(100, pct)}%"></i></div>`
-      : '<div class="dim" style="font-size:12.5px;margin-bottom:6px">계약금액(예산)을 아직 안 적었어요.</div>'}
-    ${row('예산', won(M.budget))}${row('들어온 돈', won(M.inn))}${row('쓴 돈', won(M.spent))}${row('남은 예산', won(M.budget - M.spent), M.budget - M.spent < 0 ? 'var(--bad)' : 'var(--ok)')}
-    <a href="#" onclick="setTab('bud');return false" style="font-size:12.5px;display:inline-block;margin-top:8px">예산 자세히 →</a>`;
-}
-
 function renderBudget() {
   if (!WCT.isAdmin() || !CUR) return;
   const D = WCT.data, p = CUR, M = projMoney(p, D), t0 = today(), left = M.budget - M.spent;
@@ -1378,9 +1357,6 @@ function hrow(x, day) {
 function renderLog() {
   if (!CUR) return;
   const items = HIST_PID === CUR.id ? HIST : null;
-  $('rLog').innerHTML = '<h3>최근 기록</h3>' + (!items ? '<div class="dim" style="font-size:13px">불러오는 중…</div>'
-    : items.length ? items.slice(0, 5).map((x) => hrow(x)).join('') + `<a href="#" onclick="setTab('log');return false" style="font-size:12.5px;display:inline-block;margin-top:8px">기록 전체 보기 →</a>`
-    : '<div class="dim" style="font-size:13px">아직 기록이 없어요.</div>');
   if (ROOM_TAB !== 'log') return;
   const box = $('rLogAll');
   if (!items) { box.innerHTML = '<div class="dim">불러오는 중…</div>'; return; }
@@ -1470,50 +1446,91 @@ async function fileAct(it, m) {
 }
 
 /* ── 리뷰·납품 (관리자) */
+/* 리뷰·납품 탭 (2.0) — 묶음 리뷰(링크 하나로 여러 영상) · 영상 표 · 폴더에 새로 들어온 영상 · 납품 */
+const groupsOf = (pid) => ((WCT.data.reviews || {}).groups || []).filter((g) => g.projectId === pid);
+const byTitle = (a, b) => a.title.localeCompare(b.title, 'ko', { numeric: true });
+const isOk = (c) => String(c.txt).startsWith('[승인]');
+const epNo = (t) => (String(t).normalize('NFC').match(/(\d+)\s*편/) || [])[1];
+/** 여러 편이면 '1편' 처럼 짧게 — 앞에 같은 말이 반복되는 것을 뺌 */
+const shortTitle = (r, l) => { if (l.length < 2) return r.title; const n = epNo(r.title); if (n && l.filter((x) => epNo(x.title) === n).length === 1) return n + '편'; return r.title; };
+let VOPEN = '', GFORM = null, NEWV = null, NEWV_PID = 0, NEWV_ALL = false;
 function renderRev() {
   if (!WCT.isAdmin() || !CUR) return;
-  const R = WCT.data.reviews || {}, revs = revsOf(CUR.id).slice().reverse(), t0 = today();
+  const R = WCT.data.reviews || {}, t0 = today(), revs = revsOf(CUR.id).slice().sort(byTitle), gs = groupsOf(CUR.id);
   const free = (R.projects || []).filter((r) => !r.projectId).slice().reverse();
-  const cards = revs.map((r) => {
-    const exp = r.until && r.until < t0;
-    const cms = (R.comments || []).filter((c) => c.key === r.key).sort((a, b) => String(b.ver).localeCompare(String(a.ver), 'ko', { numeric: true }) || (a.sec || 0) - (b.sec || 0));
-    const fs = (R.files || []).filter((f) => f.key === r.key);
-    const rc = (R.records || []).filter((c) => c.key === r.key).sort((a, b) => b.at.localeCompare(a.at));
-    return `<div class="rcard" style="margin-bottom:16px">
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;flex:1">${esc(r.title)} <span class="dim" style="font-weight:400">${esc(r.ver)} · ${esc(r.key)}</span></h3>
-        ${r.active ? (exp ? '<span class="pill bad">리뷰 만료</span>' : '<span class="pill done">리뷰 열림</span>') : '<span class="pill">리뷰 닫힘</span>'}
-        ${r.deliver ? '<span class="pill wait">납품 열림</span>' : '<span class="pill">납품 닫힘</span>'}</div>
-      <div class="dim" style="font-size:12.5px;margin-top:6px">영상 ${esc(r.src || '-')}${r.until ? ' · 만료 ' + esc(r.until) : ''} · ${r.pw ? '비밀번호 있음' : '비밀번호 없음'}</div>
-      <div class="bar" style="margin-top:10px">
-        <button class="g sm" onclick="revCopy('${esc(r.key)}','review')" title="링크·비밀번호·안내 문구를 한 번에 복사해요">리뷰 안내 복사</button>
-        <button class="g sm" onclick="revCopy('${esc(r.key)}','delivery')">납품 안내 복사</button>
-        <button class="g sm" onclick="copyText('${esc(r.link)}').then(()=>toast('리뷰 링크만 복사했어요.'))">링크만</button>
-        ${r.pw ? `<button class="g sm" onclick="copyText('${esc(r.pw)}').then(()=>toast('비밀번호를 복사했어요.'))">비밀번호 복사</button>` : ''}
-        <a class="g sm lbtn" href="${esc(r.link)}" target="_blank" rel="noopener">열어보기 ↗</a>
-        <a class="g sm lbtn" href="reviews.html?open=${encodeURIComponent(r.key)}">편집</a>
-        <button class="g sm" onclick="unlinkReview('${esc(r.key)}')" title="리뷰는 그대로 두고 연결만 끊어요">연결 끊기</button></div>
-      <div class="stagehd">코멘트 <span class="dim" style="font-weight:400">${cms.filter((c) => !c.done).length} 남음 · 전체 ${cms.length}</span> <span class="ln"></span></div>
-      ${cms.length ? revCms(r.key, cms) : '<div class="dim" style="font-size:12.5px">아직 코멘트가 없어요.</div>'}
-      <div class="stagehd">납품 파일 <span class="dim" style="font-weight:400">${fs.filter((f) => f.active).length}</span> <span class="ln"></span>
-        <a class="g sm lbtn" href="reviews.html?files=${encodeURIComponent(r.key)}">납품 폴더에서 연결</a></div>
-      ${fs.length ? fs.map((f) => `<div class="crow"><span class="tx"><b>${esc(f.name)}</b> <span class="dim">${esc([f.kind, f.spec, f.size].filter(Boolean).join(' · '))}</span>${f.hash ? `<div class="dim" style="font-size:11px;word-break:break-all">${esc(f.hash)}</div>` : ''}</span><span class="dn">${f.active ? (String(f.url).startsWith('prj:') ? '프로젝트 폴더' : String(f.url).startsWith('nas:') ? '납품 폴더' : '링크') : '<span class="dim">숨김</span>'}</span></div>`).join('')
-        : `<div class="dim" style="font-size:12.5px">연결한 파일이 없어요. 의뢰 폴더 40_OUT/43_DELIVERY 에 넣고 연결하세요.</div>`}
-      <div class="stagehd">수령 기록 <span class="ln"></span></div>
-      ${rc.length ? rc.map((c) => `<div class="crow${c.read ? '' : ' new'}"><span class="tc">${esc(c.at)}</span><span class="tx"><b>${esc(c.who)}</b>${c.org ? ` <span class="dim">(${esc(c.org)})</span>` : ''} · ${esc(c.files)}</span><span class="dn">${c.count}회</span></div>`).join('')
-        : '<div class="dim" style="font-size:12.5px">아직 받은 사람이 없어요.</div>'}
-    </div>`;
-  }).join('');
-  $('rRev').innerHTML = (cards || '<div class="rcard dim" style="margin-bottom:16px">이 프로젝트에 연결된 리뷰가 없어요.</div>') + `
-    <div class="rcard" style="margin-bottom:16px"><h3>리뷰 연결</h3>
-      <div class="bar"><select id="rLinkSel" style="flex:1;min-width:220px"><option value="">다른 프로젝트에 안 묶인 리뷰 고르기…</option>${free.map((r) => `<option value="${esc(r.key)}">${esc(r.title)} ${esc(r.ver)} (${esc(r.key)})${r.active ? '' : ' · 닫힘'}</option>`).join('')}</select>
-        <button class="g sm" onclick="if($('rLinkSel').value) linkReview($('rLinkSel').value)">연결</button>
-        <a class="b sm lbtn" href="reviews.html?new=${CUR.id}">＋ 새 리뷰 만들기</a></div></div>`;
+  const table = (l) => `<table class="vt"><thead><tr><th scope="col" style="width:38%">영상</th><th scope="col" style="width:9%">버전</th><th scope="col" style="width:12%">코멘트</th><th scope="col" style="width:16%">상태</th><th scope="col"></th></tr></thead><tbody>${l.map((r) => {
+    const cms = (R.comments || []).filter((c) => c.key === r.key), left = cms.filter((c) => !c.done && !isOk(c)), ok = cms.some((c) => isOk(c) && c.ver === r.ver), exp = !r.group && r.until && r.until < t0, k = esc(r.key), op = VOPEN === r.key;
+    return `<tr><th scope="row">${esc(r.title)}</th><td class="num">${esc(r.ver)}</td><td class="num">${cms.filter((c) => !isOk(c)).length}</td>
+      <td>${!r.active ? '<span class="dim">닫힘</span>' : exp ? `<span class="st1">만료 ${mdS(r.until)}</span>` : left.length ? `<span class="st1">확인할 것 ${left.length}</span>` : ok ? '<span class="st2">승인됨</span>' : '<span class="dim">답 기다림</span>'}</td>
+      <td class="a" style="text-align:right"><button class="g sm" type="button" aria-expanded="${op}" onclick="VOPEN='${op ? '' : k}';renderRev()">${op ? '접기' : left.length ? '코멘트 보기' : '자세히'}</button></td></tr>
+      ${op ? `<tr class="cm"><td colspan="5"><div class="bar" style="margin:0 0 8px"><button class="g sm" type="button" onclick="revCopy('${k}','review')" title="이 영상 하나만 보내는 링크">이 영상만 안내 복사</button><a class="g sm lbtn" href="${esc(r.link)}" target="_blank" rel="noopener">열어보기 ↗</a><a class="g sm lbtn" href="reviews.html?open=${encodeURIComponent(r.key)}">편집 · 새 버전 올리기</a><button class="g sm" type="button" onclick="unlinkReview('${k}')">프로젝트에서 떼기</button></div>
+        <div class="dim" style="font-size:12.5px;margin-bottom:6px">${esc(r.src || '영상 없음')}${r.group ? '' : `${r.until ? ' · ' + mdS(r.until) + '까지' : ''} · ${r.pw ? '비밀번호 있음' : '비밀번호 없음'}`}${(r.vers || []).length ? ` · 이전 버전 ${esc(r.vers.map((v) => v.ver).join(', '))}` : ''}</div>
+        ${cms.length ? revCms(r.key, cms.sort((a, b) => String(b.ver).localeCompare(String(a.ver), 'ko', { numeric: true }) || (a.sec || 0) - (b.sec || 0))) : '<div class="dim" style="font-size:13px">아직 코멘트가 없어요.</div>'}</td></tr>` : ''}`; }).join('')}</tbody></table>`;
+  const grp = gs.map((g) => { const l = revs.filter((r) => r.group === g.key), exp = g.until && g.until < t0, k = esc(g.key);
+    return `<section style="margin-bottom:40px"><div class="sech"><h2>${esc(g.title)} <span class="num">${l.length}</span></h2><span class="sub"></span><button class="b sm" type="button" onclick="grpCopy('${k}')">안내 문구 복사</button><button class="g sm" type="button" onclick="copyText('${esc(g.link)}').then(()=>toast('묶음 링크만 복사했어요.'))">링크만</button><a class="btnlike" href="${esc(g.link)}" target="_blank" rel="noopener">클라이언트 화면</a><button class="g sm" type="button" onclick="grpForm('${k}')">설정</button></div>
+      ${GFORM === g.key ? grpFormHtml(g, revs) : ''}<p class="dim" style="margin:10px 0 4px">링크 하나로 ${l.length}편을 봅니다 · ${g.pw ? '비밀번호 있음' : '<b style="color:var(--ci-a)">비밀번호 없음</b>'} · ${!g.active ? '<b style="color:var(--ci-a)">닫힘</b>' : exp ? `<b style="color:var(--ci-a)">${mdS(g.until)}에 만료됨</b>` : g.until ? `${mdS(g.until)}까지 열림` : '기한 없이 열림'}</p>${l.length ? table(l) : '<div class="dim">담긴 영상이 없어요. 설정에서 골라 주세요.</div>'}</section>`; }).join('');
+  const solo = revs.filter((r) => !gs.some((g) => g.key === r.group)), dl = revs.filter((r) => r.deliver || (R.files || []).some((f) => f.key === r.key) || (R.records || []).some((c) => c.key === r.key));
+  $('rRev').innerHTML = grp + (solo.length || !gs.length ? `<section><div class="sech"><h2>${gs.length ? '따로 보내는 리뷰' : '리뷰'} <span class="num">${solo.length || ''}</span></h2><span class="sub"></span>${revs.length > 1 && !gs.length ? `<button class="b sm" type="button" onclick="grpForm('')">한 링크로 묶기</button>` : ''}<a class="g sm lbtn" href="reviews.html?new=${CUR.id}">＋ 새 리뷰</a></div>
+      ${GFORM === '' ? grpFormHtml(null, revs) : ''}${solo.length ? table(solo) : '<div class="dim" style="padding:14px 0">이 프로젝트에 연결된 리뷰가 없어요.</div>'}</section>` : `<a class="g sm lbtn" href="reviews.html?new=${CUR.id}">＋ 새 리뷰</a>`)
+    + `<div class="rv2"><section><div class="sech"><h2>폴더에 새로 들어온 영상 <span class="num" id="nvN"></span></h2></div><div id="nvBox"></div></section>
+      <section><div class="sech"><h2>납품</h2></div>${dl.map((r) => { const f = (R.files || []).filter((x) => x.key === r.key && x.active), rc = (R.records || []).filter((c) => c.key === r.key).sort((a, b) => b.at.localeCompare(a.at)), k = esc(r.key);
+          return `<div class="vrow"><div>${esc(r.title)}<span>${r.deliver ? '열림' : '닫힘'} · 파일 ${f.length}개${rc.length ? ` · ${rc.length}명 받음` : ''}</span>${rc.slice(0, 4).map((c) => `<span${c.read ? '' : ' style="color:var(--ci-a)"'}>${esc(c.at)} ${esc(c.who)}${c.org ? ` (${esc(c.org)})` : ''} · ${c.count}회</span>`).join('')}</div>${r.deliver ? `<button class="g sm" type="button" onclick="revCopy('${k}','delivery')">안내 문구 복사</button>` : ''}<a class="g sm lbtn" href="reviews.html?files=${encodeURIComponent(r.key)}">납품 파일</a></div>`; }).join('')
+        || `<div class="dim" style="padding:12px 0">아직 닫혀 있어요. 납품 폴더(40_OUT/43_DELIVERY)에 파일을 넣고 여세요.</div>`}
+        ${revs.length ? `<div class="bar" style="margin-top:12px"><select id="dlSel" aria-label="납품할 영상" style="width:auto;flex:1;min-width:140px">${revs.filter((r) => !dl.includes(r)).map((r) => `<option value="${esc(r.key)}">${esc(r.title)}</option>`).join('')}</select><button class="g sm" type="button" onclick="if($('dlSel').value) roomGo('reviews.html?files='+encodeURIComponent($('dlSel').value))">납품 열기</button></div>` : ''}</section></div>
+    ${free.length ? `<div class="bar"><select id="rLinkSel" aria-label="연결할 리뷰" style="flex:1;min-width:220px;max-width:520px"><option value="">다른 프로젝트에 안 묶인 리뷰 연결하기…</option>${free.map((r) => `<option value="${esc(r.key)}">${esc(r.title)} ${esc(r.ver)}${r.active ? '' : ' · 닫힘'}</option>`).join('')}</select><button class="g sm" type="button" onclick="if($('rLinkSel').value) linkReview($('rLinkSel').value)">연결</button></div>` : ''}`;
+  renderNewVids();
 }
+function grpFormHtml(g, revs) {
+  const def = g || { title: `${CUR.name} 전편`, pw: (revs.find((r) => r.pw) || {}).pw || '', until: revs.map((r) => r.until || '').sort().pop() || '', active: true };
+  return `<form class="gform" onsubmit="grpSave(event,'${esc(g ? g.key : '')}')"><div class="row r3"><div><label for="gfT">제목 (클라이언트에게 보임)</label><input id="gfT" required value="${esc(def.title)}"></div><div><label for="gfP">비밀번호</label><input id="gfP" value="${esc(def.pw)}" autocomplete="off"></div><div><label for="gfU">언제까지</label><input type="date" id="gfU" value="${esc(def.until)}"></div></div>
+    <label>담을 영상</label><div class="vch">${revs.map((r) => `<label class="tchk" style="border:1px solid var(--line);background:#fff;padding:8px 10px;border-radius:4px"><input type="checkbox" name="gfI" value="${esc(r.key)}" ${(g ? r.group === g.key : r.active) ? 'checked' : ''}> ${esc(r.title)} <span class="num dim">${esc(r.ver)}</span></label>`).join('')}</div>
+    ${g ? `<label class="tchk"><input type="checkbox" id="gfA" ${g.active ? 'checked' : ''}> 링크 열어 두기</label>` : '<p class="dim" style="font-size:13px;margin:4px 0">지금 보낸 영상별 링크는 그대로 열려 있고, 코멘트도 같이 보여요.</p>'}
+    <div class="bar" style="margin:14px 0 0"><button class="b sm" type="submit">${g ? '저장' : '묶음 만들기'}</button><button class="g sm" type="button" onclick="GFORM=null;renderRev()">취소</button><span style="flex:1"></span>${g ? `<button class="g sm" type="button" onclick="grpDel('${esc(g.key)}')">묶음 풀기</button>` : ''}</div></form>`;
+}
+window.grpForm = (k) => { GFORM = k; renderRev(); $('gfT').focus(); };
+window.grpSave = async (e, key) => {
+  e.preventDefault();
+  const items = [...document.querySelectorAll('[name=gfI]:checked')].map((x) => x.value); if (!items.length) { toast('담을 영상을 골라 주세요.', true); return; }
+  if (!$('gfP').value.trim() && !confirm('비밀번호 없이 만들까요? 링크를 아는 사람은 누구나 볼 수 있어요.')) return;
+  try { await WCT.api('review.group.save', { key, title: $('gfT').value.trim(), pw: $('gfP').value.trim(), until: $('gfU').value, active: key ? $('gfA').checked : true, projectId: CUR.id, items });
+    GFORM = null; await WCT.load(true); toast(key ? '저장했어요.' : '묶음을 만들었어요. [안내 문구 복사]로 보내세요.'); renderRoom(); } catch (er) { toast(er.message, true); }
+};
+window.grpDel = async (key) => { if (!confirm('묶음을 풀까요? 묶음 링크는 더 이상 열리지 않아요. 영상·코멘트와 영상별 링크는 그대로예요.')) return;
+  try { await WCT.api('review.group.delete', { key }); GFORM = null; await WCT.load(true); renderRoom(); } catch (er) { toast(er.message, true); } };
+window.grpCopy = async (key) => {
+  const g = groupsOf(CUR.id).find((x) => x.key === key), n = revsOf(CUR.id).filter((r) => r.group === key).length;
+  const ok = await copyText(`${g.title} 리뷰 링크입니다. 링크 하나로 ${n}편을 모두 보실 수 있습니다.\n\n${g.link}\n${g.pw ? `비밀번호: ${g.pw}\n` : ''}${g.until ? `볼 수 있는 기간: ${g.until} 까지\n` : ''}\n목록에서 영상을 고르고, 수정이 필요한 지점에서 코멘트를 남겨주시면 그 시점이 함께 기록됩니다.`);
+  toast(ok === false ? '복사하지 못했어요.' : '안내 문구를 복사했어요.', ok === false);
+};
+/* 폴더에 새로 들어온 영상 — 의뢰 폴더 40_OUT/41_REVIEW 중 아직 어느 버전에도 안 쓴 것. 자동으로 올리지 않고 고르게 함 */
+async function loadNewVids() {
+  const pid = CUR.id; if (NEWV_PID !== pid) { NEWV = null; NEWV_PID = pid; NEWV_ALL = false; }
+  try { const j = await WCT.api('review.videos', { projectId: pid }); if (CUR.id !== pid) return; NEWV = (j.project && j.project.files) || []; } catch { NEWV = NEWV || []; }
+  if (ROOM_TAB === 'rev') renderNewVids();
+}
+const verUp = (v) => /\d+$/.test(v) ? v.replace(/\d+$/, (n) => Number(n) + 1) : 'v2';
+function renderNewVids() {
+  const box = $('nvBox'); if (!box) return;
+  if (!NEWV || NEWV_PID !== CUR.id) { box.innerHTML = '<div class="dim" style="padding:12px 0">폴더를 보는 중…</div>'; return; }
+  const all = (WCT.data.reviews || {}).projects || [], used = new Set(all.flatMap((r) => [r.src, ...(r.vers || []).map((v) => v.src)])), l = NEWV.filter((f) => !used.has(f.name)), revs = revsOf(CUR.id).slice().sort(byTitle);
+  $('nvN').textContent = l.length || '';
+  const num = (t) => { const m = String(t).normalize('NFC').match(/(?:^|[^\dv])0*(\d{1,3})(?=편|_|-|\s|\.)/i); return m && m[1]; };
+  box.innerHTML = l.slice(0, NEWV_ALL ? 200 : 4).map((f) => { const n = epNo(f.file) || num(f.file), hit = revs.length === 1 ? revs[0] : revs.find((r) => n && epNo(r.title) === n);
+    return `<div class="vrow" data-f="${esc(f.name)}"><div>${esc(f.file)}<span>${esc(f.at)} · ${esc(f.sizeText)}</span></div>${revs.length ? `<select aria-label="${esc(f.file)} 어느 영상에 넣을지"><option value="">어느 영상?</option>${revs.map((r) => `<option value="${esc(r.key)}" ${r === hit ? 'selected' : ''}>${esc(shortTitle(r, revs))} ${esc(verUp(r.ver))}로</option>`).join('')}</select><button class="g sm" type="button" onclick="addVer(this)">추가</button>` : ''}</div>`; }).join('')
+    + (l.length > 4 ? `<button type="button" class="txb" onclick="NEWV_ALL=!NEWV_ALL;renderNewVids()">${NEWV_ALL ? '접기' : `${l.length - 4}개 더 보기`}</button>` : '')
+    || '<div class="dim" style="padding:12px 0">새 영상이 없어요. 의뢰 폴더 40_OUT/41_REVIEW 에 넣으면 여기에 보여요.</div>';
+}
+window.addVer = async (b) => {
+  const row = b.closest('.vrow'), key = row.querySelector('select').value, r = revsOf(CUR.id).find((x) => x.key === key); if (!r) { toast('어느 영상인지 골라 주세요.', true); return; }
+  if (!confirm(`'${r.title}' 을 ${verUp(r.ver)} 로 바꿀까요?\n클라이언트가 지금 보는 링크에도 새 영상이 나와요. 전 버전은 묶음 리뷰에서 골라 볼 수 있어요.`)) return;
+  b.disabled = true;
+  try { await WCT.api('review.project.save', { key, src: row.dataset.f, ver: verUp(r.ver) }); await WCT.load(true); toast(`${r.title} ${verUp(r.ver)} 로 추가했어요.`); renderRoom(); } catch (e) { toast(e.message, true); b.disabled = false; }
+};
 /* 코멘트: 남은 것 5개까지 + 더 보기, 완료한 것은 접어 둠. 줄마다 오른쪽 [완료] 버튼 */
 const REV_MORE = 5, REV_OPEN = new Set();   // 펼친 칸: '<키>' (남은 것 전부) · '<키>:done' (완료한 것)
 function revCms(key, cms) {
   const row = (c) => `<div class="crow${c.read || c.done ? '' : ' new'}${c.done ? ' cdone' : ''}"><span class="tc">${esc(c.ver)} ${esc(c.tc)}</span><span class="tx">${esc(c.txt)} <span class="dim">— ${esc(c.who || '익명')}</span></span>${c.done ? `<span class="dn">✓ ${esc(String(c.done).replace(/^완료 /, ''))}</span>` : ''}<button class="g sm" type="button" onclick="revDone('${esc(c.id)}', ${c.done ? 'false' : 'true'})">${c.done ? '되돌리기' : '완료'}</button></div>`;
-  const left = cms.filter((c) => !c.done), done = cms.filter((c) => c.done);
+  const left = cms.filter((c) => !c.done && !isOk(c)), done = cms.filter((c) => c.done || isOk(c));
   const all = REV_OPEN.has(key), show = all ? left : left.slice(0, REV_MORE), rest = left.length - show.length;
   return (left.length ? show.map(row).join('') : '<div class="dim" style="font-size:12.5px;padding:6px 4px">남은 코멘트가 없어요. 모두 완료했어요.</div>')
     + (rest > 0 ? `<button type="button" class="tmore" onclick="revMore('${esc(key)}')">+ ${rest}개 더 보기</button>` : all && left.length > REV_MORE ? `<button type="button" class="tmore" onclick="revMore('${esc(key)}')">접기</button>` : '')
@@ -1697,8 +1714,7 @@ function renderContact() {
   const v = (WCT.data.vendors || []).find((x) => n(x.company) === n(CUR.client));
   if (!v) { el.innerHTML = `<a href="contacts.html" onclick="event.preventDefault();location.href='contacts.html'">＋ 거래처 연락처 등록</a>`; return; }
   const tel = (v.phone || '').replace(/[^0-9+]/g, '');
-  el.innerHTML = [v.manager ? '담당 ' + esc(v.manager) : '', v.phone ? `<a href="tel:${esc(tel)}">${esc(v.phone)}</a>` : '',
-    v.email ? `<a href="mailto:${esc(v.email)}">${esc(v.email)}</a>` : '', `<a href="contacts.html#v${v.id}">거래처 보기 →</a>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
+  el.innerHTML = `<b style="font-size:15px">${esc(v.manager || v.company)}</b>${v.memo ? `<div class="dim" style="font-size:13px">${esc(v.memo)}</div>` : ''}<div class="bar" style="margin:10px 0 0">${tel ? `<a class="btnlike" href="tel:${esc(tel)}">전화</a>` : ''}${v.email ? `<a class="btnlike" href="mailto:${esc(v.email)}">메일</a>` : ''}<a class="btnlike" href="contacts.html#v${v.id}">연락처 보기</a></div>`;
 }
 
 // 견적서 (관리자)
@@ -1730,14 +1746,14 @@ async function renderTake() {
   let j; try { j = await WCT.api('scripter.summary', { projectId: id }); } catch { return; }
   if (!CUR || CUR.id !== id) return;
   const p = j.page;
-  TAKE = p; try { renderExt(); renderTabs(); renderDecide(); } catch {}
+  TAKE = p; try { renderExt(); renderTabs(); renderNext(); } catch {}
   el.innerHTML = p
     ? `<div class="fbox" style="display:flex;align-items:center;gap:10px;margin-top:10px">
         <span><b>테이크 체크</b></span>
         <span class="pill ${!p.active ? '' : p.expired ? 'bad' : 'done'}">${!p.active ? '닫힘' : p.expired ? '만료' : '열림'}</span>
         <span class="dim" style="font-size:12.5px">${p.marked}/${p.clips} 표시 · 명단 ${p.members}명${p.unread ? ` · <b style="color:var(--ci)">새 코멘트 ${p.unread}</b>` : ''}</span>
         <span style="flex:1"></span>
-        <a class="g sm" href="scripters.html?open=${encodeURIComponent(p.key)}" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px">열기</a></div>`
+        <a class="g sm" href="scripters.html?open=${encodeURIComponent(p.key)}" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:4px;font-size:12px">열기</a></div>`
     : `<div class="dim" style="font-size:12px;margin-top:10px">테이크 체크 페이지가 없어요 ·
         <a href="scripters.html?new=${id}">만들기</a></div>`;
 }
@@ -1750,7 +1766,7 @@ async function renderColor() {
   const id = CUR.id, code = CUR.code || '';
   const head = (inner) => `<div class="fbox" style="display:block;margin-top:10px">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span><b>컬러 다이어리</b></span>${inner}</div>`;
-  const imp = `<a class="g sm" href="${DIARY}/#import=${id}" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px">스틸 가져오기</a>`;
+  const imp = `<a class="g sm" href="${DIARY}/#import=${id}" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:4px;font-size:12px">스틸 가져오기</a>`;
   if (!code) { el.innerHTML = head(`<span class="dim" style="font-size:12px">프로젝트 코드를 넣고 저장하면 다이어리 룩과 연결돼요</span>`) + '</div>'; return; }
   el.innerHTML = head(`<span class="dim" style="font-size:12.5px">불러오는 중…</span>`) + '</div>';
   let j;
@@ -1764,7 +1780,7 @@ async function renderColor() {
   const L = j.looks || [];
   const shared = L.filter((x) => x.shares.length).length;
   el.innerHTML = head(`<span class="dim" style="font-size:12.5px">${L.length ? `룩 ${L.length}개${shared ? ` · 공유 중 ${shared}` : ''}` : '아직 이 프로젝트의 룩이 없어요'}</span><span style="flex:1"></span>
-      ${L.length ? `<a class="g sm" href="${DIARY}/#proj=${encodeURIComponent(CUR.name)}" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px">다이어리에서 보기</a>` : ''}${imp}`) +
+      ${L.length ? `<a class="g sm" href="${DIARY}/#proj=${encodeURIComponent(CUR.name)}" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 11px;border:1px solid var(--line);border-radius:4px;font-size:12px">다이어리에서 보기</a>` : ''}${imp}`) +
     (L.length ? `<div class="looks">${L.slice(0, 12).map((x) => `<a class="look" href="${DIARY}/#look=${x.id}" target="_blank" rel="noopener">
         <div class="ph" style="${x.cover ? `background-image:url('${DIARY}${x.cover}')` : ''}"></div>
         <span class="t">${esc(x.title)}</span>
@@ -1775,65 +1791,34 @@ async function renderColor() {
    위: 전체 진행 막대 + 단계 보드(프리·프로덕션·포스트는 남은 작업, 완료 칸은 끝난 작업) — 카드를 끌어 단계 옮기기·완료 처리
    아래: 자세한 작업(체크·마감일·캘린더) — 왼쪽 ⋮⋮ 로 순서·단계 옮기기. 폰에선 보드를 옆으로 밀어서 보고, 카드는 꾹 눌러야 끌려요 */
 const TK_ST = ['프리', '프로덕션', '포스트'];
-const TK_MORE = 4;
-const TK_OPEN = new Set();             // '+ N개 더' 로 펼친 칸
+const TK_SET = new Set();              // 날짜·캘린더 칸을 펼친 할 일
+let TK_CLEAN = null;                   // 정리하는 중이면 고른 할 일 id
 let TK_HIDE = (() => { try { return localStorage.getItem('wct.tkHide') !== '0'; } catch (_) { return true; } })();
-let TK_PID = 0;                        // 처음 열 때 지금 단계 칸으로 옆 스크롤 맞추기용
 const tkSort = (a, b) => a.order - b.order || a.id - b.id;
 function tkNow(all) {
   if (TK_ST.includes(CUR.stage)) return CUR.stage;
   return TK_ST.find((st) => all.some((t) => t.stage === st && !t.done)) || (CUR.stage === '완료' ? '완료' : '프리');
 }
-function tkDueChip(t) {
-  if (!t.due) return '';
-  const d = _dd(t.due);
-  return `<span class="tchip" style="${d && d.color ? `color:${d.color};border-color:${d.color}` : ''}">${esc(t.due.slice(5).replace('-', '/'))}${d ? ' · ' + esc(d.text) : ''}</span>`;
-}
 function renderTasks() {
   const box = $('dTasks');
   if (box.classList.contains('dragging')) return;   // 끄는 도중 새로고침이 와도 흐트러지지 않게
   const all = tasksOf(CUR.id);
-  if (!all.length) { box.innerHTML = '<div class="dim" style="margin-top:16px;font-size:12.5px">작업이 없습니다. 아래에서 추가하세요.</div>'; return; }
+  if (!all.length) { box.innerHTML = '<div class="dim" style="margin-top:16px;font-size:12.5px">할 일이 없어요. 아래에서 추가하세요.</div>'; return; }
   const now = tkNow(all);
-  const by = (st) => all.filter((t) => t.stage === st).sort(tkSort);
-  const doneN = all.filter((t) => t.done).length, pct = Math.round(doneN / all.length * 100);
-  // 맨 위 진행 막대
-  const segs = TK_ST.map((st) => { const L = by(st), d = L.filter((t) => t.done).length; return { st, n: L.length, d }; }).filter((x) => x.n);
-  const sum = `<div class="tksum"><div style="flex:1;min-width:0">
-      <div class="tkh"><span>전체 진행</span><span><b>${doneN} / ${all.length}</b> · ${pct}%</span></div>
-      <div class="tkseg">${segs.map((x) => `<div style="flex:${x.n}"><i style="width:${Math.round(x.d / x.n * 100)}%"></i></div>`).join('')}</div>
-      <div class="tklab">${segs.map((x) => `<span style="flex:${x.n}">${x.st} ${x.d}/${x.n}</span>`).join('')}</div></div>
-    <div class="tknow">지금 단계<b>${esc(now)}</b></div></div>`;
-  // 단계 보드
-  const card = (t, sub) => `<div class="tcard${t.done ? ' dn' : ''}" data-id="${t.id}" title="눌러서 아래 자세한 작업으로">
-      ${t.done ? '<span class="ck">✓</span> ' : ''}${esc(t.title)}
-      <div>${sub || ''}${!t.done ? tkDueChip(t) : ''}${t.cal && !t.done ? '<span class="tchip cal">캘린더</span>' : ''}</div></div>`;
-  const col = (st, list, head) => {
-    const open = TK_OPEN.has(st), show = open ? list : list.slice(0, TK_MORE), rest = list.length - show.length;
-    return `<div class="tcol${st === now ? ' now' : ''}" data-stage="${st}">${head}
-      <div class="tcards">${show.map((t) => card(t, st === '완료' ? `<span class="tchip">${esc(t.stage)}</span>` : '')).join('')}</div>
-      ${!list.length ? `<div class="tempty">${st === '완료' ? '아직 끝난 작업이 없어요' : '남은 작업 없음'}</div>` : ''}
-      ${rest > 0 ? `<button type="button" class="tmore" onclick="tkMore('${st}')">+ ${rest}개 더</button>` : open && list.length > TK_MORE ? `<button type="button" class="tmore" onclick="tkMore('${st}')">접기</button>` : ''}</div>`;
-  };
-  const board = `<div class="tboard" id="tkBoard">${TK_ST.map((st) => {
-      const L = by(st), d = L.filter((t) => t.done).length;
-      return col(st, L.filter((t) => !t.done), `<div class="tch"><b>${st}</b><span${L.length && d === L.length ? ' class="ok"' : ''}>${L.length ? `${d}/${L.length}${d === L.length ? ' ✓' : ''}` : '—'}</span></div>
-        <div class="tbar"><i style="width:${L.length ? Math.round(d / L.length * 100) : 0}%"></i></div>`);
-    }).join('')}${col('완료', TK_ST.flatMap((st) => by(st).filter((t) => t.done)).reverse(), `<div class="tch"><b>완료</b><span>${doneN}</span></div><div class="tbar" style="visibility:hidden"></div>`)}</div>
-    <div class="dim tkhint">카드를 다른 칸으로 끌면 단계가 바뀌고, 완료 칸에 놓으면 완료로 바뀌어요${matchMedia('(pointer: coarse)').matches ? ' (꾹 누른 뒤 끌기)' : ''}</div>`;
+  const by = (st) => all.filter((t) => t.stage === st).sort(tkSort), doneN = all.filter((t) => t.done).length, old = projNext(CUR, WCT.data).old;
   // 자세한 작업
-  const detail = `<div class="tkdh"><b>자세한 작업</b><span class="ln"></span>
+  const detail = (TK_CLEAN ? `<div class="clean"><span><b>정리하기</b> · 지난 단계 할 일을 골라 두었어요. 남길 것만 체크를 푸세요.</span><button class="b sm" type="button" onclick="tkCleanDo(true)">끝난 일로 표시 <span id="tkCn">${TK_CLEAN.size}</span></button><button class="g sm" type="button" onclick="tkCleanDo(false)">필요 없어서 지우기</button><button class="g sm" type="button" onclick="TK_CLEAN=null;renderTasks()">그만두기</button></div>` : oldBox(old))
+    + `<div class="tkdh"><span class="dim">${doneN}/${all.length} 끝남</span><span class="ln"></span>
       <label><input type="checkbox" ${TK_HIDE ? 'checked' : ''} onchange="tkHide(this.checked)"> 완료 숨기기</label></div>` +
-    TK_ST.map((st) => {
+    [now, ...TK_ST.filter((x) => x !== now)].filter((x) => TK_ST.includes(x)).map((st) => {
       const L = by(st), list = TK_HIDE ? L.filter((t) => !t.done) : L, done = L.filter((t) => t.done).length;
-      return `<div class="tgrp ${list.length ? '' : 'empty'}" data-stage="${st}"><div class="stagehd">${st} <span class="ln"></span>
-        <span class="dim" style="font-weight:400">${L.length ? `${done}/${L.length}` : ''}</span></div>
+      return `<div class="tgrp ${list.length ? '' : 'empty'}" data-stage="${st}"><div class="sech"><h2>${st} <span class="num">${L.length - done || ''}</span></h2><span class="sub">${st === now ? '지금 단계' : ''}</span></div>
         <div class="tdrop">여기에 놓으면 ${st} 단계로 옮겨요</div>` +
-        list.map((t) => `<div class="task ${t.done ? 'on' : ''}" data-id="${t.id}" id="tk${t.id}">
+        list.map((t) => `<div class="task ${t.done ? 'on' : ''}${TK_SET.has(t.id) ? ' open' : ''}" data-id="${t.id}" id="tk${t.id}">
         <span class="grip" title="끌어서 순서 바꾸기" aria-label="끌어서 순서 바꾸기">⋮⋮</span>
-        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id}, this.checked)">
+        ${TK_CLEAN ? `<input type="checkbox" aria-label="${esc(t.title)} 고르기" ${TK_CLEAN.has(t.id) ? 'checked' : ''} ${t.done ? 'disabled' : ''} onchange="tkPick(${t.id}, this.checked)">` : `<input type="checkbox" aria-label="${esc(t.title)} 완료" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id}, this.checked)">`}
         <div class="tx">
-          <div>${esc(t.title)}</div>
+          <div class="tl1"><span>${esc(t.title)}</span><button type="button" class="tset${t.due ? '' : ' none'}" onclick="TK_SET.has(${t.id})?TK_SET.delete(${t.id}):TK_SET.add(${t.id});renderTasks()" title="날짜·캘린더 정하기">${t.due ? `${mdS(t.due)}${t.cal ? ' · 캘린더' : ''}` : '날짜'}</button></div>
           <div class="tmeta">
             <input type="date" class="tdue" title="마감일" value="${esc(t.due || '')}"
               onchange="setTaskDue(${t.id}, this.value)">
@@ -1854,16 +1839,19 @@ function renderTasks() {
         <button class="x" onclick="delTask(${t.id})">×</button>
       </div>`).join('') + '</div>';
     }).join('') + (TK_HIDE && doneN ? `<div class="dim" style="font-size:12px;margin-top:8px">끝난 작업 ${doneN}개는 숨겼어요.</div>` : '');
-  const sc = box.querySelector('.tboard') ? box.querySelector('.tboard').scrollLeft : null;
-  box.innerHTML = sum + board + detail;
-  const b = $('tkBoard');
-  if (TK_PID !== CUR.id) {                          // 처음 열 땐 지금 단계 칸이 보이게 (폰에서 옆으로 밀어 보는 경우)
-    TK_PID = CUR.id;
-    const c = b.querySelector('.tcol.now');
-    if (c && b.scrollWidth > b.clientWidth) b.scrollLeft = c.offsetLeft - 8;
-  } else if (sc != null) b.scrollLeft = sc;
+  box.innerHTML = detail;
 }
-window.tkMore = (st) => { TK_OPEN.has(st) ? TK_OPEN.delete(st) : TK_OPEN.add(st); renderTasks(); };
+/* 지난 단계에 안 끝난 일 골라서 한 번에 정리 */
+window.tkClean = () => { TK_CLEAN = new Set(projNext(CUR, WCT.data).old.map((t) => t.id)); renderTasks(); setTab('task'); };
+window.tkPick = (id, on) => { on ? TK_CLEAN.add(id) : TK_CLEAN.delete(id); $('tkCn').textContent = TK_CLEAN.size; };
+window.tkCleanDo = async (done) => {
+  const ids = [...TK_CLEAN]; if (!ids.length) { toast('고른 할 일이 없어요.', true); return; }
+  if (!done && !confirm(`고른 할 일 ${ids.length}개를 지울까요? 되돌릴 수 없어요.`)) return;
+  TK_CLEAN = null;
+  try { for (const id of ids) await WCT.api(done ? 'task.set' : 'task.delete', done ? { id, done: true } : { id }); toast(done ? `${ids.length}개를 끝난 일로 바꿨어요.` : `${ids.length}개를 지웠어요.`); }
+  catch (e) { toast(e.message, true); }
+  await WCT.load(true); renderTasks(); render();
+};
 window.tkHide = (v) => { TK_HIDE = v; try { localStorage.setItem('wct.tkHide', v ? '1' : '0'); } catch (_) {} renderTasks(); };
 
 // 한 작업을 stage 단계의 beforeId 앞(없으면 끝)으로 — 끝난 작업까지 포함한 그 단계 전체 순서를 다시 매김
@@ -1889,18 +1877,9 @@ async function tkMove(id, stage, beforeId, done) {
     else if (done === false && was.done) toast('다시 열었어요.');
   } catch (err) { toast(err.message, true); await WCT.load(true); renderTasks(); render(); }
 }
-async function tkDone(id) {
-  const t = (WCT.data.tasks || []).find((x) => x.id === id);
-  if (!t || t.done) { renderTasks(); return; }
-  t.done = true; renderTasks(); render();
-  try { await WCT.api('task.set', { id, done: true }); WCT.syncLater(); toast('완료로 바꿨어요.'); }
-  catch (err) { toast(err.message, true); await WCT.load(true); renderTasks(); render(); }
-}
-
-/* 끌기 — 손가락·마우스 모두 포인터 이벤트로 직접 처리 (아이패드 사파리는 기본 끌기가 불안정해서)
-   자세한 작업: ⋮⋮ 를 잡으면 바로 / 보드 카드: 마우스는 조금 움직이면, 손가락은 0.35초 꾹 누르면 */
+/* 끌기 — 손가락·마우스 모두 포인터 이벤트로 직접 처리 (아이패드 사파리는 기본 끌기가 불안정해서). ⋮⋮ 를 잡으면 바로 */
 (() => {
-  let D = null, P = null;
+  let D = null;
   const box = () => $('dTasks');
   const scroller = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight) return e; } return document.scrollingElement; };
   const placeList = (x, y) => {
@@ -1912,80 +1891,36 @@ async function tkDone(id) {
     if (after) g.insertBefore(D.el, after); else g.appendChild(D.el);
     box().querySelectorAll('.tgrp').forEach((q) => q.classList.toggle('empty', !q.querySelector('.task')));
   };
-  const placeBoard = (x, y) => {
-    const cols = [...box().querySelectorAll('.tcol')];
-    const c = cols.find((q) => { const r = q.getBoundingClientRect(); return x >= r.left && x <= r.right; });
-    if (!c) return;
-    cols.forEach((q) => q.classList.toggle('over', q === c && q.dataset.stage !== D.from));
-    const wrap = c.querySelector('.tcards');
-    if (c.dataset.stage === '완료') { if (wrap.firstChild !== D.el) wrap.insertBefore(D.el, wrap.firstChild); return; }
-    const cards = [...wrap.querySelectorAll('.tcard')].filter((r) => r !== D.el);
-    const after = cards.find((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
-    if (after) wrap.insertBefore(D.el, after); else wrap.appendChild(D.el);
-  };
   const tick = () => {
     if (!D) return;
     const vh = innerHeight, sc = D.sc;
     if (D.y < 90) sc.scrollTop -= Math.max(4, (90 - D.y) / 4); else if (D.y > vh - 70) sc.scrollTop += Math.max(4, (D.y - (vh - 70)) / 4);
-    if (D.kind === 'board') {
-      const b = $('tkBoard'), r = b.getBoundingClientRect();
-      if (D.x < r.left + 40) b.scrollLeft -= 8; else if (D.x > r.right - 40) b.scrollLeft += 8;
-      placeBoard(D.x, D.y);
-    } else placeList(D.x, D.y);
+    placeList(D.x, D.y);
     D.raf = requestAnimationFrame(tick);
   };
-  const start = (kind, el, e) => {
-    D = { kind, el, id: Number(el.dataset.id), from: el.closest(kind === 'board' ? '.tcol' : '.tgrp').dataset.stage,
-      x: e.clientX, y: e.clientY, sc: scroller(el), pid: e.pointerId };
-    el.classList.add('drag'); box().classList.add('dragging', kind === 'board' ? 'dragb' : 'dragl');
+  const start = (el, e) => {
+    D = { el, id: Number(el.dataset.id), x: e.clientX, y: e.clientY, sc: scroller(el), pid: e.pointerId };
+    el.classList.add('drag'); box().classList.add('dragging', 'dragl');
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
     D.raf = requestAnimationFrame(tick);
   };
   document.addEventListener('pointerdown', (e) => {
     if (e.button > 0 || D) return;
     const grip = e.target.closest('#dTasks .grip');
-    if (grip) { e.preventDefault(); try { grip.setPointerCapture(e.pointerId); } catch (_) {} start('list', grip.closest('.task'), e); return; }
-    const c = e.target.closest('#dTasks .tcard');
-    if (!c) return;
-    P = { c, x: e.clientX, y: e.clientY, pid: e.pointerId, touch: e.pointerType !== 'mouse', moved: false };
-    if (P.touch) P.t = setTimeout(() => { if (P && !P.moved) { const p = P; P = null; start('board', p.c, { clientX: p.x, clientY: p.y, pointerId: p.pid }); } }, 350);
+    if (grip) { e.preventDefault(); try { grip.setPointerCapture(e.pointerId); } catch (_) {} start(grip.closest('.task'), e); }
   });
   document.addEventListener('pointermove', (e) => {
-    if (P && e.pointerId === P.pid) {
-      const far = Math.abs(e.clientX - P.x) + Math.abs(e.clientY - P.y) > 8;
-      if (far && P.touch) { clearTimeout(P.t); P = null; return; }                 // 손가락으로 그냥 밀면 화면 넘기기
-      if (far && !P.touch) { const p = P; P = null; e.preventDefault(); start('board', p.c, e); }
-      return;
-    }
     if (D && e.pointerId === D.pid) { D.x = e.clientX; D.y = e.clientY; e.preventDefault(); }
   }, { passive: false });
   document.addEventListener('touchmove', (e) => { if (D) e.preventDefault(); }, { passive: false });   // 끄는 동안 화면이 같이 밀리지 않게
   const end = (e) => {
-    if (P && e.pointerId === P.pid) {                                              // 끌지 않고 누르기만 → 아래 자세한 작업으로
-      clearTimeout(P.t); const id = P.c.dataset.id; P = null;
-      if (e.type === 'pointerup') {
-        const t = (WCT.data.tasks || []).find((x) => x.id === Number(id));
-        if (t && t.done && TK_HIDE) tkHide(false);
-        const row = $('tk' + id);
-        if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1400); }
-      }
-      return;
-    }
     if (!D || e.pointerId !== D.pid) return;
     const d = D; D = null; cancelAnimationFrame(d.raf);
-    d.el.classList.remove('drag'); box().classList.remove('dragging', 'dragb', 'dragl');
-    box().querySelectorAll('.tcol.over').forEach((q) => q.classList.remove('over'));
+    d.el.classList.remove('drag'); box().classList.remove('dragging', 'dragl');
     if (e.type === 'pointercancel') { renderTasks(); return; }
-    if (d.kind === 'board') {
-      const c = d.el.closest('.tcol'), st = c.dataset.stage;
-      if (st === '완료') { tkDone(d.id); return; }
-      const nx = d.el.nextElementSibling;
-      tkMove(d.id, st, nx && nx.classList.contains('tcard') ? Number(nx.dataset.id) : 0, false);
-    } else {
       const g = d.el.closest('.tgrp');
       let nx = d.el.nextElementSibling; while (nx && !nx.classList.contains('task')) nx = nx.nextElementSibling;
       tkMove(d.id, g.dataset.stage, nx ? Number(nx.dataset.id) : 0);
-    }
   };
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
@@ -2002,6 +1937,7 @@ window.toggleTask = async (id, done) => {
 window.setTaskDue = async (id, due) => {
   const t = WCT.data.tasks.find((x) => x.id === id);
   if (t) t.due = due;
+  renderTasks();
   try { await WCT.api('task.set', { id, due }); WCT.syncLater(); }
   catch (e) { toast(e.message, true); await WCT.load(true); renderTasks(); }
 };
@@ -2344,7 +2280,7 @@ $('dSave').onclick = async () => {
     });
     await WCT.load(true); render();
     m.className = 'msg ok'; m.textContent = '저장했습니다.';
-    delete $('dlg').dataset.dirty;
+    delete $('dlg').dataset.dirty; CUR = WCT.data.projects.find((x) => x.id === CUR.id) || CUR; infoEdit(false); renderRoom();
     setTimeout(() => { if (m.textContent === '저장했습니다.') m.className = 'msg hide'; }, 1800);
   } catch (e) { m.className = 'msg bad'; m.textContent = e.message; }
   finally { btn.disabled = false; btn.textContent = '저장'; }

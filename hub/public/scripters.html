@@ -31,7 +31,7 @@
   .pg .key{font-family:monospace;color:var(--dim);font-size:12px}
   .pg .meta{color:var(--dim);font-size:12.5px;margin-top:6px;line-height:1.75}
   .pg .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-  .path{font-family:monospace;font-size:12.5px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 7px;cursor:pointer}
+  .path{font-family:monospace;font-size:12.5px;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:2px 7px;cursor:pointer}
   .days{margin-top:10px;font-size:12.5px}
   .days td,.days th{padding:6px 8px}
   .bar2{height:6px;border-radius:4px;background:var(--line);overflow:hidden;min-width:80px}
@@ -53,7 +53,7 @@
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FEFDFA">
 <meta name="apple-mobile-web-app-title" content="MGRM 허브">
 </head>
 <body>
@@ -296,7 +296,7 @@ function render() {
       `}
       <div class="acts">
         <button class="g sm" onclick="copyLink('${esc(p.key)}')">링크 복사</button>
-        <a class="g sm" style="text-decoration:none;display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px" href="${esc(p.link)}" target="_blank">열어보기 ↗</a>
+        <a class="g sm" style="text-decoration:none;display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:4px;font-size:12px" href="${esc(p.link)}" target="_blank">열어보기 ↗</a>
         <button class="g sm" onclick="openKc('${esc(p.key)}')" title="키컷 리뷰 (허브 관리자는 비밀번호 없이 들어가요)">키컷 리뷰 ↗</button>
         <button class="g sm" onclick="copyKcLink('${esc(p.key)}')">키컷 링크 복사</button>
         <span style="flex:1"></span>
@@ -306,7 +306,7 @@ function render() {
         </select>
         ${p.unread ? `<button class="g sm" onclick="markRead('${esc(p.key)}')">코멘트 읽음</button>` : ''}
         <button class="g sm" onclick="openDlg('${esc(p.key)}')">편집</button>
-        ${!EMB && p.projectId ? `<a class="g sm" style="text-decoration:none;display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px" href="projects.html#p${p.projectId}/take">프로젝트 방 →</a>` : ''}
+        ${!EMB && p.projectId ? `<a class="g sm" style="text-decoration:none;display:inline-block;padding:6px 11px;border:1px solid var(--line);border-radius:4px;font-size:12px" href="projects.html#p${p.projectId}/take">프로젝트 방 →</a>` : ''}
       </div></div></div>`;
   }).join('') : `<div class="dim">${PAGES.length ? '조건에 맞는 작품이 없어요.' : '테이크 체크 페이지가 없어요. [새 페이지]로 만들어 보세요.'}</div>`)
     + (f === 'on' && offN ? `<div class="dim" style="font-size:12px;margin-top:8px">만료·닫힘·완료 ${offN}개는 숨겨져 있어요. 위에서 '만료·닫힘·완료'나 '전체'를 고르면 보여요.</div>` : '');
