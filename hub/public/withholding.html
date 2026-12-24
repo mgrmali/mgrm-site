@@ -1392,7 +1392,7 @@ $('repMake').onclick = async () => {
 function docSaved(r) {
   const fs = [].concat(...(r.results ? r.results.map((x) => x.files || []) : [r.files || []]));
   if (!fs.length) return '저장할 자료가 없어요.';
-  const st = { '새로': '새로 저장', '바꿈': '바꿔 저장 (예전 것은 _to_delete)', '같음': '바뀐 것 없음' };
+  const st = { '새로': '새로 저장', '바꿈': '바꿔 저장 (예전 것은 휴지통)', '같음': '바뀐 것 없음' };
   const warn = [].concat(...(r.results ? r.results.map((x) => x.warnings || []) : [r.warnings || []]));
   return fs.map((f) => `· ${f.path.replace(/^MGRM-Doc\//, '')} — ${st[f.state] || f.state}`).join('\n')
     + (warn.length ? '\n\n주의: ' + warn.join('\n주의: ') : '');

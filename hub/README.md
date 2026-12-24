@@ -254,7 +254,7 @@ Claude 가 허브의 **프로젝트·작업·촬영 회차**를 읽고, 작업�
 | `HubData`, `Container` 공유 폴더 | 허브 데이터·열쇠, 서버 코드·비밀 값 |
 | `@Recycle`, `.@__thumb` 등 QNAP 시스템 폴더 | |
 | 공유 폴더 밖을 가리키는 바로가기 | |
-| 완전 삭제 | 대신 그 공유 폴더의 `_to_delete/날짜시각/원래경로` 로 옮김 (되돌리기 가능) |
+| 완전 삭제 | 대신 그 공유 폴더의 QNAP 휴지통 `@Recycle/원래경로` 로 옮김 (1.38.0, 아래 참고) |
 
 배포 순서
 1. **NAS** — File Station 에서 `Container/mgrm-hub/server.js` 를 `server_1.15.0_백업.js` 로 이름 바꾸고 새 `nas/server.js` 올리기
@@ -283,7 +283,7 @@ Claude 가 허브의 **프로젝트·작업·촬영 회차**를 읽고, 작업�
   [신고 완료로 기록]·[신고완료 표시]·[이 달 급여 저장] 뒤에도 그 달 것을 다시 저장.
 - 버튼: 원천징수 › 원천세 탭 [MGRM-Doc 에 저장]·[납부서 PDF 올리기], 월별 신고 탭 [MGRM-Doc 에 저장], 계산서 › 부가세 [MGRM-Doc 에 저장].
 - 커넥터: `hub_taxdoc` (kind: month · sales · vat · year · status).
-- 주민번호는 NAS 안에서만 풉니다 (DATA_KEY 로 잠긴 개인키). 같은 내용이면 다시 쓰지 않고, 바뀌면 예전 파일은 `_to_delete` 로.
+- 주민번호는 NAS 안에서만 풉니다 (DATA_KEY 로 잠긴 개인키). 같은 내용이면 다시 쓰지 않고, 바뀌면 예전 파일은 휴지통으로.
 - 기록: 시트 `NAS기록` 의 동작 `세무자료 …`. 공유 폴더 이름을 바꾸려면 환경변수 `TAX_SHARE`.
 - 배포: NAS `Container/mgrm-hub/server.js` 교체 → 컨테이너 재시작 (YAML 은 1.16.0 그대로).
 
@@ -474,4 +474,11 @@ Claude 에게 "KSP 견적서 새로 만들어줘 (항목…)" 하면 허브 화�
 - 커넥터: `hub_quote action=import project=KSP file="MGRM-Qnap/1. 의뢰/…/x.pdf" no=원래번호 date=… to=… items=[…] supply=… total=…`
 - 그 프로젝트 의뢰 폴더 안의 PDF 만, 같은 파일은 한 번만 등록. 버전은 그 프로젝트 기록 다음 번호 (v01, v02…)
 - 기록의 양식은 '기존'. 허브 화면이나 커넥터로 고쳐서 새 버전을 만들면 MGRM-E 양식 PDF 로 새로 만들어짐
+- 배포: NAS `Container/mgrm-hub/server.js` 교체 → 컨테이너 재시작. Worker 는 main 에 올리면 자동
+
+## 지우기는 QNAP 휴지통으로 (hub-store 1.38.0)
+
+- `nas_trash` 와 덮어쓰기 때 예전 파일이 `_to_delete` 대신 그 공유 폴더의 `@Recycle/원래경로` 로 감
+- 컨테이너에서 바로 지우면 QNAP 휴지통을 거치지 않으므로 직접 옮기는 방식. `@Recycle` 이 없는(휴지통이 꺼진) 공유 폴더는 예전처럼 `_to_delete`
+- 휴지통을 비우기 전까지 `nas_restore` 로 되돌림. 예전 `_to_delete` 기록도 그대로 되돌릴 수 있음
 - 배포: NAS `Container/mgrm-hub/server.js` 교체 → 컨테이너 재시작. Worker 는 main 에 올리면 자동

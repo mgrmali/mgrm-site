@@ -220,14 +220,14 @@ async function dispatch(m, env, who, req, h) {
       return { jsonrpc: '2.0', id, result: {
         protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'mgrm-hub', title: '맹그라미 업무 허브', version: '1.5.0' },
+        serverInfo: { name: 'mgrm-hub', title: '맹그라미 업무 허브', version: '1.6.0' },
         instructions: '맹그라미 업무 허브(hub.mgrm.kr)와 회사 NAS(QNAP)를 다룹니다. 날짜는 한국 시간(YYYY-MM-DD).\n'
           + '· 허브: 하루 요약 hub_today, 프로젝트 hub_projects/hub_project/hub_add_project/hub_update_project, 작업 hub_add_task/hub_update_task, '
           + '촬영 회차 hub_save_shoots, 문진·문의 hub_inbox/hub_inbox_item/hub_inbox_set, 리뷰·납품 hub_reviews/hub_review/hub_review_save/hub_review_delete/hub_review_comment/hub_delivery_files, 시안 확인(스타일 프레임·디자인 시안 의견·승인) hub_proposals/hub_proposal/hub_proposal_save/hub_proposal_comment, 연락처(사람·거래처) hub_contacts, 견적서 목록·만들기·고치기 hub_quote, '
           + '회사 서류 링크 hub_papers/hub_paper_link/hub_paper_set, 세무 자료를 MGRM-Doc 에 엑셀로 저장 hub_taxdoc.\n'
           + '· NAS 파일: 경로는 "공유폴더/하위/파일". 처음엔 nas_list(경로 비움)로 공유 폴더를 보세요. 찾기 nas_find, 읽기 nas_read, '
           + '텍스트 저장 nas_write, 큰 파일(PDF·워드·영상)은 작업 공간에서 nas_upload_link 로 올리고 nas_download_link 로 가져옵니다. '
-          + '지우기는 없고 nas_trash 가 _to_delete 로 옮깁니다(nas_restore 로 되돌림). 옮기기·복사·휴지통은 사용자가 요청한 것만 하세요.\n'
+          + '지우기는 nas_trash — QNAP 휴지통(@Recycle)으로 보냅니다(비우기 전까지 nas_restore 로 되돌림). 옮기기·복사·휴지통은 사용자가 요청한 것만 하세요.\n'
           + '· 링크를 만들어도 클라이언트에게 보내는 건 사용자가 정합니다.' } };
     }
     case 'ping': return { jsonrpc: '2.0', id, result: {} };
@@ -534,7 +534,7 @@ const TOOLS = [
 
   /* ── 1.3.0 세무 자료 → MGRM-Doc (관리자) */
   { name: 'hub_taxdoc', title: '세무 자료를 MGRM-Doc 에 저장',
-    description: '허브의 원천세·급여·매출매입 자료를 NAS MGRM-Doc 세무 폴더에 엑셀로 저장합니다 (같은 내용이면 건너뛰고, 바뀌면 예전 것은 _to_delete). '
+    description: '허브의 원천세·급여·매출매입 자료를 NAS MGRM-Doc 세무 폴더에 엑셀로 저장합니다 (같은 내용이면 건너뛰고, 바뀌면 예전 것은 휴지통). '
       + 'month: 그 달 지급대장(주민번호 가림)·원천세 요약·간이지급명세서(세무사 제출용, 주민번호 전체)·급여대장 / sales: 그 해 매출매입 / vat: 분기 부가세 자료 / '
       + 'year: 법인세 준비자료(1년치) / status: 자동 저장 기록. 매월 5일·분기·1월 10일에 자동으로도 돌아갑니다. 결과는 저장한 경로만 알려 주고 주민번호는 돌려주지 않습니다.',
     inputSchema: { type: 'object', required: ['kind'], properties: {
@@ -576,7 +576,7 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } },
   { name: 'nas_write', title: 'NAS에 텍스트 파일 저장',
-    description: 'Claude 가 쓴 글자 파일(md·txt·csv·html·srt·json 등, 5MB까지)을 저장. 같은 이름이 있으면 멈춤 — overwrite(기존 것은 _to_delete 로 옮긴 뒤 저장) 또는 rename(_2 붙이기). '
+    description: 'Claude 가 쓴 글자 파일(md·txt·csv·html·srt·json 등, 5MB까지)을 저장. 같은 이름이 있으면 멈춤 — overwrite(기존 것은 휴지통으로 보낸 뒤 저장) 또는 rename(_2 붙이기). '
       + '엑셀에서 열 csv 는 bom:true. PDF·워드·영상 같은 파일은 nas_upload_link.',
     inputSchema: { type: 'object', required: ['path', 'text'], properties: {
       path: { type: 'string', description: '파일 경로 (공유폴더/폴더/파일이름.확장자)' }, text: { type: 'string' },
@@ -584,7 +584,7 @@ const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
   { name: 'nas_upload_link', title: 'NAS 파일 올리기 주소',
     description: 'Claude 작업 공간에서 만든 파일(PDF·워드·엑셀·이미지·영상 등, 크기 제한 없음)을 NAS 에 올리는 1회용 주소(1시간). '
-      + '결과의 script 를 bash 에서 FILE 만 바꿔 실행하면 50MB 조각으로 올리고 sha256 으로 확인함. 같은 이름이 있으면 _2 를 붙이고, overwrite 면 기존 것을 _to_delete 로 옮김. '
+      + '결과의 script 를 bash 에서 FILE 만 바꿔 실행하면 50MB 조각으로 올리고 sha256 으로 확인함. 같은 이름이 있으면 _2 를 붙이고, overwrite 면 기존 것을 휴지통으로 보냄. '
       + '작업 공간에서 hub.mgrm.kr 에 접속이 막히면 claude.ai 설정에서 허용 도메인에 hub.mgrm.kr 을 넣어야 함.',
     inputSchema: { type: 'object', required: ['path'], properties: {
       path: { type: 'string', description: '저장할 파일 경로 (공유폴더/폴더/파일이름.확장자)' },
@@ -606,13 +606,13 @@ const TOOLS = [
     description: '뒤에서 진행 중이거나 끝난 복사·옮기기 목록과 진행률.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } } },
     annotations: { readOnlyHint: true, openWorldHint: false } },
-  { name: 'nas_trash', title: 'NAS 휴지통으로 옮기기',
-    description: '완전 삭제 대신 그 공유 폴더의 _to_delete/날짜시각/원래경로 로 옮김. nas_restore 로 되돌릴 수 있음. 사용자가 지우라고 한 것만.',
+  { name: 'nas_trash', title: 'NAS 파일 지우기 (휴지통)',
+    description: '그 공유 폴더의 QNAP 휴지통(@Recycle/원래경로)으로 지움. 휴지통을 비우기 전까지 nas_restore 로 되돌릴 수 있음. 휴지통이 꺼진 공유 폴더면 _to_delete 로 옮겨짐 — 결과의 trash 경로로 확인. 사용자가 지우라고 한 것만.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' },
       reason: { type: 'string', description: '왜 옮기는지 (기록에 남음)' } } },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
   { name: 'nas_trash_list', title: 'NAS 휴지통 목록',
-    description: 'Claude 가 _to_delete 로 옮긴 것 중 아직 되돌리지 않은 것 (원래 경로·옮긴 곳·이유).',
+    description: 'Claude 가 휴지통으로 보낸 것 중 아직 되돌리지 않은 것 (원래 경로·옮긴 곳·이유).',
     inputSchema: { type: 'object', properties: { query: { type: 'string' }, limit: { type: 'integer' } } },
     annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: 'nas_restore', title: 'NAS 휴지통에서 되돌리기',
@@ -1390,7 +1390,7 @@ function page(err, q, client, status = 200) {
     <p class="dim" style="font-size:12px;margin-top:18px;line-height:1.7">
       허용하면 <b>${esc(client || 'Claude')}</b>가 허브의 <b>프로젝트·작업·촬영 회차</b>를 읽고 고칠 수 있어요.
       관리자(hub-admin) 계정이면 <b>문진·문의, 리뷰·납품, 회사 서류 링크, NAS 파일</b>도 다뤄요.<br>
-      NAS 파일은 완전히 지우지 않고 _to_delete 로만 옮겨요.
+      NAS 파일을 지우면 QNAP 휴지통(@Recycle)으로 가요.
       원천징수·지급·금고·매출 같은 돈·개인정보와 HubData 폴더는 열리지 않아요.</p>
   </form>` : '';
   const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">

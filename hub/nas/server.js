@@ -30,6 +30,7 @@
     19. 견적서 양식 고르기 (1.36.0)          layout: mgrm(MGRM-E 견적서 양식 · 기본 · 직인) / form(예전 엑셀 양식 · 직인) / brand(1.0.0 디자인)
                                               항목 group(구분) · 담당 · 부제 · 조건 칸 추가. quote-lib 에 직인·글꼴 4개 더 (없으면 직인 없이·굵은 글꼴로)
     20. 기존 견적서 등록 (1.37.0)            quote.import — 허브 밖에서 만든 견적서 PDF 를 그대로 두고 기록만 허브 '견적서' 에 연결 (양식 '기존')
+    21. 지우기는 QNAP 휴지통으로 (1.38.0)    nas.trash·덮어쓰기 → 공유 폴더의 @Recycle/원래경로 (휴지통이 꺼진 공유 폴더만 예전처럼 _to_delete)
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -45,7 +46,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.37.0';
+const VERSION = 'hub-store 1.38.0';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -176,7 +177,7 @@ const SHEETS = {
   '회사서류':       ['ID', '이름', '파일', '종류', '크기', '순서', '올린시각'],
   '서류링크':       ['ID', '토큰', '받는곳', '서류', '도장', '만료', '만든이', '만든시각', '열람', '내려받기', '마지막열람', '닫음'],
   '서류기록':       ['링크ID', '시각', '동작', '서류', 'IP', '기기'],
-  // NAS 파일 (1.16.0) — Claude 커넥터가 한 파일 작업 기록, 휴지통(_to_delete)으로 옮긴 것
+  // NAS 파일 (1.16.0) — Claude 커넥터가 한 파일 작업 기록, 휴지통(@Recycle, 1.38.0 전에는 _to_delete)으로 옮긴 것
   'NAS기록':        ['시각', '누가', '동작', '경로', '대상', '결과', '메모'],
   'NAS휴지통':      ['ID', '원래경로', '휴지통경로', '시각', '누가', '이유', '되돌림'],
   // 자료 받기 (1.30.0) — 프로젝트 명단의 사람마다 업로드 링크(hub.mgrm.kr/up/<토큰>) → 의뢰 폴더 20_IN/28_INBOX_수신함
@@ -3188,8 +3189,9 @@ const PAPER = (() => {
 
    경로는 "공유폴더/하위/파일" 형식 (예: MGRM-Qnap/1. 의뢰/2026/11_KSP_준공기념영상)
    막아 둔 곳 : HubData(허브 데이터·열쇠), Container(서버 코드·비밀 값), QNAP 시스템 폴더(@Recycle 등)
-   지우기     : 완전 삭제는 없음. 그 공유 폴더의 _to_delete/날짜시각/원래경로 로 옮기고, 되돌릴 수 있음
-   덮어쓰기   : 기존 파일을 먼저 _to_delete 로 옮긴 뒤 저장
+   지우기     : 그 공유 폴더의 QNAP 휴지통(@Recycle/원래경로)으로 옮김. 비우기 전까지 되돌릴 수 있음 (1.38.0)
+                휴지통이 꺼진 공유 폴더는 _to_delete/날짜시각/원래경로
+   덮어쓰기   : 기존 파일을 먼저 휴지통으로 옮긴 뒤 저장
    큰 파일    : 1회용 주소(1시간)로 올리기(hub.mgrm.kr/u/…) · 가져오기(hub.mgrm.kr/f/…) */
 /* ══════════════════════════════════════════ 자료 받기 · 업로드 링크 (1.30.0)
    프로젝트 명단(클라이언트·스태프)의 사람마다 전용 업로드 링크를 만듭니다: hub.mgrm.kr/up/<토큰>
@@ -4048,7 +4050,7 @@ const NASF = (() => {
   const SMB_FILES = String(process.env.SMB_CONF || '/qnap/config/smb.conf,/etc/config/smb.conf').split(',').map((s) => s.trim()).filter(Boolean);
   const HIDE = ['HubData', 'Container'].concat(String(process.env.NAS_HIDE || '').split(',').map((s) => s.trim()).filter(Boolean))
     .map((s) => s.normalize('NFC').toLowerCase());
-  const TRASH = '_to_delete';
+  const TRASH = '_to_delete', RECYCLE = '@Recycle';
   const N = (s) => String(s).normalize('NFC');
   const SYS_NAMES = ['#recycle', '#snapshot', 'lost+found', '.ds_store', 'thumbs.db', 'desktop.ini', '.streams', '.qpkg', '.@__thumb',
     '@recycle', '@recently-snapshot', '@transcode', '@thumbnail', '.@__qini', '.@upload_cache', '.@sharelink', '.spotlight-v100', '.fseventsd', '.trashes'];
@@ -4315,7 +4317,7 @@ const NASF = (() => {
       if (fs.statSync(existing).isDirectory()) throw new Error('같은 이름의 폴더가 있어요.');
       if (b.overwrite) trashed = trash({ path: vpOf({ vp: r.vp.split('/').slice(0, -1).join('/') }, path.basename(existing)) }, who, '덮어쓰기 전 보관').trash;
       else if (b.rename) name = freeName_(dir, name);
-      else throw new Error('같은 이름의 파일이 있어요. overwrite(기존 것은 _to_delete 로) 또는 rename(새 이름) 을 골라 주세요.');
+      else throw new Error('같은 이름의 파일이 있어요. overwrite(기존 것은 휴지통으로) 또는 rename(새 이름) 을 골라 주세요.');
     }
     const dst = path.join(dir, name);
     fs.writeFileSync(dst, b.bom ? Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), buf]) : buf);
@@ -4325,7 +4327,7 @@ const NASF = (() => {
     return { ok: true, path: vp, size: buf.length, replaced: trashed ? { trash: trashed } : undefined };
   }
 
-  /** 허브가 만든 파일 저장 (세무 자료 등). 같은 내용이면 건너뛰고, 바뀌었으면 예전 것은 _to_delete 로.
+  /** 허브가 만든 파일 저장 (세무 자료 등). 같은 내용이면 건너뛰고, 바뀌었으면 예전 것은 휴지통으로.
       opt.rename 이면 덮지 않고 _2 를 붙임 */
   function saveBuffer(vp, buf, who, opt) {
     const r = resolve_(vp); need(r);
@@ -4419,13 +4421,15 @@ const NASF = (() => {
     return { ok: true, jobs: b.id ? list.filter((j) => j.id === b.id) : list };
   }
 
-  /* ── 휴지통 (_to_delete) */
+  /* ── 휴지통 (QNAP @Recycle, 꺼져 있으면 _to_delete)
+     컨테이너에서 rm 하면 QNAP 휴지통을 거치지 않고 바로 사라져서, 직접 @Recycle 로 옮김 */
   function trash(b, who, why) {
     const r = resolve_(b.path); mustExist(r);
     if (!r.rel) throw new Error('공유 폴더 자체는 휴지통으로 옮길 수 없어요.');
-    if (r.rel.split('/')[0] === TRASH) throw new Error('이미 _to_delete 안에 있어요. 완전히 지우는 건 직접 해 주세요.');
+    const bin = fs.existsSync(path.join(r.base, RECYCLE));
+    if (!bin && r.rel.split('/')[0] === TRASH) throw new Error('이미 _to_delete 안에 있고, 이 공유 폴더는 QNAP 휴지통이 꺼져 있어요. 완전히 지우는 건 직접 해 주세요.');
     const stamp = kst_().slice(0, 16).replace(/[-:]/g, '').replace('T', '_');
-    const dstRel = TRASH + '/' + stamp + '/' + r.rel;
+    const dstRel = (bin ? RECYCLE : TRASH + '/' + stamp) + '/' + r.rel;
     const parent = mkdirp_(path.dirname(path.join(r.base, dstRel)), r.base);
     let to = path.join(parent, path.basename(r.abs));
     if (fs.existsSync(to)) to = path.join(parent, freeName_(parent, path.basename(r.abs)));
@@ -4443,12 +4447,12 @@ const NASF = (() => {
       .filter((x) => !q || (x.from + ' ' + x.trash).toLowerCase().includes(q))
       .map((x) => { try { x.exists = resolve_(x.trash, { allowSys: true }).exists; } catch { x.exists = false; } return x; })
       .reverse().slice(0, Math.min(Number(b.limit) || 100, 500));
-    return { ok: true, count: list.length, items: list, note: '_to_delete 안의 것을 완전히 지우는 건 File Station 에서 직접 해 주세요.' };
+    return { ok: true, count: list.length, items: list, note: 'exists 가 false 면 휴지통에서 이미 비워졌거나 다른 곳으로 옮겨진 것이라 되돌릴 수 없어요.' };
   }
   function restore(b, who) {
     const row = byId_('NAS휴지통', b.id);
     if (!row || row['되돌림']) throw new Error('휴지통 기록을 찾지 못했어요. nas_trash_list 로 확인해 주세요.');
-    const src = resolve_(String(row['휴지통경로'])); mustExist(src);
+    const src = resolve_(String(row['휴지통경로']), { allowSys: true }); mustExist(src);
     let dst = resolve_(b.to || String(row['원래경로'])); need(dst);
     if (dst.exists) throw new Error(`원래 자리에 같은 이름이 생겼어요: ${dst.vp} — to 로 다른 경로를 적어 주세요.`);
     const parent = mkdirp_(path.dirname(dst.abs), dst.base);
@@ -4778,7 +4782,7 @@ const FINDX = (() => {
    자동: 매월 5일(놓치면 그 뒤 첫 실행 때) 지난달 원천세·급여, 그 해 매출매입, 분기 첫 달엔 지난 분기 부가세,
          1월 10일엔 지난해 묶음. [신고 완료로 기록]·[신고완료 표시]·[이 달 급여 저장] 때도 그 달 것을 다시 저장.
    주민번호는 NAS 안에서만 풀고(관리자 열쇠 = DATA_KEY 로 잠긴 개인키) 바로 파일로 씁니다.
-   같은 내용이면 다시 쓰지 않고, 바뀌었으면 예전 파일은 _to_delete 로 옮깁니다. */
+   같은 내용이면 다시 쓰지 않고, 바뀌었으면 예전 파일은 휴지통으로 옮깁니다. */
 const TAXDOC = (() => {
   const SHARE = process.env.TAX_SHARE || 'MGRM-Doc';
   const P = {
