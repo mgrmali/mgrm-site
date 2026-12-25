@@ -34,6 +34,7 @@
 
     22. 묶음 리뷰 (1.39.0)                    리뷰 여러 개를 링크 하나(mgrm.kr/review-all.html?g=<키>)로. 리뷰·코멘트는 그대로 두고 묶음만 얹음
                                               영상을 바꾸면 전 버전을 '이전버전' 에 남김 · 클라이언트가 고친 코멘트는 '남은 코멘트' 로 셈
+                                              1.39.1: 파일이 없는 옛 버전은 버튼을 숨김 (기록은 그대로 — 파일을 되살리면 다시 보임)
     23. 홈 날씨 (1.39.0)                      weather — Open-Meteo 예보 (안동), 1시간 기억
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
@@ -50,7 +51,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.39.0';
+const VERSION = 'hub-store 1.39.1';
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -616,7 +617,8 @@ function groupOpen_(key, pw) {
   return { ok: true, title: g.title, until: g.until, items: groupItems_(g.key).map((r) => {
     const k = String(r['키']).trim();
     return { key: k, title: String(r['작품명'] || ''), ver: String(r['버전'] || ''), src: resolveSrc_(r['영상주소']), fps: Number(r['FPS']) || 24,
-      vers: versOf_(r).map((v) => ({ ver: String(v.ver || ''), src: resolveSrc_(v.src) })), color: colorLink_(r['컬러링크']),
+      vers: versOf_(r).filter((v) => /^https?:\/\//i.test(v.src) || realPath_(REVIEW_DIR, v.src))   // 파일이 있는 옛 버전만 (1.39.1)
+        .map((v) => ({ ver: String(v.ver || ''), src: resolveSrc_(v.src) })), color: colorLink_(r['컬러링크']),
       delivery: isOn_(r['납품허용']) && !isExpired_(r['납품만료'] || r['만료일']),
       comments: cms.filter((x) => String(x['프로젝트키']).trim() === k).map((x) => ({ id: x['코멘트ID'], ver: x['버전'], tc: x['타임코드'],
         sec: x['초'], who: x['작성자'], txt: x['내용'], done: !!doneOf_(x) })) };
