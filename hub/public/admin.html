@@ -171,6 +171,7 @@ async function loadAgenda() {
   try { AG = await WCT.api('calendar.agenda', { from: today(), days: 14 }); } catch { AG = { events: [], bad: ['MGRM 캘린더'] }; }
   renderHero(WCT.data); renderTl(WCT.data);
 }
+const callT = (c) => (String(c || '').match(/\d{1,2}:\d{2}/) || [''])[0];   // 집합 칸엔 '16:00 현장 대기 (종료 예정 17:00)' 처럼 글도 들어옴 — 좁은 자리엔 시각만
 const shootsAhead = (D) => { const ids = new Map(act(D).map((p) => [p.id, p]));
   return (D.shoots || []).filter((x) => x.date >= today() && x.status !== '취소' && ids.has(x.projectId)).map((x) => Object.assign({ p: ids.get(x.projectId) }, x)).sort((a, b) => (a.date + a.call).localeCompare(b.date + b.call)); };
 
@@ -256,7 +257,7 @@ $('wNews').onclick = async (e) => {
 function renderHero(D) {
   const t0 = today(), t1 = dayAdd(t0, 1);
   $('hD').textContent = +t0.slice(8); $('hM').textContent = `${+t0.slice(5, 7)}월 ${DAYS[dow(t0)]}요일`;
-  const on = (d) => shootsAhead(D).filter((x) => x.date === d).map((x) => `${x.call ? x.call + ' ' : ''}${x.place || x.p.name} 촬영`)
+  const on = (d) => shootsAhead(D).filter((x) => x.date === d).map((x) => `${callT(x.call) ? callT(x.call) + ' ' : ''}${x.place || x.p.name} 촬영`)
     .concat(((AG && AG.events) || []).filter((e) => e.date <= d && e.end >= d).map((e) => `${e.time ? e.time + ' ' : ''}${e.title}`));
   const a = on(t0), b = on(t1), say = (n, l) => `${n} ${l[0]}${l.length > 1 ? ` 외 ${l.length - 1}건` : ''}`;
   const ev = !a.length && !b.length ? '오늘과 내일은 일정이 없어요.' : [a.length ? say('오늘', a) : '오늘은 일정이 없어요', b.length ? say('내일', b) : ''].filter(Boolean).join(', ') + '.';
@@ -286,8 +287,8 @@ function renderTl(D) {
 }
 function renderShoot(D) {
   const l = shootsAhead(D).slice(0, 3); $('shBox').classList.toggle('hide', !l.length);
-  $('wShoot').innerHTML = l.map((x) => `<div class="it"><div class="d" style="order:0;text-align:left;width:76px">${mdS(x.date)}<small>${DAYS[dow(x.date)]} ${esc(x.call || '')}</small></div>
-    <a class="t" href="projects.html#p${x.projectId}/sch"><b>${esc(x.place || '장소 미정')}</b><span>${esc([x.p.name, x.no + '회차', x.addr].filter(Boolean).join(' · '))}</span></a></div>`).join('');
+  $('wShoot').innerHTML = l.map((x) => `<div class="it"><div class="d" style="order:0;text-align:left;width:76px">${mdS(x.date)}<small>${DAYS[dow(x.date)]} ${callT(x.call)}</small></div>
+    <a class="t" href="projects.html#p${x.projectId}/sch"><b>${esc(x.place || '장소 미정')}</b><span>${esc([x.p.name, x.no + '회차', x.addr].filter(Boolean).join(' · '))}${x.call && x.call !== callT(x.call) ? `<br>${esc(x.call)}` : ''}</span></a></div>`).join('');
 }
 
 /* ═══════════════ 진행 중 프로젝트 */
