@@ -482,3 +482,7 @@ Claude 에게 "KSP 견적서 새로 만들어줘 (항목…)" 하면 허브 화�
 - 컨테이너에서 바로 지우면 QNAP 휴지통을 거치지 않으므로 직접 옮기는 방식. `@Recycle` 이 없는(휴지통이 꺼진) 공유 폴더는 예전처럼 `_to_delete`
 - 휴지통을 비우기 전까지 `nas_restore` 로 되돌림. 예전 `_to_delete` 기록도 그대로 되돌릴 수 있음
 - 배포: NAS `Container/mgrm-hub/server.js` 교체 → 컨테이너 재시작. Worker 는 main 에 올리면 자동
+
+## 묶음 리뷰 — 파일 없는 옛 버전 버튼 숨김 (hub-store 1.39.1)
+
+- 옛 영상 파일이 NAS 에 없으면 '이전 버전' 버튼만 숨김 (기록은 그대로, 파일을 되살리면 다시 보임). 최신본과 https 주소는 확인하지 않음. 배포: NAS `Container/mgrm-hub/server.js` 교체 → 컨테이너 재시작
