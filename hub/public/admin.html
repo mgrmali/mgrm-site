@@ -126,13 +126,11 @@ async function showHub() {
   W.innerHTML = `<button class="b" id="addBtn" type="button" aria-expanded="false" aria-haspopup="true">＋ 추가</button><div class="addm hide" id="addM">
     <button type="button" data-k="task">할 일</button><button type="button" data-k="shoot">촬영 회차</button><button type="button" data-k="proj">프로젝트</button><button type="button" data-k="memo">메모</button></div>`;
   document.querySelector('.appbar').appendChild(W);
-  $('__reload').insertAdjacentHTML('beforebegin', `<button class="g sm adminOnly hide" id="wake" type="button" title="DI컴퓨터 켜기" aria-label="DI컴퓨터 켜기"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2v10M6.3 6.3a8.5 8.5 0 1 0 11.4 0"/></svg> DI</button>`);
-  $('wake').onclick = async () => {
-    const B = $('wake'); B.disabled = true; toast('DI컴퓨터 켜기 — 요청함…');
-    try { await WCT.api('pc.wake'); toast('DI컴퓨터 켜기 — 신호 보냄'); }
-    catch (er) { toast(er.message, true); }
-    B.disabled = false;
-  };
+  if (new URLSearchParams(location.search).has('wake')) {   // 폰 홈 화면의 'DI컴퓨터 켜기' (manifest.json shortcuts) — 허브 화면에는 버튼 없음
+    history.replaceState(null, '', location.pathname);      // 새로고침해도 다시 보내지 않게 먼저 지움
+    toast('DI컴퓨터 켜기 — 요청함…');
+    WCT.api('pc.wake').then(() => toast('DI컴퓨터 켜기 — 신호 보냄'), (er) => toast(er.message, true));   // 관리자인지는 NAS 서버가 확인
+  }
   const menu = (on) => { $('addM').classList.toggle('hide', !on); $('addBtn').setAttribute('aria-expanded', on); };
   $('addBtn').onclick = () => menu($('addM').classList.contains('hide'));
   document.addEventListener('click', (e) => { if (!W.contains(e.target)) menu(false); });

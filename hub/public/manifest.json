@@ -11,5 +11,8 @@
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "DI컴퓨터 켜기", "short_name": "DI 켜기", "url": "/admin.html?wake", "icons": [{ "src": "/icon-wake.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

@@ -16,7 +16,7 @@ const REMEMBER = 60 * 60 * 24 * 30;   // '이 기기에서 로그인 유지': 30
 const REMEMBER_MAX = 60 * 60 * 24 * 90; //   아무리 길어도 90일
 const PUBLIC_FILES = ['/submit.html', '/wct-style.css', '/wct-core.js', '/favicon.png', '/logo.png',
                       '/login.html', '/login', '/take.html', '/scripter.html', '/keycut.html', '/mgrm-symbol.svg',
-                      '/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
+                      '/manifest.json', '/icon-192.png', '/icon-512.png', '/icon-wake.png', '/apple-touch-icon.png',
                       '/favicon.ico', '/favicon-32.png', '/favicon-16.png', '/docs.html',
                       '/vendor/pdf-lib.min.js', '/upload.html'];   // docs.html: 회사 서류 링크 (받는 사람은 로그인 없음)
                       // manifest·아이콘: 폰 홈 화면 앱 아이콘 (로그인 전에도 보여야 함)

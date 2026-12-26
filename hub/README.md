@@ -489,10 +489,11 @@ Claude 에게 "KSP 견적서 새로 만들어줘 (항목…)" 하면 허브 화�
 
 ## DI컴퓨터 켜기 (hub-store 1.40.0)
 
-허브 홈 제목줄의 전원 아이콘 'DI' (관리자만) → Worker → NAS → 홈어시스턴트 웹훅 `di_wake` → Wake on LAN 버튼. 켜기만 됨.
+폰 홈 화면의 'DI컴퓨터 켜기' 아이콘 (`admin.html?wake`, 관리자만) → Worker → NAS → 홈어시스턴트 웹훅 `di_wake` → Wake on LAN 버튼. 켜기만 됨.
 
 - 홈어시스턴트 자동화 '허브에서 DI컴퓨터 켜기': 웹훅 `di_wake` (POST, 사무실 안에서 온 요청만 `local_only`) → `button.press` `button.dikeompyuteo_kyeogi`
 - 열쇠 없음: 사무실 네트워크 안에서는 누구나 부를 수 있지만 PC 켜기만 됨. 다른 동작을 붙일 거면 열쇠부터 넣을 것
 - 홈어시스턴트 주소 기본 `http://192.168.0.46` (바꾸려면 컨테이너 환경변수 `HA_URL`)
 - 화면의 '신호 보냄' 은 홈어시스턴트가 응답했다는 뜻. 안 켜지면 홈어시스턴트 자동화가 켜져 있는지, PC 의 Wake on LAN 설정부터 확인
+- 안드로이드폰: 크롬으로 허브를 설치한 뒤 아이콘을 길게 눌러 'DI컴퓨터 켜기' 를 홈 화면으로 끌어다 놓으면 한 번에 켜짐. 관리자로 로그인돼 있어야 함. 허브 화면에는 버튼이 없음
 - 배포: NAS `Container/mgrm-hub/server.js` 교체 → 컨테이너 재시작 (YAML 그대로) → main 에 올리면 Worker 자동 배포
