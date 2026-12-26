@@ -489,7 +489,7 @@ Claude 에게 "KSP 견적서 새로 만들어줘 (항목…)" 하면 허브 화�
 
 ## DI컴퓨터 켜기 (hub-store 1.40.0)
 
-허브 홈의 'DI컴퓨터 켜기' (관리자만) → Worker → NAS → 홈어시스턴트 웹훅 `di_wake` → Wake on LAN 버튼. 켜기만 됨.
+허브 홈 제목줄의 전원 아이콘 'DI' (관리자만) → Worker → NAS → 홈어시스턴트 웹훅 `di_wake` → Wake on LAN 버튼. 켜기만 됨.
 
 - 홈어시스턴트 자동화 '허브에서 DI컴퓨터 켜기': 웹훅 `di_wake` (POST, 사무실 안에서 온 요청만 `local_only`) → `button.press` `button.dikeompyuteo_kyeogi`
 - 열쇠 없음: 사무실 네트워크 안에서는 누구나 부를 수 있지만 PC 켜기만 됨. 다른 동작을 붙일 거면 열쇠부터 넣을 것
