@@ -36,6 +36,7 @@
                                               영상을 바꾸면 전 버전을 '이전버전' 에 남김 · 클라이언트가 고친 코멘트는 '남은 코멘트' 로 셈
                                               1.39.1: 파일이 없는 옛 버전은 버튼을 숨김 (기록은 그대로 — 파일을 되살리면 다시 보임)
     23. 홈 날씨 (1.39.0)                      weather — Open-Meteo 예보 (안동), 1시간 기억
+    24. DI컴퓨터 켜기 (1.40.0)               pc.wake — 사무실 홈어시스턴트 웹훅을 부름 (관리자만 · 켜기만)
 
    Cloudflare 터널을 통해 hub.mgrm.kr Worker 만 접근합니다.
    모든 요청은 비밀 열쇠(STORE_TOKEN)가 있어야 하고,
@@ -51,7 +52,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const VERSION = 'hub-store 1.39.1';
+const VERSION = 'hub-store 1.40.0';
+const HA_URL = process.env.HA_URL || 'http://192.168.0.46';   // 사무실 홈어시스턴트 (DI컴퓨터 켜기)
 const PORT = +(process.env.PORT || 8080);
 const DATA = path.resolve(process.env.DATA_DIR || '/data');
 const TOKEN = process.env.STORE_TOKEN || '';
@@ -5172,6 +5174,15 @@ async function weather_() {
   return WX.data;
 }
 
+// DI컴퓨터 켜기. 홈어시스턴트는 받을 자동화가 없어도 200 을 주므로 ok 는 '홈어시스턴트가 응답함'까지만 뜻함
+async function pcWake_() {
+  try {
+    const r = await fetch(HA_URL + '/api/webhook/di_wake', { method: 'POST', signal: AbortSignal.timeout(8000) });
+    if (r.ok) return { ok: true };
+  } catch {}
+  return { ok: false, error: '홈어시스턴트에 연결할 수 없어요.' };
+}
+
 const READ_ONLY = ['bootstrap', 'me', 'paper.list', 'review.videos', 'delivery.dir', 'envelope', 'envelopes', 'unlock', 'user.list',
                    'recovery.status', 'calendar.check', 'log.list', 'folder.list', 'scripter.list', 'scripter.csv', 'scripter.log', 'scripter.summary', 'scripter.orphans', 'project.history', 'upload.links', 'upload.message',
                    'proposal.list', 'proposal.get', 'proposal.folders', 'proposal.message', 'quote.list', 'quote.link'];
@@ -5212,6 +5223,11 @@ async function rpc_(b) {
     let r;
     try { r = TAXDOC.rpc(a, b, who); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
     if (a !== 'taxdoc.status') log_(who.user, role, a, b._ip, r && r.ok);
+    return r;
+  }
+  if (a === 'pc.wake') {                                          // DI컴퓨터 켜기 (관리자만 — PD_ALLOWED 에 없음)
+    const r = await pcWake_();
+    log_(who.user, role, a, b._ip, r.ok);
     return r;
   }
   if (a === 'contacts.sync') {                                    // 구글 연락처 지금 동기화 (관리자만 — PD_ALLOWED 에 없음)

@@ -65,6 +65,7 @@
     <span class="bigd" id="hD"></span>
     <div><div class="dt" id="hM"></div><div class="sum" id="hS"></div></div>
     <div class="wx" id="hW" aria-label="안동 날씨"></div>
+    <button class="g adminOnly hide" id="wake" type="button" aria-live="polite">DI컴퓨터 켜기</button>
   </section>
   <div class="tlw" id="wTl"></div>
   <div class="two">
@@ -126,6 +127,12 @@ async function showHub() {
   W.innerHTML = `<button class="b" id="addBtn" type="button" aria-expanded="false" aria-haspopup="true">＋ 추가</button><div class="addm hide" id="addM">
     <button type="button" data-k="task">할 일</button><button type="button" data-k="shoot">촬영 회차</button><button type="button" data-k="proj">프로젝트</button><button type="button" data-k="memo">메모</button></div>`;
   document.querySelector('.appbar').appendChild(W);
+  $('wake').onclick = async () => {
+    const B = $('wake'), t = B.textContent; B.disabled = true; B.textContent = '요청함…';
+    try { await WCT.api('pc.wake'); B.textContent = '신호 보냄'; await new Promise((f) => setTimeout(f, 5000)); }
+    catch (er) { toast(er.message, true); }
+    B.textContent = t; B.disabled = false;
+  };
   const menu = (on) => { $('addM').classList.toggle('hide', !on); $('addBtn').setAttribute('aria-expanded', on); };
   $('addBtn').onclick = () => menu($('addM').classList.contains('hide'));
   document.addEventListener('click', (e) => { if (!W.contains(e.target)) menu(false); });
